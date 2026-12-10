@@ -79,6 +79,7 @@
     if (table === "emolumentos" || table === "configuracoes") return ["admin", "directora"].indexOf(p) >= 0;
     if (table === "estudantes") return ["admin", "directora", "secretaria"].indexOf(p) >= 0;
     if (table === "pagamentos") return ["admin", "directora", "secretaria", "financeiro"].indexOf(p) >= 0;
+    if (table === "leads" || table === "mensagens") return ["admin", "directora", "secretaria", "coordenador"].indexOf(p) >= 0;
     return false;
   }
 
@@ -309,11 +310,11 @@
       })
       .then(function () { return Promise.all([
         fetchAllSeguro("cursos"), fetchAllSeguro("emolumentos"),
-        fetchAllSeguro("estudantes"), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), fetchAllSeguro("estagios"), fetchAllSeguro("leads")
+        fetchAllSeguro("estudantes"), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), fetchAllSeguro("estagios"), fetchAllSeguro("leads"), fetchAllSeguro("mensagens")
       ]); })
       .then(function (r) {
         db.cursos = r[0]; db.emolumentos = r[1];
-        db.estudantes = r[2]; db.pagamentos = r[3]; db.fechos = r[4] || []; db.estagios = r[5] || []; db.leads = r[6] || [];
+        db.estudantes = r[2]; db.pagamentos = r[3]; db.fechos = r[4] || []; db.estagios = r[5] || []; db.leads = r[6] || []; db.mensagens = r[7] || [];
         var seeds = [];
         // Só semeia se o perfil tiver permissão de escrita (evita erros de RLS
         // para quem não é admin/directora). Os dados ficam na cache de qualquer forma.
@@ -325,6 +326,11 @@
           db.emolumentos = D._seedEmolumentos();
           if (podeEscrever("emolumentos")) seeds.push(bulkUpsert("emolumentos", db.emolumentos));
         }
+        if (!db.mensagens.length && D._seedMensagens) {
+          db.mensagens = D._seedMensagens();
+          db._msgSeeded = true;
+          if (podeEscrever("mensagens")) seeds.push(bulkUpsert("mensagens", db.mensagens));
+        }
         reconcileSeqs(db);
         return Promise.all(seeds);
       })
@@ -335,6 +341,21 @@
         return sb.from("lixo").select("dados").order("criado_em", { ascending: false }).limit(1000)
           .then(function (res) {
             if (!res.error) { _lixoTabela = true; db.lixo = (res.data || []).map(function (x) { return x.dados; }); }
+          })
+          .catch(function () {});
+      })
+      .then(function () {
+        // Contador real (tabela `contadores`, servido pela RPC proximo_contador).
+        // É a ÚNICA fonte de verdade da numeração. Sincroniza o "Próximo nº"
+        // mostrado nas Configurações com o servidor, para não enganar o utilizador.
+        return sb.from("contadores").select("tipo,valor")
+          .then(function (res) {
+            if (res.error || !res.data) return;
+            res.data.forEach(function (c) {
+              var prox = Number(c.valor) + 1;
+              if (c.tipo === "matricula" && prox > (db.settings.seqMatricula || 0)) db.settings.seqMatricula = prox;
+              if (c.tipo === "recibo" && prox > (db.settings.seqRecibo || 0)) db.settings.seqRecibo = prox;
+            });
           })
           .catch(function () {});
       })
@@ -389,7 +410,7 @@
    "saveCurso", "deleteCurso", "saveEmolumento", "deleteEmolumento", "toggleEmolumento",
    "restaurarLixo", "esvaziarLixo", "reporCatalogo", "reset", "import",
    "saveFecho", "deleteFecho", "saveEstagio", "deleteEstagio",
-   "saveLead", "deleteLead", "queryEstudantes"].forEach(function (m) { base[m] = D[m].bind(D); });
+   "saveLead", "deleteLead", "saveMensagem", "deleteMensagem", "queryEstudantes"].forEach(function (m) { base[m] = D[m].bind(D); });
 
   /* ---- Escala: consultas paginadas no servidor (opt-in) -------------- */
   // Ativa-se com MIDAS_CONFIG.escala = true E ligação online. Quando inativa,
@@ -442,6 +463,9 @@
 
   D.saveLead = function (l) { var r = quiet(base.saveLead, [l]); upsertRow("leads", r); return r; };
   D.deleteLead = function (id) { quiet(base.deleteLead, [id]); deleteRow("leads", id); };
+
+  D.saveMensagem = function (m) { var r = quiet(base.saveMensagem, [m]); if (r && r.mensagem) upsertRow("mensagens", r.mensagem); return r; };
+  D.deleteMensagem = function (id) { quiet(base.deleteMensagem, [id]); deleteRow("mensagens", id); };
 
   D.saveCurso = function (c) { var r = quiet(base.saveCurso, [c]); upsertRow("cursos", r); return r; };
   D.deleteCurso = function (id) { quiet(base.deleteCurso, [id]); deleteRow("cursos", id); };
