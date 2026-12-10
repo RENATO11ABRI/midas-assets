@@ -218,8 +218,8 @@
         V._f("valorPago", "Valor pago (Kz)", "number", e.valorPago) +
         V._fselect("formaPagamento", "Forma de pagamento", db.formasPagamento, e.formaPagamento) +
         '<div class="field"><label>Tipo de pagamento (emolumento)</label>' +
-          '<select name="emolumentoId" id="matEmol">' + V.emolumentoOptions(e.emolumentoId || D.emolumentoPadrao("Matrícula")) + "</select></div>" +
-        V._fselect("funcionario", "Funcionário que recebeu", db.funcionarios, e.funcionario) +
+          '<select name="emolumentoId" id="matEmol">' + V.emolumentoOptions(e.emolumentoId || D.emolumentoPadrao("Inscrição")) + "</select></div>" +
+        V._funcionarioSelect("funcionario", "Funcionário que recebeu", e.funcionario) +
         '<div class="field full"><label>Observações</label><textarea name="observacoes">' + U.esc(e.observacoes || "") + "</textarea></div>" +
       "</div>" +
       (editing ? '<input type="hidden" name="id" value="' + e.id + '">' : "") +
@@ -274,6 +274,21 @@
     return '<div class="field"><label>' + U.esc(label) + (req ? ' <span class="req">*</span>' : "") + "</label>" +
       '<select name="' + name + '"' + (req ? " required" : "") + ">" +
       '<option value="">—</option>' + U.optionList(arr, sel) + "</select></div>";
+  };
+  // "Funcionário que recebeu": lista das secretarias configuradas, com o
+  // utilizador autenticado GARANTIDO na lista e pré-selecionado por omissão —
+  // assim os recibos nunca saem sem "Recebido por".
+  V._funcionariosComAtual = function () {
+    var lista = ((D.db().funcionarios) || []).slice();
+    var atual = (D.auth && D.auth().nome) || "";
+    if (atual && lista.indexOf(atual) < 0) lista.unshift(atual);
+    return lista;
+  };
+  V._funcionarioSelect = function (name, label, sel) {
+    var lista = V._funcionariosComAtual();
+    var escolhido = sel || (D.auth && D.auth().nome) || "";
+    return '<div class="field"><label>' + U.esc(label) + ' <span class="req">*</span></label>' +
+      '<select name="' + name + '" required>' + U.optionList(lista, escolhido) + "</select></div>";
   };
   // <option>s dos emolumentos ATIVOS (valor preenchido automaticamente ao selecionar)
   V.emolumentoOptions = function (selectedId) {
@@ -785,12 +800,12 @@
           '<div id="payItens"></div>' +
           '<div class="pay-item-add"><button type="button" class="btn btn-light btn-sm" id="payAddItem">+ Adicionar emolumento</button>' +
             '<span class="pay-total">Total: <strong id="payTotal">' + U.moeda(0) + "</strong></span></div></div>" +
-        '<div class="field"><label>Mês de referência</label><input type="month" name="mesReferencia"></div>' +
+        '<div class="field"><label>Mês de referência</label><input type="month" name="mesReferencia" id="payMesRef">' +
+          '<span class="help" id="payMesRefHelp" hidden>Obrigatório para propinas.</span></div>' +
         '<div class="field"><label>Forma de pagamento</label><select name="formaPagamento">' +
           U.optionList(db.formasPagamento) + "</select></div>" +
         '<div class="field"><label>Data</label><input type="date" name="data" value="' + U.hoje() + '"></div>' +
-        '<div class="field"><label>Funcionário que recebeu</label><select name="funcionario">' +
-          U.optionList(db.funcionarios) + "</select></div>" +
+        V._funcionarioSelect("funcionario", "Funcionário que recebeu") +
         '<div class="field"><label>Referência</label><input name="referencia" placeholder="Nº de referência / TPA / transferência"></div>' +
         '<div class="field full"><label>Observações</label><textarea name="observacoes"></textarea></div>' +
         "</div></form>",
@@ -815,6 +830,13 @@
           [].slice.call(itensHost.querySelectorAll(".pay-val")).forEach(function (inp) { t += U.numInput(inp.value); });
           document.getElementById("payTotal").textContent = U.moeda(t);
         }
+        // Propina pré-preenchida com a mensalidade do curso selecionado.
+        function mensalidadeCurso() {
+          var cu = document.getElementById("payCurso");
+          var c = cu && cu.value ? D.cursoByNome(cu.value) : null;
+          return c && Number(c.valorMensalidade) > 0 ? Number(c.valorMensalidade) : 0;
+        }
+        function ehPropina(emo) { return emo && /propina/i.test(emo.categoria || emo.nome || ""); }
         function addRow(presetId) {
           var row = document.createElement("div");
           row.className = "pay-item-row";
@@ -824,7 +846,15 @@
           itensHost.appendChild(row);
           var selE = row.querySelector(".pay-emol"), valE = row.querySelector(".pay-val");
           if (presetId) selE.value = presetId;
-          var fill = function () { var v = D.emolumentoValor(selE.value); if (v > 0) valE.value = v; recalcTotal(); };
+          // Preenche o valor: 1º o valor fixo do emolumento; se for propina sem
+          // valor fixo, usa a mensalidade do curso selecionado.
+          var fill = function () {
+            var emo = D.emolumentoById(selE.value);
+            var v = D.emolumentoValor(selE.value);
+            if ((!v || v <= 0) && ehPropina(emo)) v = mensalidadeCurso();
+            if (v > 0) valE.value = v;
+            recalcTotal();
+          };
           selE.addEventListener("change", fill);
           valE.addEventListener("input", recalcTotal);
           row.querySelector(".pay-del").addEventListener("click", function () {
@@ -835,6 +865,18 @@
         }
         document.getElementById("payAddItem").onclick = function () { addRow(); };
         addRow(D.emolumentoPadrao("Propina"));
+        // Ao escolher/mudar o curso, repreenche as linhas de propina ainda vazias.
+        var payCursoSel = document.getElementById("payCurso");
+        if (payCursoSel) payCursoSel.addEventListener("change", function () {
+          var m = mensalidadeCurso();
+          if (m <= 0) return;
+          [].slice.call(itensHost.querySelectorAll(".pay-item-row")).forEach(function (row) {
+            var emo = D.emolumentoById(row.querySelector(".pay-emol").value);
+            var valE = row.querySelector(".pay-val");
+            if (ehPropina(emo) && !(U.numInput(valE.value) > 0)) valE.value = m;
+          });
+          recalcTotal();
+        });
 
         document.getElementById("savePag").onclick = function () {
           if (V.caixaBloqueadoModal()) return;   // exige fecho do caixa do dia anterior
@@ -848,6 +890,14 @@
             if (v > 0) itens.push({ emolumentoId: emo ? emo.id : "", emolumento: emo ? emo.nome : "Outros", categoria: emo ? emo.categoria : "Outros", valorPago: v });
           });
           if (!itens.length) { C.toast("Adicione pelo menos um emolumento com valor.", "err"); return; }
+          // Propina exige o mês de referência (evita recibos com "Mês: —").
+          var temPropina = itens.some(function (it) { return /propina/i.test(it.categoria || it.emolumento || ""); });
+          if (temPropina && !(fd.get("mesReferencia") || "").trim()) {
+            C.toast("Indique o mês de referência da propina.", "err");
+            var hlp = document.getElementById("payMesRefHelp"); if (hlp) hlp.hidden = false;
+            var mref = document.getElementById("payMesRef"); if (mref) mref.focus();
+            return;
+          }
           var btn = document.getElementById("savePag");
           var restore = function () { if (btn) { btn.disabled = false; btn.textContent = "Registar e gerar recibo"; } };
           var contacto = fd.get("contacto") || "", curso = fd.get("curso") || "";
@@ -959,12 +1009,13 @@
   V.renderFechoResumo = function (ymd, funcionario) {
     var r = V._resumoCaixa(ymd, funcionario);
     var stats = document.getElementById("fcStats");
+    // Uma coluna por forma de pagamento CONFIGURADA (ex.: Transferência,
+    // Depósito), mais "Outras formas", total e nº de recibos.
+    var formas = (D.db().formasPagamento && D.db().formasPagamento.length)
+      ? D.db().formasPagamento : V._FORMAS_FECHO;
     if (stats) stats.innerHTML =
-      V._stat("Dinheiro", U.moeda(r.totais["Dinheiro"])) +
-      V._stat("TPA", U.moeda(r.totais["TPA"])) +
-      V._stat("Transferência", U.moeda(r.totais["Transferência"])) +
-      V._stat("Multicaixa Express", U.moeda(r.totais["Multicaixa Express"])) +
-      V._stat("Outras formas", U.moeda(r.totais["Outras"])) +
+      formas.map(function (f) { return V._stat(f, U.moeda(r.totais[f] || 0)); }).join("") +
+      V._stat("Outras formas", U.moeda(r.totais["Outras"] || 0)) +
       V._stat("Total geral", U.moeda(r.totalGeral)) +
       V._stat("Nº de recibos", r.recibos.length);
     var host = document.getElementById("fcRecibos");
