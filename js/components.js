@@ -33,9 +33,21 @@
         (opts.footer ? '<div class="modal-foot">' + opts.footer + "</div>" : "") +
       "</div>";
     host.classList.add("open");
+    host.removeAttribute("data-dirty");
     var close = function () { C.closeModal(); };
+    // Marca o modal como "com alterações" assim que o utilizador escreve/altera
+    // algo. Setar .value por código (nos onOpen) não dispara estes eventos, por
+    // isso não há falsos positivos.
+    var body = document.getElementById("modalBody");
+    var marcar = function () { host.setAttribute("data-dirty", "1"); };
+    if (body) { body.addEventListener("input", marcar); body.addEventListener("change", marcar); }
     host.querySelector(".modal-close").onclick = close;
-    host.querySelector(".modal-backdrop").onclick = close;
+    // Clicar fora (backdrop) já não apaga um formulário meio-preenchido sem aviso.
+    host.querySelector(".modal-backdrop").onclick = function () {
+      if (host.getAttribute("data-dirty") === "1" &&
+          !window.confirm("Tem alterações por guardar neste formulário. Fechar mesmo assim?")) return;
+      close();
+    };
     if (typeof opts.onOpen === "function") opts.onOpen(document.getElementById("modalBody"));
     return host;
   };
@@ -47,16 +59,25 @@
 
   C.confirm = function (message, onYes, opts) {
     opts = opts || {};
+    var rt = opts.requireText; // ex.: "APAGAR" — exige digitar para confirmar
     C.modal({
       title: opts.title || "Confirmar",
-      body: '<p style="margin:0">' + U.esc(message) + "</p>",
+      body: '<p style="margin:0">' + U.esc(message) + "</p>" +
+        (rt ? '<label class="help" style="display:block;margin-top:10px">Para confirmar, escreva <strong>' + U.esc(rt) + '</strong>:</label>' +
+              '<input id="cfText" autocomplete="off" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;margin-top:4px">' : ""),
       footer:
         '<button class="btn btn-light" id="cfNo">Cancelar</button>' +
-        '<button class="btn ' + (opts.danger ? "btn-danger" : "btn-primary") + '" id="cfYes">' +
+        '<button class="btn ' + (opts.danger ? "btn-danger" : "btn-primary") + '" id="cfYes"' + (rt ? " disabled" : "") + ">" +
         U.esc(opts.yes || "Confirmar") + "</button>",
       onOpen: function () {
         document.getElementById("cfNo").onclick = C.closeModal;
-        document.getElementById("cfYes").onclick = function () { C.closeModal(); onYes(); };
+        var yes = document.getElementById("cfYes");
+        if (rt) {
+          var inp = document.getElementById("cfText");
+          inp.addEventListener("input", function () { yes.disabled = inp.value.trim().toUpperCase() !== rt.toUpperCase(); });
+          inp.focus();
+        }
+        yes.onclick = function () { if (yes.disabled) return; C.closeModal(); onYes(); };
       }
     });
   };
@@ -145,6 +166,16 @@
     document.body.appendChild(host);
     U.printElement(id, titulo);
     setTimeout(function () { host.remove(); }, 2000);
+  };
+
+  // Gera PDF (download direto) de um documento que ainda não está no ecrã:
+  // monta-o fora do ecrã, gera o PDF e limpa. Espelha o C.imprimirHTML.
+  C.baixarPDFHTML = function (html, id, nome, opts) {
+    var host = document.createElement("div");
+    host.style.position = "fixed"; host.style.left = "-9999px"; host.style.top = "0";
+    host.innerHTML = html;
+    document.body.appendChild(host);
+    return U.baixarPDF(id, nome, opts).then(function (r) { host.remove(); return r; });
   };
 
   // ---- QR de verificação (gerado pela Edge Function "qr") -----------------
@@ -248,7 +279,9 @@
       "</div>";
   };
   C.fichaMatriculaHTML = function (est) {
-    var valor = D.totalPagoEstudante(est.id) || est.valorPago || 0;
+    // Só conta dinheiro que tem recibo (totalPagoEstudante). NÃO usar
+    // est.valorPago como fallback: imprimia "valor pago" sem recibo no caixa.
+    var valor = D.totalPagoEstudante(est.id);
     return '<div class="doc-a4" id="fichaMatDoc">' +
       C._fichaVia(est, valor, "Via do Estudante") +
       '<div class="cut-line">cortar aqui</div>' +
@@ -428,8 +461,9 @@
         document.getElementById("rcClose").onclick = C.closeModal;
         document.getElementById("rcPrint").onclick = function () { U.printElement("receiptDoc", "Recibo " + pag.recibo); };
         document.getElementById("rcPdf").onclick = function () {
-          C.toast("Na janela de impressão escolha “Guardar como PDF”.", "ok");
-          U.printElement("receiptDoc", "Recibo " + pag.recibo);
+          var b = this; b.disabled = true; var txt = b.textContent; b.textContent = "A gerar…";
+          C.toast("A gerar o PDF do recibo…", "ok");
+          U.baixarPDF("receiptDoc", "Recibo " + pag.recibo).then(function () { b.disabled = false; b.textContent = txt; });
         };
       }
     });
@@ -449,7 +483,9 @@
         var go = function () { U.printElement("fichaMatDoc", "Ficha de Matrícula " + est.matricula); };
         document.getElementById("fmPrint").onclick = go;
         document.getElementById("fmPdf").onclick = function () {
-          C.toast("Na janela de impressão escolha “Guardar como PDF”.", "ok"); go();
+          var b = this; b.disabled = true; var txt = b.textContent; b.textContent = "A gerar…";
+          C.toast("A gerar o PDF da ficha…", "ok");
+          U.baixarPDF("fichaMatDoc", "Ficha de Matricula " + est.matricula).then(function () { b.disabled = false; b.textContent = txt; });
         };
       }
     });

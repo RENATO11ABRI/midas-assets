@@ -194,7 +194,38 @@
   }
 
   // ---- Core store ----------------------------------------------------------
+  // Data LOCAL (Angola, UTC+1) em YYYY-MM-DD — evita o recuo de 1 dia do
+  // toISOString() (UTC) em datas à meia-noite.
+  function ymdLocal(d) {
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  function nowLocalISO() {
+    var d = new Date();
+    return ymdLocal(d) + "T" + d.toTimeString().slice(0, 8);
+  }
+  // Dia LOCAL (YYYY-MM-DD) de uma data/timestamp. Converte timestamps antigos em
+  // UTC ('…Z') para o dia local de Angola — evita que um pagamento perto da
+  // meia-noite caia no dia errado e bloqueie o fecho de caixa.
+  function diaLocal(s) {
+    s = String(s || "");
+    if (s.length <= 10) return s.slice(0, 10); // já é YYYY-MM-DD
+    var d = new Date(s);
+    return isNaN(d) ? s.slice(0, 10) : ymdLocal(d);
+  }
+  // Soma n meses a uma data sem "transbordar": 31/01 + 1 mês = 28/02 (não 03/03).
+  function addMeses(base, n) {
+    var d = new Date(base.getFullYear(), base.getMonth() + n, 1);
+    var diaMax = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(base.getDate(), diaMax));
+    return d;
+  }
+
   var _db = null;
+  // Modo protegido: ativado quando a leitura do localStorage falha tendo dados
+  // presentes (ex.: JSON truncado por quota). Bloqueia save() para NÃO destruir
+  // dados possivelmente recuperáveis. Só sai com um reload depois de resolvido.
+  var _protegido = false;
 
   var MidasData = {
     uid: function (prefix) {
@@ -230,9 +261,10 @@
 
     load: function () {
       if (_db) return _db;
-      try {
-        var raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) {
+      var raw = null;
+      try { raw = window.localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+      if (raw) {
+        try {
           _db = JSON.parse(raw);
           // versão do catálogo ANTES do forward-compat (que preencheria a chave)
           var prevCatalogo = (_db.settings && _db.settings.catalogoVersao) || 0;
@@ -274,8 +306,22 @@
             this.save();
           }
           return _db;
+        } catch (e) {
+          // Dados EXISTEM mas não puderam ser lidos (ex.: JSON truncado por
+          // quota). NÃO sobrescrever — podem ser recuperáveis. Trabalha em
+          // memória SEM persistir (modo protegido) e avisa de forma destacada.
+          console.error("Dados guardados ilegíveis — proteção contra perda ativada.", e);
+          _db = defaultDB();
+          _db.cursos = seedCursos();
+          _db.emolumentos = seedEmolumentos();
+          _protegido = true;
+          if (window.C && C.toast) {
+            C.toast("Não foi possível ler os dados guardados. Eles NÃO foram apagados. Faça uma cópia de segurança e contacte o suporte antes de continuar.", "err");
+          }
+          return _db;
         }
-      } catch (e) { console.warn("Falha ao ler dados, a reiniciar.", e); }
+      }
+      // Sem dados guardados (primeira utilização real): semear e gravar.
       _db = defaultDB();
       _db.cursos = seedCursos();
       _db.emolumentos = seedEmolumentos();
@@ -284,6 +330,12 @@
     },
 
     save: function () {
+      if (_protegido) {
+        // Cache em estado suspeito após leitura falhada: não gravar por cima
+        // do localStorage para não destruir dados possivelmente recuperáveis.
+        if (window.console) console.warn("Gravação local bloqueada (modo protegido).");
+        return;
+      }
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(_db));
       } catch (e) {
@@ -295,6 +347,11 @@
     },
 
     db: function () { return this.load(); },
+
+    // Verdadeiro quando a cache local entrou em modo protegido (leitura falhada):
+    // a camada Supabase usa isto para NÃO espelhar a cache (sementes) por cima
+    // dos dados bons do servidor.
+    estaProtegido: function () { return _protegido; },
 
     reset: function () {
       _db = defaultDB();
@@ -308,6 +365,11 @@
 
     import: function (json) {
       var data = JSON.parse(json);
+      // Valida a forma do backup ANTES de o aceitar — um ficheiro vazio/errado
+      // não pode passar (em modo Supabase desencadearia o apagar do servidor).
+      if (!data || typeof data !== "object" || !Array.isArray(data.estudantes) || !Array.isArray(data.pagamentos)) {
+        throw new Error("Ficheiro de backup inválido (faltam 'estudantes'/'pagamentos').");
+      }
       _db = data; this.save(); return _db;
     },
 
@@ -401,8 +463,10 @@
     _paraLixo: function (tipo, registo) {
       var db = this.load();
       if (!db.lixo) db.lixo = [];
-      db.lixo.unshift({ id: this.uid("lix"), tipo: tipo, registo: registo, eliminadoEm: this.now() });
+      var item = { id: this.uid("lix"), tipo: tipo, registo: registo, eliminadoEm: this.now() };
+      db.lixo.unshift(item);
       if (db.lixo.length > 200) db.lixo = db.lixo.slice(0, 200);
+      return item;
     },
     restaurarLixo: function (lixoId) {
       var db = this.load();
@@ -415,7 +479,7 @@
       return true;
     },
     esvaziarLixo: function () { var db = this.load(); db.lixo = []; this.save(); },
-    now: function () { return new Date().toISOString(); },
+    now: function () { return nowLocalISO(); },
 
     // ---- Cursos ------------------------------------------------------------
     cursos: function () { return this.load().cursos; },
@@ -455,6 +519,29 @@
       curso.id = this.uid("crs");
       db.cursos.push(curso); this.save(); return curso;
     },
+    // Conta quantos estudantes/pagamentos referenciam um curso por nome (para
+    // avisar antes de renomear).
+    contarReferenciasCurso: function (nome) {
+      var db = this.load();
+      var e = db.estudantes.filter(function (x) { return x.curso === nome; }).length;
+      var p = db.pagamentos.filter(function (x) { return x.curso === nome; }).length;
+      return { estudantes: e, pagamentos: p };
+    },
+    // Migra as referências de curso por NOME (estudantes/pagamentos) de 'antigo'
+    // para 'novo' — senão a dívida desses estudantes "desaparecia" porque
+    // cursoByNome deixava de encontrar o curso. Usa os save* para espelhar.
+    migrarReferenciasCurso: function (antigo, novo) {
+      var self = this, db = this.load();
+      if (!antigo || !novo || antigo === novo) return 0;
+      var n = 0;
+      db.estudantes.slice().forEach(function (e) {
+        if (e.curso === antigo) { e.curso = novo; self.saveEstudante(e); n++; }
+      });
+      db.pagamentos.slice().forEach(function (p) {
+        if (p.curso === antigo) { p.curso = novo; self.savePagamento(p); n++; }
+      });
+      return n;
+    },
     deleteCurso: function (id) {
       var db = this.load();
       db.cursos = db.cursos.filter(function (c) { return c.id !== id; });
@@ -479,13 +566,15 @@
     // opts: { busca, curso, estado, ordenar:'recente'|'nome', pagina, porPagina }
     queryEstudantes: function (opts) {
       opts = opts || {};
-      var q = String(opts.busca || "").toLowerCase().trim();
+      var self = this;
+      // Normaliza igual à pesquisa inteligente (ignora acentos): "joao" encontra "João".
+      var q = this._normNome(opts.busca || "");
       var fc = opts.curso || "", fe = opts.estado || "";
       var lista = this.estudantes().filter(function (e) {
         if (fc && e.curso !== fc) return false;
         if (fe && e.estado !== fe) return false;
         if (q) {
-          var hay = (e.nome + " " + (e.contacto || "") + " " + (e.matricula || "") + " " + (e.curso || "") + " " + (e.bi || "")).toLowerCase();
+          var hay = self._normNome((e.nome || "") + " " + (e.contacto || "") + " " + (e.matricula || "") + " " + (e.curso || "") + " " + (e.bi || ""));
           if (hay.indexOf(q) < 0) return false;
         }
         return true;
@@ -512,9 +601,10 @@
     deleteEstudante: function (id) {
       var db = this.load();
       var rec = this.estudanteById(id);
-      if (rec) this._paraLixo("estudante", rec);
+      var lx = rec ? this._paraLixo("estudante", rec) : null;
       db.estudantes = db.estudantes.filter(function (e) { return e.id !== id; });
       this.save();
+      return lx; // item de lixo criado (para a camada Supabase espelhar na tabela)
     },
 
     // ---- Pagamentos / Recibos ---------------------------------------------
@@ -536,9 +626,68 @@
     deletePagamento: function (id) {
       var db = this.load();
       var rec = this.pagamentoById(id);
-      if (rec) this._paraLixo("pagamento", rec);
+      var lx = rec ? this._paraLixo("pagamento", rec) : null;
       db.pagamentos = db.pagamentos.filter(function (p) { return p.id !== id; });
       this.save();
+      return lx;
+    },
+    // Cria um pagamento (recibo) a partir de um estudante + dados. Devolve uma
+    // Promise<pagamento> (o número do recibo é alocado de forma atómica). Suporta
+    // vários emolumentos por recibo (extra.itens); valida a data e bloqueia dias
+    // já fechados. (Lógica de dinheiro centralizada e testável.)
+    criarPagamento: function (est, extra) {
+      var self = this; extra = extra || {};
+      var data = extra.data || this.now();
+      var dia = String(data).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || isNaN(new Date(dia + "T00:00:00").getTime())) {
+        return Promise.reject(new Error("Data do pagamento inválida (" + data + "). Use o formato AAAA-MM-DD."));
+      }
+      if (this.diaFechadoPara(data)) {
+        return Promise.reject(new Error("O caixa do dia " + dia + " já está fechado — reabra o fecho desse dia para registar."));
+      }
+      return this.alocarRecibo().then(function (numero) {
+        var itens = (extra.itens && extra.itens.length) ? extra.itens : null;
+        var valorTotal = itens
+          ? itens.reduce(function (s, it) { return s + (Number(it.valorPago) || 0); }, 0)
+          : (Number(extra.valorPago) || 0);
+        var resumoEmol = itens
+          ? (itens.length === 1 ? itens[0].emolumento : itens.map(function (it) { return it.emolumento; }).join(" + "))
+          : (extra.emolumento || "Outros");
+        var pag = {
+          recibo: numero,
+          estudanteId: est.id, estudanteNome: est.nome, matricula: est.matricula,
+          contacto: est.contacto, curso: est.curso, periodo: est.periodo,
+          unidade: est.unidade, tipoCurso: est.tipoCurso, duracao: est.duracao, regime: est.regime,
+          data: data,
+          emolumentoId: itens && itens.length === 1 ? itens[0].emolumentoId : (extra.emolumentoId || ""),
+          emolumento: resumoEmol,
+          categoria: itens ? (itens[0].categoria || "") : (extra.categoria || ""),
+          itens: itens || undefined,
+          mesReferencia: extra.mesReferencia || "",
+          valorPago: valorTotal,
+          formaPagamento: extra.formaPagamento || "",
+          funcionario: extra.funcionario || "",
+          referencia: extra.referencia || "",
+          observacoes: extra.observacoes || ""
+        };
+        return self.savePagamento(pag);
+      });
+    },
+    // Resumo do caixa de um dia (por forma de pagamento, emolumento e funcionário).
+    resumoCaixa: function (ymd, funcionario) {
+      var pags = this.pagamentosDoDia(ymd, funcionario);
+      var totais = {}; DEFAULT_FORMAS.forEach(function (f) { totais[f] = 0; }); totais["Outras"] = 0;
+      var porEmol = {}, porFunc = {}, totalGeral = 0;
+      pags.forEach(function (p) {
+        var v = Number(p.valorPago) || 0; totalGeral += v;
+        if (DEFAULT_FORMAS.indexOf(p.formaPagamento) >= 0) totais[p.formaPagamento] += v; else totais["Outras"] += v;
+        var fn = p.funcionario || "—"; porFunc[fn] = (porFunc[fn] || 0) + v;
+        if (p.itens && p.itens.length) {
+          p.itens.forEach(function (it) { var k = it.emolumento || "Outros"; porEmol[k] = (porEmol[k] || 0) + (Number(it.valorPago) || 0); });
+        } else { var k = p.emolumento || "Outros"; porEmol[k] = (porEmol[k] || 0) + v; }
+      });
+      var recibos = pags.slice().sort(function (a, b) { return (a.data || "") < (b.data || "") ? 1 : -1; });
+      return { recibos: recibos, totais: totais, porEmol: porEmol, porFunc: porFunc, totalGeral: totalGeral };
     },
 
     // ---- Fecho de caixa ----------------------------------------------------
@@ -547,7 +696,7 @@
     // Pagamentos de um dia (YYYY-MM-DD), opcionalmente de um funcionário
     pagamentosDoDia: function (ymd, funcionario) {
       return this.load().pagamentos.filter(function (p) {
-        if ((p.data || "").slice(0, 10) !== ymd) return false;
+        if (diaLocal(p.data) !== ymd) return false;
         if (funcionario && p.funcionario !== funcionario) return false;
         return true;
       });
@@ -572,17 +721,19 @@
     // sem funcionário) gravado para essa data.
     caixaDiaFechado: function (ymd) {
       return (this.load().fechos || []).some(function (f) {
-        return (f.data || "").slice(0, 10) === ymd && (!f.funcionario || f.funcionario === "Todos");
+        return diaLocal(f.data) === ymd && (!f.funcionario || f.funcionario === "Todos");
       });
     },
+    // O dia (local) de uma data/timestamp já tem fecho "Todos"?
+    diaFechadoPara: function (data) { return this.caixaDiaFechado(diaLocal(data)); },
     // Devolve o dia MAIS ANTIGO (anterior a hoje) que teve movimentos mas ainda
     // não foi fechado — ou null se estiver tudo em ordem. Usado para bloquear
     // novos movimentos enquanto o caixa do(s) dia(s) anterior(es) não fechar.
     caixaBloqueado: function () {
-      var hoje = new Date().toISOString().slice(0, 10);
+      var hoje = ymdLocal(new Date());
       var dias = {};
       this.load().pagamentos.forEach(function (p) {
-        var d = (p.data || "").slice(0, 10);
+        var d = diaLocal(p.data);
         if (d && d < hoje) dias[d] = true;
       });
       var self = this;
@@ -655,6 +806,30 @@
           return frags.some(function (f) { return textos.some(function (t) { return t.indexOf(f) >= 0; }); });
         });
       };
+      // C8: total pago numa categoria (rateia recibos multi-emolumento).
+      var pagoCategoria = function (frags) {
+        var tot = 0;
+        pags.forEach(function (p) {
+          if (p.itens && p.itens.length) {
+            p.itens.forEach(function (it) {
+              if (frags.some(function (f) { return self._normNome((it.categoria || "") + " " + (it.emolumento || "")).indexOf(f) >= 0; })) tot += Number(it.valorPago) || 0;
+            });
+          } else if (frags.some(function (f) { return self._normNome((p.categoria || "") + " " + (p.emolumento || "")).indexOf(f) >= 0; })) {
+            tot += Number(p.valorPago) || 0;
+          }
+        });
+        return tot;
+      };
+      // Valor configurado esperado para a categoria (maior emolumento que casa).
+      var emols = this.load().emolumentos || [];
+      var valorEsperado = function (frags) {
+        var max = 0;
+        emols.forEach(function (em) {
+          var t = self._normNome((em.categoria || "") + " " + (em.nome || ""));
+          if (frags.some(function (f) { return t.indexOf(f) >= 0; })) max = Math.max(max, Number(em.valor) || 0);
+        });
+        return max;
+      };
       var estagioConcluido = this.estagiosDeEstudante(est.id).some(function (e) {
         return self._normNome(e.tipo).indexOf("curricular") >= 0 && self._normNome(e.estado).indexOf("conclu") >= 0;
       });
@@ -662,7 +837,13 @@
         var ok;
         if (c.tipo === "propinas") ok = self.saldoDevedor(est) <= 0;
         else if (c.tipo === "estagio") ok = estagioConcluido;
-        else ok = temAlgum(c.frags || [c.frag]);
+        else {
+          var fr = c.frags || [c.frag];
+          var esp = valorEsperado(fr);
+          // Se há valor configurado, exige o montante pago >= esperado; senão,
+          // basta existir um pagamento dessa categoria (retrocompatível).
+          ok = esp > 0 ? (pagoCategoria(fr) >= esp - 0.005) : temAlgum(fr);
+        }
         return { id: c.id, nome: c.nome, ok: ok };
       });
       var motivos = crit.filter(function (c) { return !c.ok; }).map(function (c) { return c.nome; });
@@ -681,11 +862,25 @@
       var curso = est && est.curso ? this.cursoByNome(est.curso) : null;
       if (!est || !curso) return { itens: itens, totalPrevisto: 0, totalPago: pago0, totalDivida: 0 };
       var pags = this.pagamentosDeEstudante(est.id);
+      // Soma por categoria. Recibos com VÁRIOS emolumentos guardam o total em
+      // p.valorPago e a lista discriminada em p.itens — usa os itens para não
+      // creditar o total inteiro a cada categoria (evita dupla contagem).
       var somaCat = function (frag) {
-        return pags.filter(function (p) { return self._normNome((p.categoria || "") + " " + (p.emolumento || "")).indexOf(frag) >= 0; })
-          .reduce(function (s, p) { return s + (Number(p.valorPago) || 0); }, 0);
+        var total = 0;
+        pags.forEach(function (p) {
+          if (p.itens && p.itens.length) {
+            p.itens.forEach(function (it) {
+              if (self._normNome((it.categoria || "") + " " + (it.emolumento || "")).indexOf(frag) >= 0) {
+                total += Number(it.valorPago) || 0;
+              }
+            });
+          } else if (self._normNome((p.categoria || "") + " " + (p.emolumento || "")).indexOf(frag) >= 0) {
+            total += Number(p.valorPago) || 0;
+          }
+        });
+        return total;
       };
-      var hojeYMD = new Date().toISOString().slice(0, 10);
+      var hojeYMD = ymdLocal(new Date());
       var push = function (categoria, descricao, previsto, venc) {
         if (!(Number(previsto) > 0)) return;
         itens.push({ categoria: categoria, descricao: descricao, valorPrevisto: Number(previsto) || 0, vencimento: venc || "" });
@@ -696,7 +891,7 @@
       var inicio = est.dataMatricula ? new Date(String(est.dataMatricula).slice(0, 10) + "T00:00:00") : null;
       for (var i = 0; i < nMeses; i++) {
         var venc = "";
-        if (inicio && !isNaN(inicio)) { var d = new Date(inicio); d.setMonth(d.getMonth() + i); venc = d.toISOString().slice(0, 10); }
+        if (inicio && !isNaN(inicio)) { venc = ymdLocal(addMeses(inicio, i)); }
         push("Propina", "Mensalidade " + (i + 1), curso.valorMensalidade, venc);
       }
       push("Estágio", "Estágio", curso.valorEstagio);
@@ -723,6 +918,23 @@
         totalPago: itens.reduce(function (s, it) { return s + it.valorPago; }, 0),
         totalDivida: itens.reduce(function (s, it) { return s + it.saldo; }, 0)
       };
+    },
+    // Separa a dívida de propinas em VENCIDA (já passou o vencimento) e A VENCER,
+    // a partir do mapa de propinas — para a vista de cobrança ser acionável.
+    resumoCobranca: function (est) {
+      var m = this.mapaPropinas(est);
+      var hoje = ymdLocal(new Date());
+      var venc = 0, fut = 0;
+      m.itens.forEach(function (it) {
+        var s = Number(it.saldo) || 0;
+        if (s <= 0) return;
+        if (it.vencimento && it.vencimento < hoje) venc += s; else fut += s;
+      });
+      // Bolsa/desconto abate primeiro ao vencido e depois ao a-vencer.
+      var desc = Number(est && est.desconto) || 0;
+      var aV = Math.min(desc, venc); venc -= aV; desc -= aV;
+      var aF = Math.min(desc, fut); fut -= aF;
+      return { vencido: venc, futuro: fut, total: Math.max(0, m.totalDivida - (Number(est && est.desconto) || 0)), desconto: Number(est && est.desconto) || 0 };
     },
 
     // ---- Leads (pré-matrícula / funil) ------------------------------------
@@ -1111,7 +1323,8 @@
       var total = curso ? (Number(curso.valorTotal) || 0) : 0;
       if (!total) return 0;
       var pago = idxPago ? (idxPago[est.id] || 0) : this.totalPagoEstudante(est.id);
-      return Math.max(0, total - pago);
+      var desconto = Number(est && est.desconto) || 0; // bolsa/desconto por estudante
+      return Math.max(0, total - desconto - pago);
     },
     // Índice estudanteId → total pago, num único varrimento dos pagamentos.
     // Transforma cálculos O(estudantes × pagamentos) em O(estudantes + pagamentos).
@@ -1179,11 +1392,34 @@
       }).sort(function (a, b) { return (a.nome || "") < (b.nome || "") ? -1 : 1; }).slice(0, limite || 8);
     },
 
+    // Resolve um texto (nome, "nome · matrícula" ou parcial) para UM estudante.
+    // Devolve null quando não há correspondência OU quando é AMBÍGUO (vários com
+    // o mesmo nome) — nesse caso o chamador deve pedir desambiguação, para nunca
+    // associar um pagamento ao homónimo errado.
+    resolverEstudante: function (valor) {
+      var norm = this._normNome;
+      var v = norm(valor);
+      if (!v) return null;
+      var ests = this.estudantes();
+      var exato = ests.filter(function (x) {
+        return norm(x.nome + " · " + x.matricula) === v || norm(x.nome) === v;
+      });
+      if (exato.length === 1) return exato[0];
+      if (exato.length > 1) return null; // ambíguo: não adivinhar o homónimo
+      var porMat = ests.filter(function (x) { return x.matricula && v.indexOf(norm(x.matricula)) >= 0; });
+      if (porMat.length === 1) return porMat[0];
+      var parc = ests.filter(function (x) {
+        return norm(x.nome + " · " + x.matricula).indexOf(v) >= 0 || norm(x.nome).indexOf(v) >= 0;
+      });
+      if (parc.length === 1) return parc[0];
+      return null;
+    },
+
     // Possíveis duplicados: estudantes com nome semelhante (ignora maiúsculas/
     // acentos), nome contido, >=2 tokens em comum, ou mesmo contacto/BI.
     _normNome: function (s) {
       return String(s == null ? "" : s).trim().toLowerCase()
-        .normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
     },
     estudantesSemelhantes: function (nome, contacto, bi) {
       var norm = this._normNome;

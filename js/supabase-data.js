@@ -92,7 +92,7 @@
     function pagina(de) {
       return sb.from(table).select("dados").order("criado_em", { ascending: true }).range(de, de + PAG - 1)
         .then(function (res) {
-          if (res.error) { fail("Falha ao carregar " + table + ".", res.error); return acc.map(function (r) { return r.dados; }); }
+          if (res.error) { var e = new Error(res.error.message || "Falha ao carregar " + table); e.supa = res.error; throw e; }
           var lote = res.data || [];
           acc = acc.concat(lote);
           if (lote.length === PAG) return pagina(de + PAG); // pode haver mais
@@ -100,6 +100,25 @@
         });
     }
     return pagina(0);
+  }
+  // Renovação de sessão partilhada (evita 7 refresh em paralelo).
+  var _refreshPromise = null;
+  function refrescarSessao() {
+    if (!_refreshPromise) {
+      _refreshPromise = sb.auth.refreshSession().then(function (res) {
+        _refreshPromise = null; return !!(res && !res.error);
+      }, function () { _refreshPromise = null; return false; });
+    }
+    return _refreshPromise;
+  }
+  // Leitura tolerante a token expirado: tenta renovar a sessão UMA vez e repete.
+  // Se a renovação falhar, propaga o erro (NUNCA devolve vazio — para não
+  // esvaziar a cache/ecrã e parecer que os dados foram apagados).
+  function fetchAllSeguro(table) {
+    return fetchAll(table).catch(function (e) {
+      if (!ehErroAuth(e.supa || e)) throw e;
+      return refrescarSessao().then(function (ok) { if (!ok) throw e; return fetchAll(table); });
+    });
   }
 
   /* ---- Fila de sincronização offline (outbox) ----------------------- */
@@ -130,63 +149,103 @@
     }).catch(function () { _aRenovar = false; fail("A sessão expirou. Inicie sessão novamente para sincronizar."); });
   }
 
+  // Em modo protegido (cache local corrompida -> sementes), NÃO espelhar para o
+  // servidor: evita sobrescrever os dados bons remotos. O servidor é a fonte de
+  // verdade até a cache ser recuperada (reload depois de resolvido).
+  function modoProtegido() { return !!(D.estaProtegido && D.estaProtegido()); }
+
   function upsertRow(table, obj) {
+    if (modoProtegido()) return;
+    var op = { kind: "upsert", table: table, obj: obj };
+    if (!navigator.onLine) { enfileirar(op); return; }
     var row = { id: obj.id, dados: obj, atualizado_em: new Date().toISOString() };
-    if (!navigator.onLine) { enfileirar({ kind: "upsert", table: table, obj: obj }); return; }
     sb.from(table).upsert(row)
       .then(function (res) {
         if (!res.error) return;
-        if (ehErroAuth(res.error)) { enfileirar({ kind: "upsert", table: table, obj: obj }); renovarSessao(); } // não perde + renova
-        else fail("Não foi possível guardar online. Verifique a ligação.", res.error);
+        // QUALQUER erro (auth OU servidor) → enfileira, para o registo NUNCA se
+        // perder. A fila volta a tentar e, se o servidor rejeitar de forma
+        // definitiva, fica em "falhas" para revisão (nunca desaparece em silêncio).
+        enfileirar(op);
+        if (ehErroAuth(res.error)) renovarSessao();
+        else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error);
       })
-      .catch(function () { enfileirar({ kind: "upsert", table: table, obj: obj }); }); // falha de rede -> fila
+      .catch(function () { enfileirar(op); }); // falha de rede -> fila
   }
 
   function deleteRow(table, id) {
-    if (!navigator.onLine) { enfileirar({ kind: "delete", table: table, id: id }); return; }
+    if (modoProtegido()) return;
+    var op = { kind: "delete", table: table, id: id };
+    if (!navigator.onLine) { enfileirar(op); return; }
     sb.from(table).delete().eq("id", id)
       .then(function (res) {
         if (!res.error) return;
-        if (ehErroAuth(res.error)) { enfileirar({ kind: "delete", table: table, id: id }); renovarSessao(); }
-        else fail("Não foi possível eliminar online.", res.error);
+        enfileirar(op);
+        if (ehErroAuth(res.error)) renovarSessao();
+        else fail("Não foi possível eliminar online — guardado para nova tentativa.", res.error);
       })
-      .catch(function () { enfileirar({ kind: "delete", table: table, id: id }); });
+      .catch(function () { enfileirar(op); });
   }
 
   var FALHAS_KEY = "midas_outbox_falhas_v1";
+  function falhasLer() { try { return JSON.parse(localStorage.getItem(FALHAS_KEY) || "[]"); } catch (e) { return []; } }
+  function falhasGravar(f) { try { localStorage.setItem(FALHAS_KEY, JSON.stringify(f)); } catch (e) {} notificarSync(); }
   function registarFalha(op, motivo) {
-    try {
-      var f = JSON.parse(localStorage.getItem(FALHAS_KEY) || "[]");
-      op.erro = motivo; op.quando = new Date().toISOString();
-      f.push(op); localStorage.setItem(FALHAS_KEY, JSON.stringify(f));
-    } catch (e) {}
+    var f = falhasLer();
+    f.push({ kind: op.kind, table: op.table, obj: op.obj, id: op.id, erro: motivo, quando: new Date().toISOString() });
+    falhasGravar(f);
   }
+  var _aFazerFlush = false;
   function flushOutbox() {
     if (!navigator.onLine) return Promise.resolve(false);
+    if (_aFazerFlush) return Promise.resolve(false); // mutex: evita flushes concorrentes
     var q = outboxLer();
     if (!q.length) { notificarSync(); return Promise.resolve(true); }
+    _aFazerFlush = true;
     var i = 0, houveFalha = false;
+    function fim(val) { _aFazerFlush = false; notificarSync(); return val; }
+    // Preserva as operações enfileiradas DURANTE o flush: o outbox mantém q nos
+    // primeiros q.length lugares e as novas são acrescentadas no fim (enfileirar
+    // só faz push). Reescreve = resto das antigas + todas as novas.
+    function guardarResto(restoAntigas) {
+      var atual = outboxLer();
+      outboxGravar(restoAntigas.concat(atual.slice(q.length)));
+    }
     function passo() {
       if (i >= q.length) {
-        outboxGravar([]);
+        guardarResto([]); // remove só as processadas; mantém as enfileiradas entretanto
         if (houveFalha) fail("Algumas alterações offline foram rejeitadas pelo servidor (ver consola). Não foram perdidas — ficaram guardadas para revisão.");
-        return Promise.resolve(true);
+        return Promise.resolve(fim(true));
       }
       var op = q[i++];
       var p = op.kind === "delete"
         ? sb.from(op.table).delete().eq("id", op.id)
         : sb.from(op.table).upsert({ id: op.obj.id, dados: op.obj, atualizado_em: new Date().toISOString() });
       return p.then(function (res) {
-        // Erro de servidor (RLS, violação de unicidade…): NÃO se perde — guarda-se
-        // em "falhas" para revisão manual e prossegue, evitando bloquear a fila.
-        if (res && res.error) { houveFalha = true; registarFalha(op, res.error.message || "erro de servidor"); }
+        if (res && res.error) {
+          if (ehErroAuth(res.error)) {
+            // Sessão expirada a meio: para, mantém o resto da fila + as novas, e renova.
+            guardarResto(q.slice(i - 1));
+            renovarSessao();
+            return fim(false);
+          }
+          // Erro de servidor (RLS, violação de unicidade…): NÃO se perde — guarda-se
+          // em "falhas" para revisão manual e prossegue, evitando bloquear a fila.
+          houveFalha = true; registarFalha(op, res.error.message || "erro de servidor");
+        }
         return passo();
       }).catch(function () {
-        // Falha de rede: mantém esta e as seguintes na fila para nova tentativa.
-        outboxGravar(q.slice(i - 1)); return false;
+        // Falha de rede: mantém esta e as seguintes + as novas, para nova tentativa.
+        guardarResto(q.slice(i - 1));
+        return fim(false);
       });
     }
-    return passo();
+    // Rede de segurança: qualquer exceção inesperada liberta sempre o mutex,
+    // senão o outbox ficaria trancado até um reload.
+    return Promise.resolve().then(passo).catch(function (e) {
+      _aFazerFlush = false; notificarSync();
+      if (window.console) console.error("flushOutbox: erro inesperado", e);
+      return false;
+    });
   }
 
   function bulkUpsert(table, arr) {
@@ -197,6 +256,10 @@
     });
   }
 
+  // Verdadeiro quando a tabela própria `lixo` existe (depois de correr lixo.sql).
+  // Mantém compatibilidade: enquanto não existir, a reciclagem viaja na config.
+  var _lixoTabela = false;
+
   function podeEscreverConfig() {
     return _perfil.perfil === "admin" || _perfil.perfil === "directora";
   }
@@ -205,23 +268,36 @@
     // Só admin/directora podem gravar configurações (RLS). Para outros perfis,
     // os contadores de matrícula/recibo são reconstruídos a partir dos dados
     // existentes em cada arranque (ver reconcileSeqs).
-    if (!podeEscreverConfig()) return Promise.resolve();
+    if (modoProtegido() || !podeEscreverConfig()) return Promise.resolve();
     var db = D.db();
     var dados = {
       settings: db.settings,
       periodos: db.periodos, regimes: db.regimes, tiposCurso: db.tiposCurso,
       unidades: db.unidades, formasPagamento: db.formasPagamento,
-      funcionarios: db.funcionarios, lixo: db.lixo
+      funcionarios: db.funcionarios
     };
+    // Enquanto a tabela própria `lixo` não existir, a reciclagem continua a viajar
+    // dentro da config (compatibilidade). Quando existir, sai daqui (tabela própria).
+    if (!_lixoTabela) dados.lixo = db.lixo;
     return sb.from("configuracoes")
       .upsert({ id: 1, dados: dados, atualizado_em: new Date().toISOString() })
       .then(function (res) { if (res.error) console.error("configuracoes", res.error); });
   }
 
   /* ---- Hidratação da cache a partir do Supabase ---------------------- */
+  function lerConfig() {
+    return sb.from("configuracoes").select("dados").eq("id", 1).maybeSingle().then(function (res) {
+      if (res.error) {
+        var e = new Error(res.error.message); e.supa = res.error;
+        if (ehErroAuth(res.error)) return refrescarSessao().then(function (ok) { if (!ok) throw e; return lerConfig(); });
+        throw e;
+      }
+      return res;
+    });
+  }
   function hydrate() {
     var db = D.db();
-    return sb.from("configuracoes").select("dados").eq("id", 1).maybeSingle()
+    return lerConfig()
       .then(function (res) {
         if (res.data && res.data.dados) {
           var d = res.data.dados;
@@ -233,8 +309,8 @@
         return pushConfig(); // primeiro arranque: grava as predefinições
       })
       .then(function () { return Promise.all([
-        fetchAll("cursos"), fetchAll("emolumentos"),
-        fetchAll("estudantes"), fetchAll("pagamentos"), fetchAll("fechos"), fetchAll("estagios"), fetchAll("leads"), fetchAll("mensagens")
+        fetchAllSeguro("cursos"), fetchAllSeguro("emolumentos"),
+        fetchAllSeguro("estudantes"), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), fetchAllSeguro("estagios"), fetchAllSeguro("leads"), fetchAllSeguro("mensagens")
       ]); })
       .then(function (r) {
         db.cursos = r[0]; db.emolumentos = r[1];
@@ -258,7 +334,41 @@
         reconcileSeqs(db);
         return Promise.all(seeds);
       })
-      .then(function (r) { flushOutbox().then(notificarSync); return r; }); // envia alterações offline pendentes
+      .then(function () {
+        // Tabela própria da reciclagem (se já existir): passa a ser a fonte de
+        // verdade do lixo. Se a tabela ainda não foi criada (lixo.sql não corrido),
+        // o erro é ignorado e mantém-se o lixo vindo da configuração.
+        return sb.from("lixo").select("dados").order("criado_em", { ascending: false }).limit(1000)
+          .then(function (res) {
+            if (!res.error) { _lixoTabela = true; db.lixo = (res.data || []).map(function (x) { return x.dados; }); }
+          })
+          .catch(function () {});
+      })
+      .then(function (r) {
+        // O hydrate substituiu a cache pelos dados do servidor. Reaplica os
+        // registos ainda pendentes na fila (criados/editados offline) para que
+        // NÃO desapareçam do ecrã até um reload; e envia-os ao servidor.
+        var pendentes = outboxLer();
+        aplicarOpsNaCache(pendentes);
+        flushOutbox().then(notificarSync);
+        return r;
+      });
+  }
+  // Aplica operações da fila (upsert/delete) à cache em memória, por id.
+  function aplicarOpsNaCache(ops) {
+    if (!ops || !ops.length) return;
+    var db = D.db();
+    ops.forEach(function (op) {
+      var arr = db[op.table];
+      if (!Array.isArray(arr)) return;
+      if (op.kind === "delete") {
+        for (var i = 0; i < arr.length; i++) { if (arr[i] && arr[i].id === op.id) { arr.splice(i, 1); break; } }
+      } else if (op.obj) {
+        var achou = false;
+        for (var j = 0; j < arr.length; j++) { if (arr[j] && arr[j].id === op.obj.id) { arr[j] = op.obj; achou = true; break; } }
+        if (!achou) arr.push(op.obj);
+      }
+    });
   }
 
   // Evita números repetidos entre dispositivos: avança os contadores para além
@@ -283,7 +393,7 @@
   var base = {};
   ["save", "saveEstudante", "deleteEstudante", "savePagamento", "deletePagamento",
    "saveCurso", "deleteCurso", "saveEmolumento", "deleteEmolumento", "toggleEmolumento",
-   "restaurarLixo", "reporCatalogo", "reset", "import",
+   "restaurarLixo", "esvaziarLixo", "reporCatalogo", "reset", "import",
    "saveFecho", "deleteFecho", "saveEstagio", "deleteEstagio",
    "saveLead", "deleteLead", "saveMensagem", "deleteMensagem", "queryEstudantes"].forEach(function (m) { base[m] = D[m].bind(D); });
 
@@ -319,10 +429,16 @@
   D.save = function () { base.save(); if (!_suppressConfig) pushConfig(); };
 
   D.saveEstudante = function (est) { var r = quiet(base.saveEstudante, [est]); upsertRow("estudantes", r); return r; };
-  D.deleteEstudante = function (id) { quiet(base.deleteEstudante, [id]); deleteRow("estudantes", id); pushConfig(); };
+  D.deleteEstudante = function (id) {
+    var lx = quiet(base.deleteEstudante, [id]); deleteRow("estudantes", id);
+    if (_lixoTabela) { if (lx) upsertRow("lixo", lx); } else pushConfig();
+  };
 
   D.savePagamento = function (pag) { var r = quiet(base.savePagamento, [pag]); upsertRow("pagamentos", r); return r; };
-  D.deletePagamento = function (id) { quiet(base.deletePagamento, [id]); deleteRow("pagamentos", id); pushConfig(); };
+  D.deletePagamento = function (id) {
+    var lx = quiet(base.deletePagamento, [id]); deleteRow("pagamentos", id);
+    if (_lixoTabela) { if (lx) upsertRow("lixo", lx); } else pushConfig();
+  };
 
   D.saveFecho = function (f) { var r = quiet(base.saveFecho, [f]); upsertRow("fechos", r); return r; };
   D.deleteFecho = function (id) { quiet(base.deleteFecho, [id]); deleteRow("fechos", id); };
@@ -351,18 +467,23 @@
       if (item.tipo === "estudante") upsertRow("estudantes", item.registo);
       else if (item.tipo === "pagamento") upsertRow("pagamentos", item.registo);
     }
-    if (ok) pushConfig(); // a reciclagem (lixo) mudou
+    if (ok) { if (_lixoTabela) deleteRow("lixo", id); else pushConfig(); }
     return ok;
+  };
+  D.esvaziarLixo = function () {
+    var ids = (D.db().lixo || []).map(function (x) { return x.id; });
+    quiet(base.esvaziarLixo, []);
+    if (_lixoTabela) ids.forEach(function (lid) { deleteRow("lixo", lid); });
+    else pushConfig();
   };
 
   // Repor catálogo: substitui todos os cursos no Supabase (mantém estudantes/pagamentos).
   // base.reporCatalogo() grava localmente e faz pushConfig (catalogoVersao).
   D.reporCatalogo = function () {
     var cs = base.reporCatalogo();
-    sb.from("cursos").delete().neq("id", "").then(function (res) {
-      if (res.error) { fail("Falha ao repor o catálogo online.", res.error); return; }
-      bulkUpsert("cursos", cs);
-    });
+    // SÓ UPSERT — adiciona/atualiza os cursos oficiais sem apagar os existentes
+    // (apagar todos órfanava as dívidas dos estudantes nesses cursos).
+    bulkUpsert("cursos", cs);
     return cs;
   };
 
@@ -370,20 +491,23 @@
   // (base.reset/base.import já gravam a configuração via save()->pushConfig).
   function ressincronizarEntidades(db) {
     if (!podeEscreverConfig()) { toast("Sem permissão para sincronizar os dados online.", "err"); return; }
+    // SÓ UPSERT — NUNCA apaga. Importar/restaurar passa a MESCLAR (adiciona/atualiza)
+    // e nunca pode perder dados do servidor. (O delete-all + reinsert era a raiz da
+    // perda total: bastava a cache estar vazia/parcial.) Para remover registos,
+    // use a eliminação normal (com reciclagem).
     Promise.all([
-      sb.from("estudantes").delete().neq("id", ""),
-      sb.from("pagamentos").delete().neq("id", ""),
-      sb.from("cursos").delete().neq("id", ""),
-      sb.from("emolumentos").delete().neq("id", "")
-    ]).then(function () {
-      bulkUpsert("cursos", db.cursos || []);
-      bulkUpsert("emolumentos", db.emolumentos || []);
-      bulkUpsert("estudantes", db.estudantes || []);
-      bulkUpsert("pagamentos", db.pagamentos || []);
-    }).catch(function (e) { fail("Falha ao sincronizar online.", e); });
+      bulkUpsert("cursos", db.cursos || []),
+      bulkUpsert("emolumentos", db.emolumentos || []),
+      bulkUpsert("estudantes", db.estudantes || []),
+      bulkUpsert("pagamentos", db.pagamentos || [])
+    ]).then(function () { toast("Dados sincronizados (mesclados) com o servidor.", "ok"); })
+      .catch(function (e) { fail("Falha ao sincronizar online.", e); });
   }
 
-  D.reset = function () { var db = base.reset(); ressincronizarEntidades(db); return db; };
+  // "Repor dados de fábrica" é LOCAL (limpa só a cache deste dispositivo). NÃO
+  // apaga o servidor — senão um reset acidental destruía a base de todos. Ao
+  // recarregar, o hydrate traz os dados de volta do servidor.
+  D.reset = function () { return base.reset(); };
   D.import = function (json) { var db = base.import(json); ressincronizarEntidades(db); return db; };
 
   // Numeração atómica via RPC (evita números repetidos entre dispositivos).
@@ -440,6 +564,7 @@
   function loadPerfil() {
     return sb.from("perfis").select("nome,perfil,ativo").eq("id", _user.id).maybeSingle()
       .then(function (res) {
+        _perfil.id = _user.id; // necessário p/ as guardas (rehidratarQuentes, etc.)
         if (res.data) {
           _perfil.nome = res.data.nome || _user.email;
           _perfil.perfil = res.data.perfil || "secretaria";
@@ -584,15 +709,94 @@
     }
   };
 
+  /* ---- Re-hidratação leve das tabelas "quentes" ---------------------
+     Sem realtime, a app só via os dados do servidor no login. Isto refaz o
+     fetch de estudantes/pagamentos/fechos (as tabelas que mudam entre
+     dispositivos), reconcilia contadores e reaplica a fila offline. Evita
+     cobrança dupla e fechos de caixa incompletos. */
+  var _aRehidratar = false;
+  var _avisoAnomalia = false; // aviso da guarda anti-anomalia mostrado (1x por episódio)
+  function rehidratarQuentes(recarregar) {
+    if (!navigator.onLine || _aRehidratar || modoProtegido()) return Promise.resolve(false);
+    if (!_perfil || !_perfil.id) return Promise.resolve(false); // só com sessão
+    _aRehidratar = true;
+    var db = D.db();
+    // fetchAllSeguro: se falhar (token expirado e sem renovação), LANÇA — assim
+    // os db.* NÃO são substituídos por vazio (a cache/ecrã ficam intactos).
+    return Promise.all([fetchAllSeguro("estudantes"), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos")])
+      .then(function (r) {
+        // Guarda anti-anomalia: NUNCA substituir uma cache não-vazia por VAZIO
+        // (resposta de 0 linhas por RLS/sessão em vez de erro esvaziaria o ecrã).
+        var suspeito = ((db.estudantes && db.estudantes.length) && (!r[0] || !r[0].length)) ||
+                       ((db.pagamentos && db.pagamentos.length) && (!r[1] || !r[1].length));
+        if (suspeito) {
+          // Avisa UMA vez por sessão (a sondagem corre a cada 90s — sem isto,
+          // o mesmo aviso repetia-se indefinidamente).
+          if (!_avisoAnomalia) { _avisoAnomalia = true; toast("Atualização ignorada: o servidor devolveu 0 registos (possível sessão/permissão). Os dados no ecrã foram mantidos.", "err"); }
+          return false;
+        }
+        _avisoAnomalia = false; // recuperou: volta a poder avisar no futuro
+        db.estudantes = r[0]; db.pagamentos = r[1]; db.fechos = r[2] || [];
+        reconcileSeqs(db);
+        aplicarOpsNaCache(outboxLer()); // preserva os registos offline pendentes
+        notificarSync();
+        // Re-renderiza a vista atual SÓ se não houver um modal/formulário aberto
+        // (não interromper a secretária a meio de um registo).
+        if (recarregar && window.App && App.refresh) {
+          var mh = document.getElementById("modalHost");
+          var appEl = document.getElementById("app");
+          if ((!mh || !mh.classList.contains("open")) && appEl && !appEl.hidden) {
+            try { App.refresh(); } catch (e) {}
+          }
+        }
+        return true;
+      })
+      .catch(function (e) {
+        // Falha de leitura (ex.: sessão expirada sem renovação possível): NÃO
+        // toca na cache. Avisa o utilizador para reentrar, sem fingir 'sem dados'.
+        if (ehErroAuth(e && (e.supa || e))) toast("A sua sessão expirou. Termine sessão e entre de novo para sincronizar (os dados estão guardados).", "err");
+        return false;
+      })
+      .then(function (v) { _aRehidratar = false; return v; });
+  }
+
   /* ---- Estado de sincronização / offline ---------------------------- */
   window.MidasSync = {
     online: function () { return navigator.onLine; },
     pendentes: function () { return outboxLer().length; },
     sincronizar: function () { return flushOutbox().then(function (ok) { notificarSync(); return ok; }); },
+    // Atualiza as tabelas quentes a partir do servidor (devolve Promise).
+    rehidratar: function (recarregar) { return rehidratarQuentes(recarregar); },
+    // Falhas: operações que o servidor rejeitou (não se perdem; ficam para revisão).
+    nFalhas: function () { return falhasLer().length; },
+    falhas: function () { return falhasLer(); },
+    reprocessarFalhas: function () {
+      var f = falhasLer();
+      if (!f.length) return Promise.resolve(true);
+      var q = outboxLer();
+      f.forEach(function (op) {
+        q.push(op.kind === "delete"
+          ? { kind: "delete", table: op.table, id: op.id }
+          : { kind: "upsert", table: op.table, obj: op.obj });
+      });
+      outboxGravar(q);
+      falhasGravar([]); // saem das falhas; voltam para a fila e tenta-se de novo
+      return flushOutbox().then(function (ok) { notificarSync(); return ok; });
+    },
+    descartarFalhas: function () { falhasGravar([]); return true; },
     _onChange: null,
     aoMudar: function (cb) { this._onChange = cb; }
   };
-  window.addEventListener("online", function () { flushOutbox().then(notificarSync); });
+  window.addEventListener("online", function () { flushOutbox().then(function () { rehidratarQuentes(true); }); });
   window.addEventListener("offline", notificarSync);
+  // Ao voltar ao separador / focar a janela: sincroniza e traz dados frescos.
+  window.addEventListener("focus", function () { flushOutbox().then(function () { rehidratarQuentes(true); }); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") { flushOutbox().then(function () { rehidratarQuentes(true); }); }
+  });
+  // Sondagem periódica (silenciosa) enquanto a app está visível.
+  setInterval(function () {
+    if (document.visibilityState === "visible") rehidratarQuentes(false);
+  }, 90000);
 
 })(window);

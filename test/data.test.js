@@ -93,6 +93,52 @@ test("mapaPropinas gera itens (inscrição + mensalidades) e estados", function 
   assert.strictEqual(pagas, 2); // 25000 / 12500
 });
 
+test("mapaPropinas não conta em dobro recibos com vários emolumentos (itens)", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "Curso M", valorInscricao: 10000, valorMatricula: 0, valorMensalidade: 12500, valorTotal: 235000, duracao: "18 meses", valorEstagio: 0, valorDefesa: 0, valorCertificado: 0 }];
+  db.estudantes = [{ id: "e1", nome: "X", curso: "Curso M", dataMatricula: "2026-01-10" }];
+  db.pagamentos = [{
+    id: "p1", estudanteId: "e1", valorPago: 22500, categoria: "Inscrição", emolumento: "Inscrição + Propina",
+    itens: [
+      { categoria: "Inscrição", emolumento: "Inscrição", valorPago: 10000 },
+      { categoria: "Propina", emolumento: "Propina", valorPago: 12500 }
+    ]
+  }];
+  const m = D.mapaPropinas(db.estudantes[0]);
+  assert.strictEqual(m.totalPago, 22500); // antes contava 32.500 (10.000 + 22.500)
+  const insc = m.itens.filter(function (i) { return i.categoria === "Inscrição"; })[0];
+  assert.strictEqual(insc.valorPago, 10000);
+  const propPagas = m.itens.filter(function (i) { return i.categoria === "Propina" && i.estado === "Pago"; }).length;
+  assert.strictEqual(propPagas, 1); // 12.500 = 1 mensalidade, não 2
+});
+
+test("mapaPropinas: vencimento não transborda o mês (31/01 -> 28/02)", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "Curso V", valorInscricao: 0, valorMatricula: 0, valorMensalidade: 1000, valorTotal: 18000, duracao: "18 meses", valorEstagio: 0, valorDefesa: 0, valorCertificado: 0 }];
+  db.estudantes = [{ id: "e1", nome: "Z", curso: "Curso V", dataMatricula: "2026-01-31" }];
+  db.pagamentos = [];
+  const m = D.mapaPropinas(db.estudantes[0]);
+  const m2 = m.itens.filter(function (i) { return i.descricao === "Mensalidade 2"; })[0];
+  assert.strictEqual(m2.vencimento, "2026-02-28"); // não "2026-03-03"
+});
+
+test("queryEstudantes ignora acentos na busca (joao encontra João)", async function () {
+  const db = D.db();
+  db.cursos = [];
+  db.estudantes = [{ id: "e1", nome: "João Manuel", matricula: "M1", estado: "ativo", dataMatricula: "2026-01-01" }];
+  db.pagamentos = [];
+  const r = await D.queryEstudantes({ busca: "joao", porPagina: 10 });
+  assert.strictEqual(r.total, 1);
+});
+
+test("U.hoje/agoraISO usam data LOCAL sem 'Z'", function () {
+  const h = U.hoje();
+  assert.match(h, /^\d{4}-\d{2}-\d{2}$/);
+  const a = U.agoraISO();
+  assert.ok(a.indexOf("Z") < 0);         // hora local, sem sufixo UTC
+  assert.strictEqual(a.slice(0, 10), h); // começa na data de hoje
+});
+
 test("aptidaoDefesa fica Não apto com dívida", function () {
   const db = D.db();
   db.cursos = [{ id: "c1", nome: "C", valorTotal: 100000 }];
@@ -123,15 +169,145 @@ test("_mesesDuracao aceita singular/plural e acento", function () {
   assert.strictEqual(D._mesesDuracao("4 semanas"), 0);
 });
 
-test("parseMoeda interpreta formato pt e símbolos", function () {
-  assert.strictEqual(U.parseMoeda("1.000,50"), 1000.5);
+test("parseMoeda interpreta pt, inglês e simples sem corromper", function () {
+  assert.strictEqual(U.parseMoeda("1.000,50"), 1000.5); // pt
+  assert.strictEqual(U.parseMoeda("1,000.50"), 1000.5); // inglês
+  assert.strictEqual(U.parseMoeda("1500.50"), 1500.5);  // só ponto decimal
+  assert.strictEqual(U.parseMoeda("1500,5"), 1500.5);   // só vírgula decimal
+  assert.strictEqual(U.parseMoeda("1.000"), 1000);      // ponto = milhares
+  assert.strictEqual(U.parseMoeda("1.000.000"), 1000000);
   assert.strictEqual(U.parseMoeda("Kz 2 500"), 2500);
   assert.strictEqual(U.parseMoeda(""), 0);
   assert.strictEqual(U.parseMoeda(null), 0);
 });
 
+test("numInput lê campos type=number com ponto decimal (sem milhares)", function () {
+  assert.strictEqual(U.numInput("1500.5"), 1500.5);  // antes parseMoeda dava 15005
+  assert.strictEqual(U.numInput("12500"), 12500);
+  assert.strictEqual(U.numInput(""), 0);
+  assert.strictEqual(U.numInput("abc"), 0);
+});
+
+test("migrarReferenciasCurso migra estudantes/pagamentos e preserva a dívida", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "Flebotomia Avançada", valorTotal: 35000 }]; // já renomeado
+  db.estudantes = [{ id: "e1", nome: "Ana", curso: "Flebotomia" }];
+  db.pagamentos = [{ id: "p1", estudanteId: "e1", curso: "Flebotomia", valorPago: 10000 }];
+  const n = D.migrarReferenciasCurso("Flebotomia", "Flebotomia Avançada");
+  assert.strictEqual(n, 2); // 1 estudante + 1 pagamento
+  assert.strictEqual(db.estudantes[0].curso, "Flebotomia Avançada");
+  assert.strictEqual(db.pagamentos[0].curso, "Flebotomia Avançada");
+  assert.strictEqual(D.saldoDevedor(db.estudantes[0]), 25000); // dívida sobrevive
+});
+
+test("criarPagamento: total = soma dos itens; rejeita data inválida e dia fechado", async function () {
+  const db = D.db();
+  db.estudantes = [{ id: "e1", nome: "Ana", matricula: "M1", curso: "C" }];
+  db.pagamentos = []; db.fechos = [];
+  const pag = await D.criarPagamento(db.estudantes[0], {
+    data: "2026-06-10T10:00:00", formaPagamento: "Dinheiro", funcionario: "Maria",
+    itens: [{ categoria: "Inscrição", emolumento: "Inscrição", valorPago: 10000 }, { categoria: "Propina", emolumento: "Propina", valorPago: 12500 }]
+  });
+  assert.strictEqual(pag.valorPago, 22500);
+  assert.strictEqual(pag.emolumento, "Inscrição + Propina");
+  assert.ok(pag.recibo);
+  await assert.rejects(D.criarPagamento(db.estudantes[0], { data: "31/05/2026", valorPago: 1000 }));
+  db.fechos = [{ id: "f1", data: "2026-06-11", funcionario: "Todos" }];
+  await assert.rejects(D.criarPagamento(db.estudantes[0], { data: "2026-06-11T09:00:00", valorPago: 1000 }));
+});
+
+test("resumoCaixa agrega por forma/emolumento e rateia itens", function () {
+  const db = D.db();
+  db.fechos = [];
+  db.pagamentos = [
+    { id: "p1", data: "2026-06-10T10:00:00", valorPago: 22500, formaPagamento: "Dinheiro", funcionario: "Maria",
+      itens: [{ emolumento: "Inscrição", valorPago: 10000 }, { emolumento: "Propina", valorPago: 12500 }] },
+    { id: "p2", data: "2026-06-10T11:00:00", valorPago: 5000, formaPagamento: "TPA", funcionario: "Maria", emolumento: "Túnica" }
+  ];
+  const r = D.resumoCaixa("2026-06-10", "");
+  assert.strictEqual(r.totalGeral, 27500);
+  assert.strictEqual(r.totais["Dinheiro"], 22500);
+  assert.strictEqual(r.totais["TPA"], 5000);
+  assert.strictEqual(r.porEmol["Inscrição"], 10000);
+  assert.strictEqual(r.porEmol["Propina"], 12500);
+  assert.strictEqual(r.porEmol["Túnica"], 5000);
+  assert.strictEqual(r.recibos.length, 2);
+});
+
+test("import valida a forma do backup (não aceita vazio/malformado)", function () {
+  const guardado = D.export();
+  assert.throws(function () { D.import("{}"); });               // sem arrays
+  assert.throws(function () { D.import('{"estudantes":[]}'); }); // falta pagamentos
+  const r = D.import(JSON.stringify({ estudantes: [], pagamentos: [], settings: { anoLetivo: "2026" } }));
+  assert.ok(Array.isArray(r.estudantes));                       // bem-formado passa
+  D.import(guardado);                                           // restaura estado p/ outros testes
+});
+
+test("saldoDevedor aplica desconto/bolsa do estudante", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "C", valorTotal: 100000 }];
+  db.estudantes = [{ id: "e1", nome: "A", curso: "C", desconto: 20000 }];
+  db.pagamentos = [{ id: "p1", estudanteId: "e1", valorPago: 30000 }];
+  assert.strictEqual(D.saldoDevedor(db.estudantes[0]), 50000); // 100000 - 20000 - 30000
+});
+
+test("aptidaoDefesa: emolumento da defesa exige o valor configurado (C8)", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "C", valorTotal: 0 }];
+  db.emolumentos = [{ id: "em1", nome: "Emolumentos da Defesa", categoria: "Emolumentos da Defesa", valor: 150000, estado: "ativo" }];
+  db.estudantes = [{ id: "e1", nome: "Y", curso: "C", desconto: 0 }];
+  db.estagios = [];
+  db.pagamentos = [{ id: "p1", estudanteId: "e1", categoria: "Emolumentos da Defesa", emolumento: "Emolumentos da Defesa", valorPago: 5000 }];
+  const cParcial = D.aptidaoDefesa(db.estudantes[0]).criterios.filter(function (c) { return c.id === "defesa"; })[0];
+  assert.strictEqual(cParcial.ok, false); // 5000 < 150000
+  db.pagamentos = [{ id: "p2", estudanteId: "e1", categoria: "Emolumentos da Defesa", emolumento: "Emolumentos da Defesa", valorPago: 150000 }];
+  const cTotal = D.aptidaoDefesa(db.estudantes[0]).criterios.filter(function (c) { return c.id === "defesa"; })[0];
+  assert.strictEqual(cTotal.ok, true); // pago o valor completo
+});
+
+test("resumoCobranca separa vencido (passado) de futuro", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "C", valorInscricao: 0, valorMatricula: 0, valorMensalidade: 1000, valorTotal: 18000, duracao: "18 meses", valorEstagio: 0, valorDefesa: 0, valorCertificado: 0 }];
+  db.estudantes = [{ id: "e1", nome: "Ana", curso: "C", dataMatricula: "2020-01-10" }];
+  db.pagamentos = [];
+  const r = D.resumoCobranca(db.estudantes[0]);
+  assert.strictEqual(r.total, 18000);
+  assert.strictEqual(r.vencido, 18000); // matrícula em 2020 → tudo vencido
+  assert.strictEqual(r.futuro, 0);
+});
+
+test("lixo: eliminar devolve o item, e restaurar repõe o registo", function () {
+  const db = D.db();
+  db.estudantes = [{ id: "e1", nome: "Ana" }];
+  db.pagamentos = []; db.lixo = [];
+  const lx = D.deleteEstudante("e1");
+  assert.ok(lx && lx.tipo === "estudante" && lx.id);  // devolve o item de lixo (p/ espelhar)
+  assert.strictEqual(db.estudantes.length, 0);
+  assert.strictEqual(D.lixo().length, 1);
+  assert.strictEqual(D.restaurarLixo(lx.id), true);
+  assert.strictEqual(db.estudantes.length, 1);
+  assert.strictEqual(D.lixo().length, 0);
+});
+
+test("diaFechadoPara: dia com fecho 'Todos' fica fechado (dia local)", function () {
+  const db = D.db();
+  db.fechos = [{ id: "f1", data: "2026-06-10", funcionario: "Todos" }];
+  assert.strictEqual(D.diaFechadoPara("2026-06-10T15:00:00"), true);
+  assert.strictEqual(D.diaFechadoPara("2026-06-11T09:00:00"), false);
+});
+
 test("esc escapa HTML", function () {
   assert.strictEqual(U.esc('<a>&"\''), "&lt;a&gt;&amp;&quot;&#39;");
+});
+
+test("moeda usa sempre Kwanza (Kz), ignorando qualquer símbolo configurado", function () {
+  const db = D.db();
+  db.settings.moeda = '"><img src=x onerror=alert(1)>'; // símbolo malicioso é ignorado
+  db.settings.casasDecimais = 2;
+  const s = U.moeda(1500);
+  assert.ok(/ Kz$/.test(s), "termina em Kz: " + s);              // sempre Kz
+  assert.ok(s.indexOf("<img") < 0 && s.indexOf("onerror") < 0);  // sem injeção
+  assert.ok(/^0,00 Kz$|^0\.00 Kz$/.test(U.moeda(0)), U.moeda(0)); // 2 casas decimais
 });
 
 test("queryEstudantes filtra, ordena e pagina (versão local)", async function () {
@@ -230,6 +406,21 @@ test("pesquisarEstudantes encontra por 1º nome e matrícula", function () {
   assert.strictEqual(D.pesquisarEstudantes("joão").length, 1);
   assert.strictEqual(D.pesquisarEstudantes("M2").length, 1);
   assert.strictEqual(D.pesquisarEstudantes("xyz").length, 0);
+});
+
+test("resolverEstudante: único resolve; homónimos devolvem null (não adivinha)", function () {
+  const db = D.db();
+  db.estudantes = [
+    { id: "e1", nome: "Ana Maria", matricula: "M1" },
+    { id: "e2", nome: "João Silva", matricula: "M2" },
+    { id: "e3", nome: "João Silva", matricula: "M3" }
+  ];
+  db.pagamentos = [];
+  assert.strictEqual(D.resolverEstudante("Ana Maria").id, "e1");        // único exato
+  assert.strictEqual(D.resolverEstudante("ana maria").id, "e1");        // acentos/maiúsculas
+  assert.strictEqual(D.resolverEstudante("João Silva"), null);          // homónimos → null
+  assert.strictEqual(D.resolverEstudante("João Silva · M2").id, "e2");  // desambiguado por matrícula
+  assert.strictEqual(D.resolverEstudante("inexistente"), null);
 });
 
 test("_totalPagoIndex soma por estudante e saldoDevedor usa o índice", function () {

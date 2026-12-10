@@ -12,10 +12,11 @@
     moeda: function (v) {
       var st = U._settings();
       var d = st.casasDecimais == null ? 2 : Number(st.casasDecimais);
-      var sym = st.moeda || "Kz";
+      // O sistema usa exclusivamente o Kwanza angolano (Kz). Símbolo fixo —
+      // também elimina qualquer risco de injeção via um campo de moeda livre.
       var n = Number(v) || 0;
       var s = n.toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
-      return s + " " + sym;
+      return s + " Kz";
     },
     // URL do logótipo (impressão usa o logótipo de impressão se definido)
     logoURL: function (paraImpressao) {
@@ -29,17 +30,50 @@
       var n = Number(v) || 0;
       return n.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     },
+    // Lê um valor de um campo <input type="number">, cujo .value é SEMPRE
+    // canónico com ponto decimal ("1500.5"). Nunca usar parseMoeda aqui (trataria
+    // o ponto como milhares e multiplicaria o valor por 10/100).
+    numInput: function (v) {
+      var n = parseFloat(v);
+      return isNaN(n) ? 0 : n;
+    },
+    // Interpreta um valor monetário de TEXTO livre (ex.: importação CSV), tolerando
+    // formato pt ("1.000,50"), inglês ("1,000.50") e simples ("1500.50"/"1500,5").
     parseMoeda: function (v) {
       if (v === null || v === undefined || v === "") return 0;
-      var s = String(v).replace(/[^\d.,-]/g, "").replace(/\./g, "").replace(",", ".");
+      var s = String(v).replace(/[^\d.,-]/g, "");
+      if (s.indexOf(",") >= 0 && s.indexOf(".") >= 0) {
+        // Ambos os separadores: o ÚLTIMO é o decimal.
+        if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+        else s = s.replace(/,/g, "");
+      } else if (s.indexOf(",") >= 0) {
+        s = s.replace(/,/g, "."); // só vírgula = decimal
+      } else if (s.indexOf(".") >= 0) {
+        // Só ponto: decidir milhares vs decimal. Grupos de 3 dígitos = milhares.
+        var partes = s.split(".");
+        var ult = partes[partes.length - 1];
+        if (partes.length > 2 || ult.length === 3) s = partes.join(""); // 1.000 / 1.000.000
+        // caso contrário (1500.50 / 1500.5) fica como decimal
+      }
       var n = parseFloat(s);
       return isNaN(n) ? 0 : n;
     },
-    hoje: function () {
-      var d = new Date();
-      return d.toISOString().slice(0, 10);
+    _pad2: function (n) { return (n < 10 ? "0" : "") + n; },
+    // Data LOCAL (Angola, UTC+1) em YYYY-MM-DD. Evita o recuo de 1 dia que o
+    // toISOString() (UTC) provoca em datas perto da meia-noite.
+    _ymdLocal: function (d) {
+      return d.getFullYear() + "-" + U._pad2(d.getMonth() + 1) + "-" + U._pad2(d.getDate());
     },
-    agoraISO: function () { return new Date().toISOString(); },
+    hoje: function () {
+      return U._ymdLocal(new Date());
+    },
+    // Timestamp em hora LOCAL (sem 'Z'), consistente com as datas introduzidas
+    // manualmente; evita que um pagamento perto da meia-noite caia no dia
+    // errado do fecho de caixa.
+    agoraISO: function () {
+      var d = new Date();
+      return U._ymdLocal(d) + "T" + d.toTimeString().slice(0, 8);
+    },
     dataPT: function (iso) {
       if (!iso) return "—";
       var d = new Date(iso.length === 10 ? iso + "T00:00:00" : iso);
@@ -80,39 +114,117 @@
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     },
 
-    // Print a specific element by id in a clean window (professional A4)
+    // Monta o HTML completo (A4) do documento a imprimir.
+    // Só os stylesheets dos documentos entram; o overlay do redesign
+    // (data-print="skip") fica de fora, senão redefine .doc-head/.doc-amount/
+    // .doc-sign e distorce o recibo.
+    _docHTML: function (el, titulo) {
+      var styles = "";
+      var links = document.querySelectorAll('link[rel="stylesheet"]');
+      for (var i = 0; i < links.length; i++) {
+        if (links[i].getAttribute("data-print") === "skip") continue;
+        styles += '<link rel="stylesheet" href="' + links[i].href + '">';
+      }
+      return "<!DOCTYPE html><html lang='pt'><head><meta charset='utf-8'><title>" +
+        U.esc(titulo || "Impressão") + "</title>" + styles +
+        "<style>@page{size:A4;margin:14mm}html,body{background:#fff;margin:0;padding:10px;}</style>" +
+        "</head><body>" + el.outerHTML + "</body></html>";
+    },
+
+    // Imprime um elemento (id) em A4 limpo, numa janela própria.
+    // A janela é aberta SÍNCRONAMENTE dentro do gesto do clique (senão o
+    // pop-up blocker bloqueia) e só imprime depois de o conteúdo carregar
+    // (CSS + imagens), com teto de segurança para nunca bloquear.
     printElement: function (elId, titulo) {
       var el = document.getElementById(elId);
       if (!el) return;
       var win = window.open("", "_blank", "width=900,height=700");
-      var styles = "";
-      var links = document.querySelectorAll('link[rel="stylesheet"]');
-      for (var i = 0; i < links.length; i++) {
-        styles += '<link rel="stylesheet" href="' + links[i].href + '">';
-      }
-      win.document.write(
-        "<!DOCTYPE html><html lang='pt'><head><meta charset='utf-8'><title>" +
-        U.esc(titulo || "Impressão") + "</title>" + styles +
-        "<style>@page{size:A4;margin:14mm}body{background:#fff;margin:0;padding:10px;}</style>" +
-        "</head><body>" + el.outerHTML + "</body></html>"
-      );
-      win.document.close();
-      win.focus();
-      var imprimir = function () { try { win.focus(); win.print(); } catch (e) {} };
-      // Aguarda o carregamento das imagens (logo, QR) antes de imprimir, com um
-      // teto de segurança de 3s para nunca bloquear.
-      var imgs = win.document.images || [];
-      var pendentes = [];
-      for (var j = 0; j < imgs.length; j++) {
-        var im = imgs[j];
-        if (im && !im.complete) {
-          pendentes.push(new Promise(function (res) {
-            im.addEventListener("load", res); im.addEventListener("error", res);
-          }));
-        }
-      }
-      var teto = new Promise(function (res) { setTimeout(res, 3000); });
-      Promise.race([Promise.all(pendentes), teto]).then(function () { setTimeout(imprimir, 150); });
+      if (!win) { alert("Para imprimir, permita pop-ups para este site e tente novamente."); return; }
+
+      var html = U._docHTML(el, titulo);
+      win.document.open(); win.document.write(html); win.document.close();
+
+      var feito = false;
+      var imprimir = function () {
+        if (feito) return; feito = true;
+        try { win.focus(); win.print(); } catch (e) {}
+      };
+      // Imprime quando a janela acabar de carregar; se já estiver pronta, dá
+      // uma folga curta; teto de 4s para o caso de o load não disparar.
+      win.onload = function () { setTimeout(imprimir, 200); };
+      if (win.document.readyState === "complete") setTimeout(imprimir, 350);
+      setTimeout(imprimir, 4000);
+    },
+
+    // Carrega um script externo só quando é preciso (lazy), com cache de
+    // promessa para não recarregar. Usado para o gerador de PDF.
+    _carregarScript: function (src) {
+      U._scripts = U._scripts || {};
+      if (U._scripts[src]) return U._scripts[src];
+      U._scripts[src] = new Promise(function (res, rej) {
+        var s = document.createElement("script");
+        s.src = src;
+        s.onload = function () { res(); };
+        s.onerror = function () { U._scripts[src] = null; rej(new Error("Falha ao carregar " + src)); };
+        document.head.appendChild(s);
+      });
+      return U._scripts[src];
+    },
+
+    // Nome de ficheiro seguro (sem / \ : * ? " < > | e espaços a mais).
+    _nomeFicheiro: function (s) {
+      return String(s || "documento").replace(/[\/\\:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim();
+    },
+
+    // Gera um PDF (A4) a partir de um elemento e faz download direto — sem
+    // diálogo de impressão. Ideal para telemóvel. Usa html2canvas + jsPDF
+    // (carregados sob procura). O documento sai igual ao da impressão: o
+    // overlay do redesign (data-print="skip") é desativado durante a captura.
+    baixarPDF: function (elId, filename, opts) {
+      var el = document.getElementById(elId);
+      if (!el) return Promise.resolve(false);
+      opts = opts || {};
+      var margem = typeof opts.margem === "number" ? opts.margem : 12; // mm
+      var H2C = "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+      var JPDF = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
+      // Desativa o overlay do redesign durante a captura (mesmo look da impressão).
+      var overlays = document.querySelectorAll('link[rel="stylesheet"][data-print="skip"]');
+      var setOverlay = function (off) { for (var i = 0; i < overlays.length; i++) overlays[i].disabled = off; };
+      return Promise.all([U._carregarScript(H2C), U._carregarScript(JPDF)]).then(function () {
+        var html2canvas = window.html2canvas;
+        var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        if (!html2canvas || !jsPDF) throw new Error("Bibliotecas de PDF indisponíveis");
+        setOverlay(true);
+        return html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false })
+          .then(function (canvas) {
+            setOverlay(false);
+            var pdf = new jsPDF("p", "mm", "a4");
+            var pw = pdf.internal.pageSize.getWidth();
+            var ph = pdf.internal.pageSize.getHeight();
+            var imgW = pw - margem * 2;
+            var imgH = canvas.height * imgW / canvas.width;
+            // PNG: texto e tabelas nítidos (melhor que JPEG para documentos).
+            var img = canvas.toDataURL("image/png");
+            if (imgH <= ph - margem * 2) {
+              // Cabe numa página: centra verticalmente um pouco no topo.
+              pdf.addImage(img, "PNG", margem, margem, imgW, imgH);
+            } else {
+              // Documento mais alto que uma página: pagina deslocando a imagem.
+              var pageH = ph - margem * 2, pos = 0;
+              while (pos < imgH) {
+                pdf.addImage(img, "PNG", margem, margem - pos, imgW, imgH);
+                pos += pageH;
+                if (pos < imgH) pdf.addPage();
+              }
+            }
+            pdf.save(U._nomeFicheiro(filename) + ".pdf");
+            return true;
+          });
+      }).catch(function (e) {
+        setOverlay(false);
+        alert("Não foi possível gerar o PDF (verifique a ligação à internet). Pode usar “Imprimir” e escolher “Guardar como PDF”.");
+        return false;
+      });
     },
 
     // CSV export (Excel friendly, ; separator)
