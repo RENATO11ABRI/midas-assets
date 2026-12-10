@@ -1344,8 +1344,12 @@
       f("digitosMatricula", "Dígitos das matrículas", s.digitosMatricula, "number") +
       f("prefixoRecibo", "Prefixo dos recibos", s.prefixoRecibo) +
       f("digitosRecibo", "Dígitos dos recibos", s.digitosRecibo, "number") +
-      f("seqMatricula", "Próximo nº de matrícula", s.seqMatricula, "number") +
-      f("seqRecibo", "Próximo nº de recibo", s.seqRecibo, "number") +
+      '<div class="field"><label>Próximo nº de matrícula</label>' +
+        "<input type='number' name='seqMatricula' value='" + U.esc(s.seqMatricula || 1) + "' readonly title='Controlado automaticamente pela base de dados'>" +
+        '<span class="help">Automático — a base de dados garante um nº único e sequencial.</span></div>' +
+      '<div class="field"><label>Próximo nº de recibo</label>' +
+        "<input type='number' name='seqRecibo' value='" + U.esc(s.seqRecibo || 1) + "' readonly title='Controlado automaticamente pela base de dados'>" +
+        '<span class="help">Automático — a base de dados garante um nº único e sequencial.</span></div>' +
       "</div>" +
       '<p class="help">Pré-visualização: matrícula <strong>' + U.esc(D.peekMatricula()) + "</strong> · recibo <strong>" + U.esc(D.peekRecibo()) + "</strong></p>" +
       "<div class='form-actions'><button type='submit' class='btn btn-primary'>Guardar</button></div></form>";
@@ -1586,7 +1590,7 @@
   V.cfgDados = function () {
     var db = D.db();
     return '<div class="card"><div class="card-head"><h3>Cópia de segurança e reposição</h3></div>' +
-      "<p class='help'>Os dados são guardados no navegador deste computador. Exporte regularmente para não perder informação.</p>" +
+      "<p class='help'>Os dados são guardados online, na base de dados do sistema, e ficam acessíveis em qualquer computador com a sua conta. Mesmo assim, recomenda-se exportar um backup periódico por segurança.</p>" +
       '<div class="grid stats mb" style="grid-template-columns:repeat(3,1fr)">' +
         V._stat("Estudantes", db.estudantes.length, "") +
         V._stat("Pagamentos", db.pagamentos.length, "") +

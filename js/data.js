@@ -8,7 +8,7 @@
   var STORAGE_KEY = "midas2026_db_v2";
 
   // ---- Defaults / seed -----------------------------------------------------
-  var DEFAULT_PERIODOS = ["Manhã", "Tarde", "Noite", "Fim de Semana"];
+  var DEFAULT_PERIODOS = ["Manhã", "Tarde", "Fim de Semana"];
   var DEFAULT_REGIMES = ["Dias úteis", "Sábado", "Domingo", "Sábado e Domingo"];
   var DEFAULT_TIPOS = ["Médio", "Intensivo", "Imersão", "Premium", "Capacitação"];
   var CATALOG_VERSION = 2;
@@ -42,7 +42,7 @@
       };
     });
   }
-  var DEFAULT_FORMAS = ["Dinheiro", "TPA", "Transferência", "Multicaixa Express"];
+  var DEFAULT_FORMAS = ["Transferência", "Depósito"];
   var DEFAULT_FUNCIONARIOS = ["Secretaria Geral"];
 
   // Cursos iniciais (valores indicativos em Kz — editáveis no painel)
@@ -110,23 +110,23 @@
   function seedMensagens() {
     var base = [
       ["Primeiro contacto", "Boas-vindas",
-        "Olá {nome}, fala o Grupo Midas Angola. Obrigado pelo seu interesse no curso de {curso}. Posso enviar-lhe toda a informação?"],
+        "Olá {nome}, fala o Grupo Midas Angola. Vi o seu interesse no curso de {curso} e vou acompanhá-lo(a) pessoalmente. Posso enviar-lhe já toda a informação do curso?"],
       ["Tabela de preços", "Valores do curso",
-        "Olá {nome}. Sobre o curso de {curso} ({periodo}): com gosto partilho os valores de inscrição, matrícula e propina. Quando lhe é mais cómodo conversarmos?"],
+        "Olá {nome}. Sobre o curso de {curso} ({periodo}): tenho aqui os valores de inscrição, matrícula e propina para lhe explicar com clareza. Prefere que envie por aqui ou que marquemos uma breve chamada?"],
       ["Documentos necessários", "Documentos para matrícula",
-        "Olá {nome}. Para a matrícula no curso de {curso} precisamos de: cópia do BI, 2 fotografias tipo passe e o comprovativo de pagamento. Quer que reserve já a sua vaga?"],
+        "Olá {nome}. Para a matrícula no curso de {curso} precisa de levar: BI a cores, 2 fotografias tipo passe e uma capa de mica. Já tem estes documentos consigo ou prefere que lhe explique como preparar?"],
       ["Localização", "Como chegar",
-        "Olá {nome}. O Grupo Midas Angola fica em Luanda. Posso enviar-lhe a localização exata e combinar uma visita ao curso de {curso}?"],
+        "Olá {nome}. O Grupo Midas Angola fica em Luanda e envio-lhe já a localização exata. Que dia desta semana lhe fica melhor para passar por cá e conhecer o curso de {curso}?"],
       ["Promoção", "Condição especial",
-        "Olá {nome}. Temos uma condição especial de inscrição para o curso de {curso} no período da {periodo}. As vagas são limitadas — quer aproveitar?"],
+        "Olá {nome}. Temos neste momento uma condição especial de inscrição para o curso de {curso} no período da {periodo}, e as vagas são limitadas. Quer avançar com a sua inscrição enquanto a condição está disponível?"],
       ["Agendar visita", "Marcar visita",
-        "Olá {nome}. Gostaria de o(a) receber para conhecer as instalações e o curso de {curso}. Prefere durante a {periodo}? Que dia lhe fica melhor?"],
+        "Olá {nome}. Gostaria de o(a) receber para conhecer as instalações e esclarecer todas as dúvidas sobre o curso de {curso}. Prefere durante a {periodo}? Que dia e hora lhe ficam melhor?"],
       ["Lembrar matrícula", "Lembrete de matrícula",
-        "Olá {nome}. As matrículas para o curso de {curso} estão a fechar. Quer que garanta já a sua vaga antes de esgotar?"],
+        "Olá {nome}. As inscrições para o curso de {curso} estão a chegar ao fim. Quer avançar com a sua matrícula ainda esta semana para não ficar de fora?"],
       ["Recuperar lead antigo", "Voltar a contactar",
-        "Olá {nome}. Há algum tempo demonstrou interesse no curso de {curso}. As inscrições estão abertas novamente — posso ajudar a retomar?"],
+        "Olá {nome}. Há algum tempo demonstrou interesse no curso de {curso}. As inscrições estão abertas novamente — faz sentido retomarmos agora o seu processo?"],
       ["Confirmação de pré-matrícula", "Pré-matrícula confirmada",
-        "Olá {nome}. A sua pré-matrícula no curso de {curso} ({periodo}) está registada. Para concluir, falta apenas o pagamento. Quer que o(a) acompanhe no processo?"]
+        "Olá {nome}. A sua pré-matrícula no curso de {curso} ({periodo}) está registada. O próximo passo é concluir a matrícula connosco. Quer que combinemos agora o dia em que vem finalizar?"]
     ];
     return base.map(function (m, i) {
       return { id: "msg_seed_" + (i + 1), categoria: m[0], titulo: m[1], corpo: m[2], ativo: true, criadoEm: U_now() };
@@ -272,9 +272,16 @@
           var def = defaultDB();
           for (var k in def) { if (!(k in _db)) _db[k] = def[k]; }
           for (var s in def.settings) { if (!(s in _db.settings)) _db.settings[s] = def.settings[s]; }
-          // migração não destrutiva: garante a forma de pagamento Multicaixa Express
-          if (_db.formasPagamento && _db.formasPagamento.indexOf("Multicaixa Express") < 0) {
-            _db.formasPagamento.push("Multicaixa Express");
+          // migração: só são permitidas transferência e depósito (conta MIDAS).
+          // Remove formas de pagamento descontinuadas (Dinheiro, TPA, Multicaixa Express).
+          if (Array.isArray(_db.formasPagamento)) {
+            var _descontinuadas = ["Dinheiro", "TPA", "Multicaixa Express", "Multicaixa"];
+            _db.formasPagamento = _db.formasPagamento.filter(function (fp) { return _descontinuadas.indexOf(fp) < 0; });
+            if (!_db.formasPagamento.length) _db.formasPagamento = ["Transferência", "Depósito"];
+          }
+          // migração: remove o período "Noite" (não há turmas nocturnas)
+          if (Array.isArray(_db.periodos)) {
+            _db.periodos = _db.periodos.filter(function (p) { return p !== "Noite"; });
           }
           // migração: emolumentos passam a objetos completos (categoria, valor, estado…)
           if (!_db.emolumentos || !_db.emolumentos.length) {
@@ -676,11 +683,14 @@
     // Resumo do caixa de um dia (por forma de pagamento, emolumento e funcionário).
     resumoCaixa: function (ymd, funcionario) {
       var pags = this.pagamentosDoDia(ymd, funcionario);
-      var totais = {}; DEFAULT_FORMAS.forEach(function (f) { totais[f] = 0; }); totais["Outras"] = 0;
+      // Buckets das formas configuradas (mostram 0 quando não há movimento) +
+      // qualquer forma antiga encontrada nos pagamentos (não se perde histórico).
+      var totais = {}; (this.load().formasPagamento || DEFAULT_FORMAS).forEach(function (f) { totais[f] = 0; }); totais["Outras"] = 0;
       var porEmol = {}, porFunc = {}, totalGeral = 0;
       pags.forEach(function (p) {
         var v = Number(p.valorPago) || 0; totalGeral += v;
-        if (DEFAULT_FORMAS.indexOf(p.formaPagamento) >= 0) totais[p.formaPagamento] += v; else totais["Outras"] += v;
+        var forma = p.formaPagamento;
+        if (forma) totais[forma] = (totais[forma] || 0) + v; else totais["Outras"] += v;
         var fn = p.funcionario || "—"; porFunc[fn] = (porFunc[fn] || 0) + v;
         if (p.itens && p.itens.length) {
           p.itens.forEach(function (it) { var k = it.emolumento || "Outros"; porEmol[k] = (porEmol[k] || 0) + (Number(it.valorPago) || 0); });

@@ -344,6 +344,21 @@
           })
           .catch(function () {});
       })
+      .then(function () {
+        // Contador real (tabela `contadores`, servido pela RPC proximo_contador).
+        // É a ÚNICA fonte de verdade da numeração. Sincroniza o "Próximo nº"
+        // mostrado nas Configurações com o servidor, para não enganar o utilizador.
+        return sb.from("contadores").select("tipo,valor")
+          .then(function (res) {
+            if (res.error || !res.data) return;
+            res.data.forEach(function (c) {
+              var prox = Number(c.valor) + 1;
+              if (c.tipo === "matricula" && prox > (db.settings.seqMatricula || 0)) db.settings.seqMatricula = prox;
+              if (c.tipo === "recibo" && prox > (db.settings.seqRecibo || 0)) db.settings.seqRecibo = prox;
+            });
+          })
+          .catch(function () {});
+      })
       .then(function (r) {
         // O hydrate substituiu a cache pelos dados do servidor. Reaplica os
         // registos ainda pendentes na fila (criados/editados offline) para que
