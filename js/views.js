@@ -478,7 +478,7 @@
       body:
         '<div id="fichaDoc">' +
         '<div class="print-only" style="text-align:center;margin-bottom:14px"><h2 style="color:#103d2d;margin:0">' +
-          U.esc(D.db().settings.instituicao) + "</h2><div>Ficha do Estudante — " + U.esc(D.db().settings.anoLetivo) + "</div></div>" +
+          U.esc(D.db().settings.razaoSocial || D.db().settings.instituicao) + "</h2><div>Ficha do Estudante — " + U.esc(D.db().settings.anoLetivo) + "</div></div>" +
         '<h3 style="color:#103d2d">' + U.esc(e.nome) + " · " + U.esc(e.matricula) + " " + C.estadoBadge(e.estado) + "</h3>" +
         (cursoEmFalta ? '<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fdecee;color:#842029;font-weight:600">⚠️ Curso removido ou não encontrado — não é possível calcular o saldo em falta.</div>' : "") +
         '<div class="dl mb">' +
@@ -1313,7 +1313,8 @@
     var logoP = s.logoPrincipal || U.assetURL("assets/logo.svg");
     return '<form id="formInst" class="card"><div class="form-grid">' +
       '<div class="fieldset-title">Dados institucionais</div>' +
-      f("instituicao", "Nome da instituição", s.instituicao) +
+      f("instituicao", "Nome no ecrã (barra lateral e entrada)", s.instituicao) +
+      f("razaoSocial", "Nome da empresa nos recibos e fichas", s.razaoSocial) +
       f("sistema", "Nome do sistema", s.sistema) +
       f("slogan", "Slogan", s.slogan) +
       f("endereco", "Endereço", s.endereco) +
@@ -1765,7 +1766,7 @@
     }).join("") : "<tr><td colspan='9' style='text-align:center;color:#888'>Sem estágios.</td></tr>";
     return '<div class="print-sheet" id="mapaEstagiosDoc">' +
       '<div class="ps-head"><div><h2>Mapa de Estágios</h2><div>' + U.dataPT(U.hoje()) + " · " + list.length + " registo(s)</div></div>" +
-        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(s.instituicao) + "</strong></div></div>" +
+        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(s.razaoSocial || s.instituicao) + "</strong></div></div>" +
       "<table><thead><tr><th>Estudante</th><th>Matrícula</th><th>Curso</th><th>Tipo</th><th>Local</th><th>Supervisor</th><th>Período</th><th>Duração</th><th>Estado</th></tr></thead><tbody>" +
       linhas + "</tbody></table>" + C._docFoot() + "</div>";
   };

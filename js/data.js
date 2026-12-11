@@ -137,6 +137,7 @@
     return {
       settings: {
         instituicao: "Grupo Midas Angola",
+        razaoSocial: "",
         sistema: "MIDAS2026",
         slogan: "Do Zero ao Emprego",
         moeda: "Kz",

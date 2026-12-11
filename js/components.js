@@ -123,11 +123,13 @@
 
   // ---- Receipt HTML --------------------------------------------------------
   // ---- Document helpers ----------------------------------------------------
+  // Nome nos documentos: razão social da empresa; se vazia, o nome da instituição.
+  C._org = function (s) { return (s && (s.razaoSocial || s.instituicao)) || ""; };
   C._docHead = function (titulo, num, data) {
     var s = D.db().settings;
     return '<div class="doc-head">' +
       '<div class="d-org"><img src="' + U.logoURL(true) + '" alt="" class="logo" />' +
-        "<div><strong>" + U.esc((s.instituicao || "").toUpperCase()) + "</strong><small>" +
+        "<div><strong>" + U.esc((C._org(s) || "").toUpperCase()) + "</strong><small>" +
         U.esc(s.sistema) + " — " + U.esc(s.slogan) + "</small></div></div>" +
       '<div class="d-title"><h2>' + U.esc(titulo) + "</h2>" +
         '<div class="d-num">Nº ' + U.esc(num) + "</div>" +
@@ -151,7 +153,7 @@
   };
   C._docFoot = function () {
     var s = D.db().settings;
-    return '<div class="doc-foot">' + U.esc(s.instituicao) +
+    return '<div class="doc-foot">' + U.esc(C._org(s)) +
       (s.nif ? " · NIF: " + U.esc(s.nif) : "") +
       (s.telefone ? " · Tel: " + U.esc(s.telefone) : "") +
       " · " + U.esc(s.endereco) + "</div>";
@@ -226,7 +228,7 @@
         '</span><span class="v num">' + U.moeda(pag.valorPago) + "</span></div>" +
       C._qrBlock("recibo", pag.recibo) +
       C._docSign() +
-      '<div class="doc-foot">Documento emitido pelo sistema interno do ' + U.esc(s.instituicao) + ".</div>" +
+      '<div class="doc-foot">Documento emitido pelo sistema interno do ' + U.esc(C._org(s)) + ".</div>" +
       "</div>";
   };
   C.receiptHTML = function (pag) {
@@ -275,7 +277,7 @@
       "</div>" +
       C._qrBlock("matricula", est.matricula) +
       C._docSign() +
-      '<div class="doc-foot">Documento emitido pelo sistema interno do ' + U.esc(s.instituicao) + ".</div>" +
+      '<div class="doc-foot">Documento emitido pelo sistema interno do ' + U.esc(C._org(s)) + ".</div>" +
       "</div>";
   };
   C.fichaMatriculaHTML = function (est) {
@@ -303,7 +305,7 @@
     return '<div class="print-sheet" id="reportDoc">' +
       '<div class="ps-head"><div><h2>' + U.esc(titulo) + "</h2>" +
         (subtitulo ? "<div>" + U.esc(subtitulo) + "</div>" : "") + "</div>" +
-        '<div class="org"><strong>' + U.esc(s.instituicao) + "</strong><br><small>" + U.esc(s.slogan) +
+        '<div class="org"><strong>' + U.esc(C._org(s)) + "</strong><br><small>" + U.esc(s.slogan) +
         "</small><br><small>Emitido: " + U.dataHoraPT(U.agoraISO()) + "</small></div></div>" +
       "<table><thead>" + thead + "</thead><tbody>" + (tbody || "") + "</tbody>" +
         (tfoot ? "<tfoot>" + tfoot + "</tfoot>" : "") + "</table>" +
@@ -327,7 +329,7 @@
     }).join("") : "<tr><td colspan='5' style='text-align:center;color:#888'>Sem pagamentos.</td></tr>";
     return '<div class="print-sheet" id="extratoDoc">' +
       '<div class="ps-head"><div><h2>Extrato de Conta</h2><div>' + U.esc(est.nome) + " · " + U.esc(est.matricula) + "</div></div>" +
-        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(s.instituicao) +
+        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) +
         "</strong><br><small>Emitido: " + U.dataHoraPT(U.agoraISO()) + "</small></div></div>" +
       '<div class="doc-grid" style="margin-bottom:12px">' +
         C._docItem("Curso", est.curso) + C._docItem("Período", est.periodo) +
@@ -372,7 +374,7 @@
     }).join("") : "<tr><td colspan='6' style='text-align:center;color:#888'>Sem plano (curso sem valores definidos).</td></tr>";
     return '<div class="print-sheet" id="carneDoc">' +
       '<div class="ps-head"><div><h2>Mapa de Propinas</h2><div>' + U.esc(est.nome) + " · " + U.esc(est.matricula) + "</div></div>" +
-        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(s.instituicao) + "</strong></div></div>" +
+        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       '<div class="doc-grid" style="margin-bottom:10px">' + C._docItem("Curso", est.curso) + C._docItem("Período", est.periodo) + "</div>" +
       "<table><thead><tr><th>Descrição</th><th>Vencimento</th><th style='text-align:right'>Previsto</th><th style='text-align:right'>Pago</th><th style='text-align:right'>Em dívida</th><th>Estado</th></tr></thead><tbody>" +
         linhas + "</tbody></table>" +
@@ -406,7 +408,7 @@
     var comDiv = (estudantes || []).filter(function (e) { return D.saldoDevedor(e) > 0; }).length;
     return '<div class="print-sheet" id="turmaDoc">' +
       '<div class="ps-head"><div><h2>Lista de Turma</h2><div>' + U.esc(t.curso) + " · " + U.esc(t.periodo) + " · " + U.esc(t.anoLectivo) + "</div></div>" +
-        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(s.instituicao) + "</strong><br><small>" + U.esc(s.sistema) + "</small></div></div>" +
+        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong><br><small>" + U.esc(s.sistema) + "</small></div></div>" +
       "<table><thead><tr><th>Nº</th><th>Nome</th><th>Matrícula</th><th>Contacto</th><th>Estado</th><th style='text-align:right'>Pago</th><th style='text-align:right'>Em dívida</th></tr></thead><tbody>" +
         linhas + "</tbody></table>" +
       '<div class="doc-amount"><span class="k">Total de estudantes</span><span class="v num">' + n + "</span></div>" +
@@ -432,7 +434,7 @@
     };
     return '<div class="print-sheet" id="fechoDoc">' +
       '<div class="ps-head"><div><h2>Fecho de Caixa</h2><div>' + U.dataPT(fc.data) + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
-        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(s.instituicao) + "</strong></div></div>" +
+        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       "<h4>Totais por forma de pagamento</h4>" +
       "<table><tbody>" +
         ["Dinheiro", "TPA", "Transferência", "Multicaixa Express", "Outras"].map(linhaTot).join("") +

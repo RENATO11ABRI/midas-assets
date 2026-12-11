@@ -498,7 +498,7 @@
       ev.preventDefault();
       var fd = new FormData(ev.target);
       var s = D.db().settings;
-      ["instituicao", "sistema", "slogan", "anoLetivo", "anoLectivo", "nif", "telefone", "whatsapp",
+      ["instituicao", "razaoSocial", "sistema", "slogan", "anoLetivo", "anoLectivo", "nif", "telefone", "whatsapp",
         "email", "website", "endereco", "secretaria", "diretora", "directorGeral", "moeda",
         "prefixoMatricula", "prefixoRecibo"].forEach(function (k) { s[k] = fd.get(k); });
       s.casasDecimais = parseInt(fd.get("casasDecimais"), 10);
