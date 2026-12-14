@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>relay</title><body><p id="s">a carregar…</p><script>
+(async()=>{const n=['publicacao1_enfermagem_FINAL','publicacao2_farmacia_FINAL','publicacao3_turma_FINAL'];const f={};
+for(const k of n){const b=await (await fetch('facebook/2026-12-11/'+k+'.jpg')).blob();f[k]=new File([b],k.replace('_FINAL','')+'.jpg',{type:'image/jpeg'});}
+document.getElementById('s').textContent='pronto '+Object.values(f).map(x=>x.size).join(',')+' opener:'+!!window.opener;
+let i=0;const t=setInterval(()=>{i++;try{window.opener&&window.opener.postMessage({midasFiles:f},'*')}catch(e){};if(i>40)clearInterval(t)},1000);})();
+</script>
