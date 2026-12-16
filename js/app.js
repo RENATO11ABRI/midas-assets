@@ -893,8 +893,8 @@
         if (!editing && gerar && valorPago > 0) {
           var emo = D.emolumentoById(fd.get("emolumentoId"));
           V._criarPagamento(est, {
-            emolumentoId: emo ? emo.id : "", emolumento: emo ? emo.nome : "Matrícula",
-            categoria: emo ? emo.categoria : "Matrícula",
+            emolumentoId: emo ? emo.id : "", emolumento: emo ? emo.nome : "Inscrição",
+            categoria: emo ? emo.categoria : "Inscrição",
             valorPago: valorPago, formaPagamento: fd.get("formaPagamento"),
             funcionario: fd.get("funcionario"), data: U.agoraISO(), observacoes: fd.get("observacoes")
           }).then(function (pag) { msg += " Recibo " + pag.recibo + " gerado."; finish(); });

@@ -122,6 +122,25 @@ test("mapaPropinas: vencimento não transborda o mês (31/01 -> 28/02)", functio
   assert.strictEqual(m2.vencimento, "2026-02-28"); // não "2026-03-03"
 });
 
+test("dívida conta o pagamento da matrícula e usa o valorTotal do curso", function () {
+  const db = D.db();
+  // Cenário de produção: Enfermagem — inscrição 17.500 + 18×12.500 = 242.500,
+  // mas o valorTotal contratado é 235.000.
+  db.cursos = [{ id: "c1", nome: "Curso Médio de Enfermagem", valorInscricao: 17500, valorMatricula: 0, valorMensalidade: 12500, valorTotal: 235000, duracao: "18 meses", valorEstagio: 0, valorDefesa: 0, valorCertificado: 0 }];
+  db.estudantes = [{ id: "e1", nome: "Teste", curso: "Curso Médio de Enfermagem", dataMatricula: "2026-12-01" }];
+  db.pagamentos = [
+    { id: "p1", estudanteId: "e1", categoria: "Matrícula", emolumento: "Matrícula", valorPago: 1000 },
+    { id: "p2", estudanteId: "e1", categoria: "Propina", emolumento: "Propina", valorPago: 2000 }
+  ];
+  const m = D.mapaPropinas(db.estudantes[0]);
+  // Total do carnê = valorTotal (235.000), não a soma inflacionada (242.500).
+  assert.strictEqual(m.totalPrevisto, 235000);
+  // O pagamento lançado como "Matrícula" (0 no curso) NÃO se perde: abate à dívida.
+  assert.strictEqual(m.totalPago, 3000);
+  assert.strictEqual(m.totalDivida, 232000);
+  assert.strictEqual(D.saldoDevedor(db.estudantes[0]), 232000);
+});
+
 test("queryEstudantes ignora acentos na busca (joao encontra João)", async function () {
   const db = D.db();
   db.cursos = [];
