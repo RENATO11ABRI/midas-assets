@@ -130,7 +130,8 @@
     return '<div class="doc-head">' +
       '<div class="d-org"><img src="' + U.logoURL(true) + '" alt="" class="logo" />' +
         "<div><strong>" + U.esc((C._org(s) || "").toUpperCase()) + "</strong><small>" +
-        U.esc(s.sistema) + " — " + U.esc(s.slogan) + "</small></div></div>" +
+        U.esc(s.sistema) + " — " + U.esc(s.slogan) +
+        (s.nif ? "<br>NIF: " + U.esc(s.nif) : "") + "</small></div></div>" +
       '<div class="d-title"><h2>' + U.esc(titulo) + "</h2>" +
         '<div class="d-num">Nº ' + U.esc(num) + "</div>" +
         '<div class="d-date">' + U.dataPT(data) + "</div></div></div>";
@@ -437,7 +438,9 @@
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       "<h4>Totais por forma de pagamento</h4>" +
       "<table><tbody>" +
-        ["Dinheiro", "TPA", "Transferência", "Multicaixa Express", "Outras"].map(linhaTot).join("") +
+        // Formas efetivamente guardadas no fecho (ex.: Transferência, Depósito),
+        // com "Outras" sempre no fim.
+        Object.keys(t).filter(function (k) { return k !== "Outras"; }).concat(["Outras"]).map(linhaTot).join("") +
         "<tr><th>Total geral</th><th style='text-align:right'>" + U.moeda(fc.totalGeral || 0) + "</th></tr>" +
         "<tr><td>Nº de recibos</td><td style='text-align:right'>" + (fc.numRecibos || 0) + "</td></tr>" +
       "</tbody></table>" +

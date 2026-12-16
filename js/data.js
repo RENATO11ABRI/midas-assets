@@ -273,10 +273,6 @@
           var def = defaultDB();
           for (var k in def) { if (!(k in _db)) _db[k] = def[k]; }
           for (var s in def.settings) { if (!(s in _db.settings)) _db.settings[s] = def.settings[s]; }
-          // migração não destrutiva: garante a forma de pagamento Multicaixa Express
-          if (_db.formasPagamento && _db.formasPagamento.indexOf("Multicaixa Express") < 0) {
-            _db.formasPagamento.push("Multicaixa Express");
-          }
           // migração: emolumentos passam a objetos completos (categoria, valor, estado…)
           if (!_db.emolumentos || !_db.emolumentos.length) {
             _db.emolumentos = seedEmolumentos();
@@ -667,7 +663,8 @@
           mesReferencia: extra.mesReferencia || "",
           valorPago: valorTotal,
           formaPagamento: extra.formaPagamento || "",
-          funcionario: extra.funcionario || "",
+          // "Recebido por": nunca deixar vazio — recai no utilizador autenticado.
+          funcionario: extra.funcionario || (self.auth && self.auth().nome) || "",
           referencia: extra.referencia || "",
           observacoes: extra.observacoes || ""
         };
@@ -677,11 +674,16 @@
     // Resumo do caixa de um dia (por forma de pagamento, emolumento e funcionário).
     resumoCaixa: function (ymd, funcionario) {
       var pags = this.pagamentosDoDia(ymd, funcionario);
-      var totais = {}; DEFAULT_FORMAS.forEach(function (f) { totais[f] = 0; }); totais["Outras"] = 0;
+      // Colunas do caixa seguem as formas de pagamento CONFIGURADas (ex.:
+      // Transferência, Depósito), não uma lista fixa. Qualquer forma fora da
+      // configuração cai em "Outras".
+      var formas = (this.db().formasPagamento && this.db().formasPagamento.length)
+        ? this.db().formasPagamento : DEFAULT_FORMAS;
+      var totais = {}; formas.forEach(function (f) { totais[f] = 0; }); totais["Outras"] = 0;
       var porEmol = {}, porFunc = {}, totalGeral = 0;
       pags.forEach(function (p) {
         var v = Number(p.valorPago) || 0; totalGeral += v;
-        if (DEFAULT_FORMAS.indexOf(p.formaPagamento) >= 0) totais[p.formaPagamento] += v; else totais["Outras"] += v;
+        if (formas.indexOf(p.formaPagamento) >= 0) totais[p.formaPagamento] += v; else totais["Outras"] += v;
         var fn = p.funcionario || "—"; porFunc[fn] = (porFunc[fn] || 0) + v;
         if (p.itens && p.itens.length) {
           p.itens.forEach(function (it) { var k = it.emolumento || "Outros"; porEmol[k] = (porEmol[k] || 0) + (Number(it.valorPago) || 0); });
@@ -857,36 +859,19 @@
       return m ? parseInt(m[1], 10) : 0;
     },
     mapaPropinas: function (est) {
-      var self = this;
       var itens = [];
       var pago0 = est ? this.totalPagoEstudante(est.id) : 0;
       var curso = est && est.curso ? this.cursoByNome(est.curso) : null;
       if (!est || !curso) return { itens: itens, totalPrevisto: 0, totalPago: pago0, totalDivida: 0 };
-      var pags = this.pagamentosDeEstudante(est.id);
-      // Soma por categoria. Recibos com VÁRIOS emolumentos guardam o total em
-      // p.valorPago e a lista discriminada em p.itens — usa os itens para não
-      // creditar o total inteiro a cada categoria (evita dupla contagem).
-      var somaCat = function (frag) {
-        var total = 0;
-        pags.forEach(function (p) {
-          if (p.itens && p.itens.length) {
-            p.itens.forEach(function (it) {
-              if (self._normNome((it.categoria || "") + " " + (it.emolumento || "")).indexOf(frag) >= 0) {
-                total += Number(it.valorPago) || 0;
-              }
-            });
-          } else if (self._normNome((p.categoria || "") + " " + (p.emolumento || "")).indexOf(frag) >= 0) {
-            total += Number(p.valorPago) || 0;
-          }
-        });
-        return total;
-      };
       var hojeYMD = ymdLocal(new Date());
+      var inscricaoItem = null;
       var push = function (categoria, descricao, previsto, venc) {
         if (!(Number(previsto) > 0)) return;
-        itens.push({ categoria: categoria, descricao: descricao, valorPrevisto: Number(previsto) || 0, vencimento: venc || "" });
+        var it = { categoria: categoria, descricao: descricao, valorPrevisto: Number(previsto) || 0, vencimento: venc || "" };
+        itens.push(it);
+        return it;
       };
-      push("Inscrição", "Inscrição", curso.valorInscricao);
+      inscricaoItem = push("Inscrição", "Inscrição", curso.valorInscricao);
       push("Matrícula", "Matrícula", curso.valorMatricula);
       var nMeses = this._mesesDuracao(curso.duracao);
       var inicio = est.dataMatricula ? new Date(String(est.dataMatricula).slice(0, 10) + "T00:00:00") : null;
@@ -899,14 +884,35 @@
       push("Defesa", "Defesa", curso.valorDefesa);
       push("Certificado", "Certificado", curso.valorCertificado);
 
-      var restante = {
-        "Inscrição": somaCat("inscri"), "Matrícula": somaCat("matricula"), "Propina": somaCat("propina"),
-        "Estágio": somaCat("estagio"), "Defesa": somaCat("defesa"), "Certificado": somaCat("certificado")
-      };
+      // O valor CONTRATADO do curso (valorTotal) é a fonte de verdade do preço.
+      // Se a soma das linhas (inscrição + mensalidades + extras) não bater certo
+      // com o valorTotal, reconcilia-se para o carnê nunca cobrar mais nem menos
+      // do que o curso custa. O ajuste vai primeiro à inscrição (a rubrica que
+      // costuma divergir) e, se preciso, corta das últimas mensalidades.
+      var somaLinhas = function () { return itens.reduce(function (s, it) { return s + it.valorPrevisto; }, 0); };
+      var rawSum = somaLinhas();
+      var total = Number(curso.valorTotal) > 0 ? Number(curso.valorTotal) : rawSum;
+      if (itens.length && total !== rawSum) {
+        if (inscricaoItem) {
+          var outras = rawSum - inscricaoItem.valorPrevisto;
+          inscricaoItem.valorPrevisto = Math.max(0, total - outras);
+        }
+        var over = somaLinhas() - total; // >0 ainda sobra (ex.: total < mensalidades)
+        for (var k = itens.length - 1; k >= 0 && over > 0.0001; k--) {
+          var cut = Math.min(over, itens[k].valorPrevisto);
+          itens[k].valorPrevisto -= cut; over -= cut;
+        }
+      }
+
+      // Credita TODO o dinheiro recebido (pago0 = soma dos recibos do estudante),
+      // por ordem das linhas: inscrição → matrícula → mensalidades por data →
+      // extras. Não perde pagamentos cuja categoria não corresponda a uma linha
+      // (ex.: valor da matrícula lançado como "Matrícula" quando a matrícula é 0
+      // — o dinheiro abate à dívida à mesma, em vez de desaparecer).
+      var pago = pago0;
       itens.forEach(function (it) {
-        var disp = restante[it.categoria] || 0;
-        var p = Math.min(disp, it.valorPrevisto);
-        it.valorPago = p; restante[it.categoria] = disp - p;
+        var p = Math.min(pago, it.valorPrevisto);
+        it.valorPago = p; pago -= p;
         it.saldo = Math.max(0, it.valorPrevisto - p);
         if (p >= it.valorPrevisto) it.estado = "Pago";
         else if (p > 0) it.estado = "Parcial";
@@ -915,9 +921,9 @@
       });
       return {
         itens: itens,
-        totalPrevisto: itens.reduce(function (s, it) { return s + it.valorPrevisto; }, 0),
-        totalPago: itens.reduce(function (s, it) { return s + it.valorPago; }, 0),
-        totalDivida: itens.reduce(function (s, it) { return s + it.saldo; }, 0)
+        totalPrevisto: total,
+        totalPago: pago0,
+        totalDivida: Math.max(0, total - pago0)
       };
     },
     // Separa a dívida de propinas em VENCIDA (já passou o vencimento) e A VENCER,
