@@ -326,6 +326,28 @@ drop trigger if exists aud_mensagens on public.mensagens;
 create trigger aud_mensagens after insert or update or delete on public.mensagens
   for each row execute function public.fn_auditoria();
 
+-- ----------------------------------------------------------------------------
+-- 12) RECICLAGEM (lixo) — registos eliminados, recuperáveis, partilhados entre
+--     dispositivos. A app detecta a tabela automaticamente (ver supabase-data.js).
+-- ----------------------------------------------------------------------------
+create table if not exists public.lixo (
+  id            text primary key,
+  dados         jsonb not null,
+  criado_por    uuid default auth.uid(),
+  criado_em     timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+alter table public.lixo enable row level security;
+drop policy if exists p_lixo_read on public.lixo;
+drop policy if exists p_lixo_write on public.lixo;
+create policy p_lixo_read  on public.lixo for select using (auth.uid() is not null);
+create policy p_lixo_write on public.lixo for all
+  using (public.meu_perfil() in ('admin','directora','secretaria','coordenador'))
+  with check (public.meu_perfil() in ('admin','directora','secretaria','coordenador'));
+drop trigger if exists aud_lixo on public.lixo;
+create trigger aud_lixo after insert or update or delete on public.lixo
+  for each row execute function public.fn_auditoria();
+
 -- ============================================================================
 -- FIM. A aplicação preenche configurações/cursos/emolumentos no primeiro arranque.
 -- ============================================================================
