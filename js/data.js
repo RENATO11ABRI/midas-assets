@@ -867,9 +867,33 @@
       var m = String(duracao || "").match(/(\d+)\s*m[eê]s/i); // "12 meses", "1 mês"
       return m ? parseInt(m[1], 10) : 0;
     },
+    // Valor pago pelo estudante que conta para a dívida do CURSO (inscrição,
+    // matrícula, propinas, estágio, defesa, certificado). Compras à parte —
+    // túnica/bata, fascículo, cartão, declarações, aulas práticas, exames,
+    // multas, "Outros"… — NÃO abatem a dívida do curso. Recibos com vários
+    // emolumentos contam item a item. Pagamentos sem categoria contam (legado).
+    _valorCurso: function (p) {
+      var self = this;
+      var CURSO = ["inscri", "matricula", "propina", "mensalidade", "estagio", "defesa", "juri", "certificado"];
+      var conta = function (cat, emol) {
+        var t = self._normNome((cat || "") + " " + (emol || "")).trim();
+        if (!t) return true;
+        return CURSO.some(function (f) { return t.indexOf(f) >= 0; });
+      };
+      if (p.itens && p.itens.length) {
+        return p.itens.reduce(function (a, it) {
+          return a + (conta(it.categoria, it.emolumento) ? (Number(it.valorPago) || 0) : 0);
+        }, 0);
+      }
+      return conta(p.categoria, p.emolumento) ? (Number(p.valorPago) || 0) : 0;
+    },
+    pagoCursoEstudante: function (estId) {
+      var self = this;
+      return this.pagamentosDeEstudante(estId).reduce(function (s, p) { return s + self._valorCurso(p); }, 0);
+    },
     mapaPropinas: function (est) {
       var itens = [];
-      var pago0 = est ? this.totalPagoEstudante(est.id) : 0;
+      var pago0 = est ? this.pagoCursoEstudante(est.id) : 0;
       var curso = est && est.curso ? this.cursoByNome(est.curso) : null;
       if (!est || !curso) return { itens: itens, totalPrevisto: 0, totalPago: pago0, totalDivida: 0 };
       var hojeYMD = ymdLocal(new Date());
@@ -1338,18 +1362,22 @@
       var curso = est && est.curso ? this.cursoByNome(est.curso) : null;
       var total = curso ? (Number(curso.valorTotal) || 0) : 0;
       if (!total) return 0;
-      var pago = idxPago ? (idxPago[est.id] || 0) : this.totalPagoEstudante(est.id);
+      // Só o dinheiro do CURSO abate a dívida (ver pagoCursoEstudante).
+      var pago = (idxPago && idxPago.__curso) ? (idxPago.__curso[est.id] || 0) : this.pagoCursoEstudante(est.id);
       var desconto = Number(est && est.desconto) || 0; // bolsa/desconto por estudante
       return Math.max(0, total - desconto - pago);
     },
     // Índice estudanteId → total pago, num único varrimento dos pagamentos.
     // Transforma cálculos O(estudantes × pagamentos) em O(estudantes + pagamentos).
     _totalPagoIndex: function () {
-      var idx = {};
+      var self = this, idx = {}, curso = {};
       this.load().pagamentos.forEach(function (p) {
         if (!p.estudanteId) return;
         idx[p.estudanteId] = (idx[p.estudanteId] || 0) + (Number(p.valorPago) || 0);
+        curso[p.estudanteId] = (curso[p.estudanteId] || 0) + self._valorCurso(p);
       });
+      // Índice paralelo (não enumerável) só com o dinheiro do curso, para saldoDevedor.
+      Object.defineProperty(idx, "__curso", { value: curso, enumerable: false });
       return idx;
     },
     totalRecebido: function () {

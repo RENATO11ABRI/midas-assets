@@ -141,6 +141,27 @@ test("dívida conta o pagamento da matrícula e usa o valorTotal do curso", func
   assert.strictEqual(D.saldoDevedor(db.estudantes[0]), 232000);
 });
 
+test("dívida do curso não abate compras à parte (túnica, fascículo, multa)", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "Curso Médio de Farmácia", valorInscricao: 17500, valorMatricula: 0, valorMensalidade: 12500, valorTotal: 235000, duracao: "18 meses", valorEstagio: 0, valorDefesa: 0, valorCertificado: 0 }];
+  db.estudantes = [{ id: "e1", nome: "Teste", curso: "Curso Médio de Farmácia", dataMatricula: "2026-12-01" }];
+  db.pagamentos = [
+    { id: "p1", estudanteId: "e1", categoria: "Inscrição", emolumento: "Inscrição", valorPago: 17500 },
+    { id: "p2", estudanteId: "e1", categoria: "Túnica", emolumento: "Túnica", valorPago: 20000 },
+    { id: "p3", estudanteId: "e1", categoria: "Fascículo", emolumento: "Fascículo", valorPago: 18000 },
+    // recibo com vários emolumentos: só a propina conta para o curso
+    { id: "p4", estudanteId: "e1", valorPago: 14500, itens: [
+      { categoria: "Propina", emolumento: "Propina", valorPago: 12500 },
+      { categoria: "Outros", emolumento: "Multa", valorPago: 2000 }
+    ] }
+  ];
+  const m = D.mapaPropinas(db.estudantes[0]);
+  assert.strictEqual(m.totalPago, 30000);
+  assert.strictEqual(m.totalDivida, 205000);
+  assert.strictEqual(D.saldoDevedor(db.estudantes[0]), 205000);
+  assert.strictEqual(D.saldoDevedor(db.estudantes[0], D._totalPagoIndex()), 205000);
+});
+
 test("queryEstudantes ignora acentos na busca (joao encontra João)", async function () {
   const db = D.db();
   db.cursos = [];

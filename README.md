@@ -22,20 +22,18 @@ exportação em PDF/CSV.
 
 ## 🌐 Site online
 
-Publicado automaticamente via **GitHub Pages** a cada `push` no `main`:
+Publicado automaticamente na **Vercel** a cada `push` no `main`:
 
-**https://renato11abri.github.io/midas-assets/**
+**https://midas26.com**
 
 ## 🔐 Acesso (login)
 
-O sistema abre num ecrã de login.
+Em produção (**midas26.com**) o acesso é feito com contas do servidor
+(Supabase Auth): cada funcionário tem o seu utilizador e o seu perfil
+(admin, directora, secretaria, financeiro, coordenador). As contas são
+criadas pela administração — ver `docs/ADMIN-UTILIZADORES.md`.
 
-- **Utilizador:** `secretaria`
-- **Palavra-passe inicial:** `midas2026`
-
-> Altere a palavra-passe em **Configurações → Conta e segurança** no primeiro acesso.
-> O login é do lado do cliente (no navegador): impede o acesso casual, mas não
-> substitui um servidor seguro. Pode desativá-lo no mesmo painel.
+> Não publique palavras-passe neste repositório nem em documentação.
 
 ## 🚀 Como usar
 
