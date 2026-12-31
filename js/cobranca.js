@@ -2,7 +2,7 @@
    de dados). Regras decididas pelo Director a 31 Dez 2026
    (ver docs/decisoes-estagios-portal.md):
    - 18 mensalidades seguidas; a 1.ª vence no dia 10 do mês seguinte ao início das aulas.
-   - Se o dia 10 cair ao fim de semana, o prazo passa para o primeiro dia útil seguinte.
+   - Se o dia 10 cair ao fim de semana ou num feriado, o prazo passa para o primeiro dia útil seguinte.
    - Depois do prazo: multa fixa, que se repete todos os meses enquanto a mensalidade
      estiver por pagar, e bloqueio (aulas, provas, colocação em estágio).
    - Só se paga a mensalidade inteira; pode pagar-se vários meses adiantados.
@@ -23,22 +23,26 @@
   // Dia 10 do mês (ano, mês 0-11), em YYYY-MM-DD.
   function vencimento(ano, mes) { return ymd(new Date(ano, mes, 10)); }
 
-  // Último dia para pagar sem multa: o dia 10 ou, ao fim de semana, a segunda-feira seguinte.
-  function limite(ano, mes) {
+  // Último dia para pagar sem multa: o dia 10 ou, se cair ao sábado, ao domingo ou
+  // num feriado, o primeiro dia útil seguinte. `feriados` é uma lista de "YYYY-MM-DD".
+  function limite(ano, mes, feriados) {
     var d = new Date(ano, mes, 10);
-    var dow = d.getDay(); // 0 = domingo, 6 = sábado
-    if (dow === 6) d.setDate(12);
-    else if (dow === 0) d.setDate(11);
+    var fer = feriados || [];
+    for (var i = 0; i < 15; i++) {
+      var dow = d.getDay(); // 0 = domingo, 6 = sábado
+      if (dow === 6 || dow === 0 || fer.indexOf(ymd(d)) >= 0) d.setDate(d.getDate() + 1);
+      else break;
+    }
     return ymd(d);
   }
 
   // Número de multas de uma mensalidade (do mês ano/mes) contadas até à data `ate`:
   // 1 quando passa o prazo do próprio mês, mais 1 por cada prazo mensal seguinte ultrapassado.
-  function contarMultas(ano, mes, ate) {
+  function contarMultas(ano, mes, ate, feriados) {
     if (!ate) return 0;
     var n = 0;
     for (var k = 0; k < 240; k++) {
-      if (ate > limite(ano, mes + k)) n++; else break;
+      if (ate > limite(ano, mes + k, feriados)) n++; else break;
     }
     return n;
   }
@@ -50,6 +54,7 @@
        valor        valor da mensalidade (12500 por omissão)
        multa        valor de cada multa (2000 por omissão)
        trancadoEm   "YYYY-MM-DD" ou vazio
+       feriados     ["YYYY-MM-DD", ...] — contam como fim de semana para o prazo
        pagamentos   [{ data, meses, confirmado }] — cada um paga `meses` mensalidades inteiras
        multasPagas  valor de multas já pago e confirmado
        limiteSuspensao  mensalidades em atraso que suspendem (2 por omissão) */
@@ -61,6 +66,7 @@
     var valor = opts.valor == null ? 12500 : Number(opts.valor);
     var multa = opts.multa == null ? 2000 : Number(opts.multa);
     var trancado = opts.trancadoEm ? String(opts.trancadoEm).slice(0, 10) : "";
+    var feriados = opts.feriados || [];
     var limSusp = opts.limiteSuspensao == null ? 2 : Number(opts.limiteSuspensao);
     var itens = [];
     var vazio = {
@@ -75,7 +81,7 @@
       if (trancado && venc > trancado) break; // trancada: não se geram mais mensalidades
       itens.push({
         n: i + 1, ano: d.getFullYear(), mes: d.getMonth(), vencimento: venc,
-        limite: limite(d.getFullYear(), d.getMonth()), valor: valor,
+        limite: limite(d.getFullYear(), d.getMonth(), feriados), valor: valor,
         estado: "", pagoEm: "", multas: 0, valorMulta: 0
       });
     }
@@ -90,14 +96,14 @@
         var it = itens[idx];
         it.pagoEm = dataP;
         it.estado = p.confirmado ? "Paga" : "A aguardar confirmação";
-        it.multas = contarMultas(it.ano, it.mes, dataP); // a multa pára na data do pagamento
+        it.multas = contarMultas(it.ano, it.mes, dataP, feriados); // a multa pára na data do pagamento
       }
     });
 
     var emAtraso = 0, aguardar = 0, divMens = 0, multasGeradas = 0, proximo = "";
     itens.forEach(function (it) {
       if (!it.estado) {
-        if (hoje > it.limite) { it.estado = "Em atraso"; it.multas = contarMultas(it.ano, it.mes, hoje); emAtraso++; }
+        if (hoje > it.limite) { it.estado = "Em atraso"; it.multas = contarMultas(it.ano, it.mes, hoje, feriados); emAtraso++; }
         else { it.estado = "A vencer"; if (!proximo) proximo = it.vencimento; }
       }
       if (it.estado === "A aguardar confirmação") aguardar++;

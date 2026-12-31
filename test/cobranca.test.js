@@ -112,3 +112,17 @@ test("sem data de início não há plano", function () {
   assert.strictEqual(r.itens.length, 0);
   assert.strictEqual(r.total, 0);
 });
+
+test("feriado conta como fim de semana para o prazo", function () {
+  // 10 Nov 2026 é terça; se for feriado, o prazo passa para quarta, dia 11.
+  assert.strictEqual(C.limite(2026, 10, ["2026-11-10"]), "2026-11-11");
+  // Feriado na sexta 10 Set 2027: salta sábado e domingo, prazo na segunda 13.
+  assert.strictEqual(C.limite(2027, 8, ["2027-09-10"]), "2027-09-13");
+  // Sábado 10 Out 2026 e feriado na segunda 12: prazo na terça 13.
+  assert.strictEqual(C.limite(2026, 9, ["2026-10-12"]), "2026-10-13");
+  const semFeriado = C.plano({ inicioAulas: "2026-10-05", hoje: "2026-11-11" });
+  const comFeriado = C.plano({ inicioAulas: "2026-10-05", hoje: "2026-11-11", feriados: ["2026-11-10"] });
+  assert.strictEqual(semFeriado.bloqueado, true);
+  assert.strictEqual(comFeriado.bloqueado, false);
+  assert.strictEqual(comFeriado.total, 0);
+});

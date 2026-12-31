@@ -193,3 +193,5 @@ O caderno de requisitos completo foi enviado pelo Director na mesma data.
 - Bloqueio e multa começam no mesmo dia: depois do dia 10 ou, se este cair ao fim de semana, depois do primeiro dia útil seguinte.
 - Pagamento registado e ainda por confirmar não suspende o estudante nem gera multa nova; aparece como "a aguardar confirmação".
 - Mudar de hospital continua proibido como regra; o Director ou a Directora Administrativa podem mover um estudante como excepção, com motivo registado.
+
+- Feriado conta como sábado ou domingo para o prazo da mensalidade (Director, 31 Dez 2026). A lista de feriados fica editável nas configurações.
