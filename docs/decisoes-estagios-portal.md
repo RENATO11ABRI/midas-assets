@@ -162,3 +162,29 @@ O caderno de requisitos completo foi enviado pelo Director na mesma data.
 - O portal mostra o número da recepção da unidade do estudante.
 - Quem conclui o curso mantém o acesso, para ver o certificado e as notas.
 - O Instituto Médio e o Complexo Escolar terão sistemas próprios.
+
+## Sétima ronda de decisões (31 Dez 2026)
+
+### Valores e descontos
+- Segunda chamada de prova: 5.500 Kz.
+- Segunda via do cartão de estudante: 2.500 Kz.
+- Sem desconto para quem paga adiantado.
+- Nenhum desconto automático além do dos delegados (15%).
+
+### Aulas práticas
+- O Coordenador regista cada aula prática (data e conteúdo).
+- A presença na aula prática é marcada pelo delegado.
+- O número de meses de práticas cobrados (10.000 Kz cada) é definido pelo Director por módulo e curso.
+- Sem controlo de material de laboratório.
+
+### Estágio no dia-a-dia
+- O Coordenador de estágio regista as presenças no estágio.
+- O sistema não gera carta de apresentação; só a lista.
+- Desistência do estágio depois de pago: não se devolve.
+- Estudante colocado não muda de hospital.
+
+### Relatórios e alertas
+- Resumo de segunda-feira: recebido por unidade, devedores e multas, estágios e faltas.
+- Alertas imediatos para o Director: pagamento anulado, devolução registada, fecho de caixa em falta, pagamentos à espera de confirmação há mais de 1 dia.
+- Sem metas no painel.
+- Motivo de desistência obrigatório, escolhido de uma lista.
