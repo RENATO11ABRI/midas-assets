@@ -188,6 +188,7 @@
       pagamentos: [],
       fechos: [],
       estagios: [],
+      registos: [],
       leads: [],
       mensagens: [],
       lixo: []

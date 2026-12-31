@@ -156,6 +156,7 @@
     recibos: { title: "Recibos", render: V.recibos, after: afterRecibos },
     midas: { title: "MIDAS 2026", render: V.midas, after: afterMidas },
     crm: { title: "CRM WhatsApp", render: V.crm, after: afterCrm },
+    academico: { title: "Académico e Estágios", render: function () { return V.academico(); }, after: function () { V.afterAcademico(); } },
     relatorios: { title: "Relatórios", render: V.relatorios, after: afterRelatorios },
     config: { title: "Configurações", render: V.config, after: afterConfig }
   };

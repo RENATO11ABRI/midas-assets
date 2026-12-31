@@ -1,0 +1,184 @@
+/* ==========================================================================
+   academico-data.js — Dados dos módulos novos do Centro de Formação
+   (hospitais, colocações, escalas, presenças, aulas práticas, notas,
+   documentos, avisos, excepções) e a situação de cada estudante.
+
+   Todos os registos novos vivem numa só colecção, `registos`, distinguidos
+   pelo campo `tipo`. Regras: docs/decisoes-estagios-portal.md.
+   ========================================================================== */
+(function (window) {
+  "use strict";
+  var D = window.MidasData;
+  var Cob = window.MidasCobranca, R = window.MidasRegras;
+  if (!D) return;
+
+  var TIPOS = ["hospital", "colocacao", "escala", "presenca", "pratica", "nota",
+    "documento", "aviso", "excepcao", "provas"];
+
+  function lista() { var db = D.load(); if (!Array.isArray(db.registos)) db.registos = []; return db.registos; }
+
+  D.TIPOS_REGISTO = TIPOS.slice();
+  D.registos = function (tipo) {
+    return lista().filter(function (r) { return !tipo || r.tipo === tipo; });
+  };
+  D.registoById = function (id) { return lista().filter(function (r) { return r.id === id; })[0]; };
+  D.saveRegisto = function (obj) {
+    if (!obj || TIPOS.indexOf(obj.tipo) < 0) throw new Error("Tipo de registo desconhecido");
+    var arr = lista();
+    var autor = (D.auth && D.auth() && (D.auth().nome || D.auth().user)) || "";
+    if (obj.id) {
+      var i = arr.map(function (r) { return r.id; }).indexOf(obj.id);
+      obj.alteradoEm = D.now(); obj.alteradoPor = autor;
+      if (i >= 0) arr[i] = obj; else arr.push(obj);
+    } else {
+      obj.id = D.uid("reg");
+      obj.criadoEm = D.now(); obj.criadoPor = autor;
+      arr.push(obj);
+    }
+    D.save();
+    return obj;
+  };
+  D.deleteRegisto = function (id) {
+    var db = D.load();
+    db.registos = lista().filter(function (r) { return r.id !== id; });
+    D.save();
+  };
+
+  /* ---- Configuração académica (editável nas Configurações) -------------- */
+  var CFG_PADRAO = {
+    valorMensalidade: 12500, valorMulta: 2000, nMensalidades: 18, limiteSuspensao: 2,
+    limiteFaltas: 3, valorFalta: 250, descontoDelegado: 0.15, feriados: [],
+    tiposEstagio: ["Observação", "Preliminar", "Curricular"],
+    horarios: ["Manhã I (08h–10h)", "Manhã II (10h–12h)", "Tarde (13h–15h)", "Sábado (09h–12h)"],
+    tiposDocumento: ["Certificado", "Declaração", "Carteira profissional", "Cartão"],
+    estadosDocumento: ["Pedido", "Em preparação", "Pronto para levantar", "Entregue"],
+    confirmacaoObrigatoria: false,
+    precos: {}
+  };
+  D.cfgAcademico = function () {
+    var s = D.load().settings;
+    var c = s.academico || {};
+    var o = {};
+    Object.keys(CFG_PADRAO).forEach(function (k) { o[k] = c[k] == null ? CFG_PADRAO[k] : c[k]; });
+    o.precos = Object.assign({}, R ? R.PADRAO.precos : {}, c.precos || {});
+    return o;
+  };
+  D.saveCfgAcademico = function (parcial) {
+    var s = D.load().settings;
+    s.academico = Object.assign({}, s.academico || {}, parcial || {});
+    D.save();
+    return D.cfgAcademico();
+  };
+
+  /* ---- Pagamentos: confirmação ------------------------------------------ */
+  // Os pagamentos antigos (sem o campo) contam como confirmados.
+  D.pagamentoConfirmado = function (p) { return !p || p.confirmado !== false; };
+  D.pagamentosPorConfirmar = function () {
+    return D.pagamentos().filter(function (p) { return p.confirmado === false && !p.anulado; });
+  };
+  D.confirmarPagamento = function (id) {
+    var p = D.pagamentoById(id);
+    if (!p) return null;
+    p.confirmado = true;
+    p.confirmadoPor = (D.auth() && (D.auth().nome || D.auth().user)) || "";
+    p.confirmadoEm = D.now();
+    return D.savePagamento(p);
+  };
+
+  // Com a confirmação obrigatória ligada, um pagamento novo nasce "por confirmar".
+  var _savePagBase = D.savePagamento;
+  D.savePagamento = function (pag) {
+    if (pag && pag.confirmado === undefined && D.cfgAcademico().confirmacaoObrigatoria &&
+        !(pag.id && D.pagamentoById(pag.id))) pag.confirmado = false;
+    return _savePagBase.call(D, pag);
+  };
+
+  // Linhas de um pagamento (um recibo pode ter vários emolumentos).
+  function linhas(p) {
+    if (p.itens && p.itens.length) return p.itens.map(function (it) {
+      return { texto: (it.categoria || "") + " " + (it.emolumento || ""), valor: Number(it.valorPago) || 0 };
+    });
+    return [{ texto: (p.categoria || "") + " " + (p.emolumento || ""), valor: Number(p.valorPago) || 0 }];
+  }
+  function tem(texto, chaves) {
+    var t = D._normNome(texto);
+    return chaves.some(function (c) { return t.indexOf(c) >= 0; });
+  }
+  // Soma, por estudante, o que foi pago de um tipo de emolumento (confirmado e por confirmar).
+  D.pagoPor = function (estId, chaves) {
+    var conf = 0, pend = 0;
+    D.pagamentosDeEstudante(estId).forEach(function (p) {
+      if (p.anulado) return;
+      linhas(p).forEach(function (l) {
+        if (!tem(l.texto, chaves)) return;
+        if (D.pagamentoConfirmado(p)) conf += l.valor; else pend += l.valor;
+      });
+    });
+    return { confirmado: conf, porConfirmar: pend };
+  };
+
+  /* ---- Situação do estudante (cobrança + bloqueios) ---------------------- */
+  D.situacao = function (est, hoje) {
+    var cfg = D.cfgAcademico();
+    var curso = est && est.curso ? D.cursoByNome(est.curso) : null;
+    var valor = (curso && Number(curso.valorMensalidade)) || cfg.valorMensalidade;
+    var pags = [];
+    var multasPagas = 0;
+    D.pagamentosDeEstudante(est.id).forEach(function (p) {
+      if (p.anulado) return;
+      linhas(p).forEach(function (l) {
+        if (tem(l.texto, ["multa"])) { if (D.pagamentoConfirmado(p)) multasPagas += l.valor; return; }
+        if (!tem(l.texto, ["propina", "mensalidade"])) return;
+        var meses = Math.floor(l.valor / valor); // só mensalidades inteiras
+        if (meses > 0) pags.push({ data: String(p.data || "").slice(0, 10), meses: meses, confirmado: D.pagamentoConfirmado(p) });
+      });
+    });
+    var plano = Cob.plano({
+      inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje,
+      nMeses: cfg.nMensalidades, valor: valor, multa: cfg.valorMulta, feriados: cfg.feriados,
+      trancadoEm: est.trancadoEm, pagamentos: pags, multasPagas: multasPagas,
+      limiteSuspensao: cfg.limiteSuspensao
+    });
+    var excepcao = D.registos("excepcao").filter(function (x) {
+      return x.estudanteId === est.id && x.activa !== false && x.autorizadoPor && x.nota;
+    })[0] || null;
+    var pratica = D.pagoPor(est.id, ["pratica"]);
+    var bloq = R.bloqueios(excepcao ? 0 : plano.emAtraso, pratica.confirmado > 0);
+    return {
+      plano: plano, bloqueios: bloq, excepcao: excepcao,
+      bloqueado: !excepcao && plano.bloqueado,
+      suspenso: !excepcao && plano.suspenso,
+      divida: plano.total
+    };
+  };
+
+  // Estágio: pode ser colocado?
+  D.avaliarColocacao = function (est, tipo, hoje) {
+    var cfg = D.cfgAcademico();
+    var sit = D.situacao(est, hoje);
+    var chave = D._normNome(tipo);
+    var pago = D.pagoPor(est.id, [chave]).confirmado;
+    // Pagamentos lançados só como "Estágio" (sem o tipo) também contam.
+    if (!pago) pago = D.pagoPor(est.id, ["estagio"]).confirmado;
+    return R.podeColocar({
+      tipo: tipo, estudante: { estado: est.estado, delegado: !!est.delegado },
+      pagoConfirmado: pago, mensalidadesEmAtraso: sit.plano.emAtraso,
+      excepcao: sit.excepcao, config: cfg
+    });
+  };
+
+  D.faltasDe = function (colocacaoId) {
+    var pres = D.registos("presenca").filter(function (p) { return p.contexto === "estagio" && p.refId === colocacaoId; });
+    return R.faltasEstagio(pres, D.cfgAcademico());
+  };
+
+  // Nome da turma de um estudante: o que a Secretaria lhe deu ou, na falta, curso + horário.
+  D.turmaDe = function (est) {
+    return (est && (est.turma || [est.curso, est.periodo].filter(Boolean).join(" · "))) || "";
+  };
+  D.turmasAcademicas = function () {
+    var m = {};
+    D.estudantes().forEach(function (e) { var t = D.turmaDe(e); if (t) (m[t] = m[t] || []).push(e); });
+    return Object.keys(m).sort().map(function (t) { return { nome: t, estudantes: m[t] }; });
+  };
+})(window);

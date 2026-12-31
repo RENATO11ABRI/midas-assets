@@ -575,3 +575,9 @@ body.dark .stat-ico { background: rgba(255,255,255,.07); }
 .bi-chip strong { font-weight: 700; }
 .bi-chip-x { border: 0; background: transparent; color: inherit; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; opacity: .7; }
 .bi-chip-x:hover { opacity: 1; }
+
+/* ---- Académico e Estágios ---- */
+.acad-checks { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.acad-check { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 13.5px; margin-right: 12px; cursor: pointer; }
+.acad-check input { width: auto; }
+input.acad-nota { width: 72px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }

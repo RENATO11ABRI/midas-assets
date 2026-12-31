@@ -259,6 +259,8 @@
   // Verdadeiro quando a tabela própria `lixo` existe (depois de correr lixo.sql).
   // Mantém compatibilidade: enquanto não existir, a reciclagem viaja na config.
   var _lixoTabela = false;
+  // Verdadeiro quando a tabela `registos` existe (depois de correr academico.sql).
+  var _registosTabela = false;
 
   function podeEscreverConfig() {
     return _perfil.perfil === "admin" || _perfil.perfil === "directora";
@@ -343,6 +345,12 @@
             if (!res.error) { _lixoTabela = true; db.lixo = (res.data || []).map(function (x) { return x.dados; }); }
           })
           .catch(function () {});
+      })
+      .then(function () {
+        // Módulos novos: se a tabela ainda não existir, os registos ficam só neste navegador.
+        return fetchAllSeguro("registos")
+          .then(function (rows) { _registosTabela = true; db.registos = rows || []; })
+          .catch(function () { _registosTabela = false; if (!Array.isArray(db.registos)) db.registos = []; });
       })
       .then(function () {
         // Contador real (tabela `contadores`, servido pela RPC proximo_contador).
@@ -460,6 +468,14 @@
 
   D.saveEstagio = function (e) { var r = quiet(base.saveEstagio, [e]); upsertRow("estagios", r); return r; };
   D.deleteEstagio = function (id) { quiet(base.deleteEstagio, [id]); deleteRow("estagios", id); };
+
+  // Registos dos módulos novos (tabela `registos`, criada por supabase/academico.sql).
+  var _baseSaveRegisto = D.saveRegisto ? D.saveRegisto.bind(D) : null;
+  var _baseDeleteRegisto = D.deleteRegisto ? D.deleteRegisto.bind(D) : null;
+  if (_baseSaveRegisto) {
+    D.saveRegisto = function (o) { var r = quiet(_baseSaveRegisto, [o]); if (_registosTabela) upsertRow("registos", r); return r; };
+    D.deleteRegisto = function (id) { quiet(_baseDeleteRegisto, [id]); if (_registosTabela) deleteRow("registos", id); };
+  }
 
   D.saveLead = function (l) { var r = quiet(base.saveLead, [l]); upsertRow("leads", r); return r; };
   D.deleteLead = function (id) { quiet(base.deleteLead, [id]); deleteRow("leads", id); };
