@@ -84,3 +84,29 @@ O caderno de requisitos completo foi enviado pelo Director na mesma data.
 - Matrícula trancada: deixam de se gerar mensalidades; a dívida anterior mantém-se.
 - Geração das turmas anteriores a Outubro de 2026: pelo ano de entrada (Midas25, Midas26).
 - Painel no sistema e resumo semanal em PDF à segunda-feira para o Director e a Directora Administrativa.
+
+## Quarta ronda de decisões (31 Dez 2026)
+
+### Portal do estudante
+- Primeiro ecrã: resumo de tudo (pagamentos, estágio, notas e avisos em cartões).
+- Dívida mostrada com valor total e detalhe (cada mensalidade, multa e falta).
+- O portal mostra os dados bancários do Midas, com instruções de pagamento.
+- O estudante marca "li" nos avisos; a Direcção vê quem leu.
+
+### Estágio
+- Hospitais sem limite de vagas no sistema.
+- O estágio tem nota, lançada pela Direcção a partir da ficha do supervisor.
+- A mensalidade continua a ser paga durante o estágio.
+- Às 3 faltas o estágio fica suspenso até a Direcção decidir.
+
+### Segurança e funcionamento
+- A sessão da equipa fecha sozinha ao fim de 15 minutos sem actividade.
+- Só o Director vê o histórico de alterações.
+- A Secretaria não apaga: anula com motivo, e o registo fica visível como anulado.
+- Cópias de segurança: online e ficheiro diário.
+
+### Materiais, práticas e documentos
+- Stock de batas e fascículos por unidade, só quantidades.
+- Inscrição no recibo em duas linhas: inscrição 10.000 Kz + cartão e t-shirt 7.500 Kz.
+- Sem o mês de práticas pago, o estudante fica bloqueado na aula prática.
+- Certificado, declaração e carteira profissional: só se acompanha o estado, sem emolumentos no sistema.
