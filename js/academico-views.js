@@ -46,7 +46,7 @@
   function badge(txt, cls) { return '<span class="badge ' + (cls || "off") + '">' + U.esc(txt) + "</span>"; }
   function tabela(heads, linhas, vazio) {
     if (!linhas.length) return C.empty("", vazio || "Sem registos.");
-    return '<div class="table-wrap"><table><thead><tr>' + heads.map(function (h) { return "<th>" + U.esc(h) + "</th>"; }).join("") +
+    return '<div class="table-wrap"><table class="data"><thead><tr>' + heads.map(function (h) { return "<th>" + U.esc(h) + "</th>"; }).join("") +
       "</tr></thead><tbody>" + linhas.map(function (l) { return "<tr>" + l.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") +
       "</tbody></table></div>";
   }
