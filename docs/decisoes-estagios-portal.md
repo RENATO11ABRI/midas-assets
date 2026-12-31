@@ -34,3 +34,27 @@ O caderno de requisitos completo foi enviado pelo Director na mesma data.
 - Por disciplina e módulo: P1, P2, exame e recurso.
 - Notas ocultas no portal enquanto houver mensalidade em atraso.
 - Certificado só passa a "pronto para levantar" sem dívidas (bloqueio do sistema).
+
+## Segunda ronda de decisões (31 Dez 2026)
+
+### Estudantes e turmas
+- Repõem a senha do estudante: Director e Directora Administrativa.
+- Turmas: a Secretaria cria e dá o nome.
+- Passagem ao módulo seguinte exige: actualização paga (10.000 Kz), sem mensalidades em atraso, estágio do módulo concluído e positiva às disciplinas.
+- Estado "suspenso" automático com 2 mensalidades em atraso.
+
+### Estágio e presenças
+- A falta justificada conta para o limite de 3 faltas, como as outras.
+- Cada falta gera uma cobrança automática de 250 Kz (valor editável).
+- Colocam estudantes nos hospitais e criam escalas: Director e Directora Administrativa.
+- O estudante vê o hospital e a escala no portal logo que é colocado.
+
+### Portal e permissões
+- O portal é só de consulta; o estudante não envia comprovativos.
+- Autorizam excepções: Director e Directora Administrativa (ficam registadas com nota e nome).
+- Professores e delegados não vêem o telefone dos estudantes.
+
+### Arranque e operação
+- Carregar todos os estudantes activos, começando pelo Zango 2.
+- Desconto de 15% dos delegados (bata, aula prática, estágios) aplicado automaticamente.
+- Fecho de caixa diário obrigatório por unidade: sem fecho, não se regista no dia seguinte.
