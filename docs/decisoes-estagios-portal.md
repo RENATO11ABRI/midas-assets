@@ -110,3 +110,29 @@ O caderno de requisitos completo foi enviado pelo Director na mesma data.
 - Inscrição no recibo em duas linhas: inscrição 10.000 Kz + cartão e t-shirt 7.500 Kz.
 - Sem o mês de práticas pago, o estudante fica bloqueado na aula prática.
 - Certificado, declaração e carteira profissional: só se acompanha o estado, sem emolumentos no sistema.
+
+## Quinta ronda de decisões (31 Dez 2026)
+
+### Matrícula e ficha
+- Obrigatórios na matrícula: nome, curso, unidade, número do BI, telefone e data de nascimento.
+- Fotografia do estudante obrigatória.
+- O sistema controla os documentos da inscrição (cópia do BI a cores, 2 fotografias, capa de mica, certificado da 9.ª classe): entregue ou em falta.
+- Encarregado de educação não é obrigatório para menores.
+
+### Calendário das mensalidades
+- 18 mensalidades seguidas, uma por mês a partir do início do curso, incluindo as pausas.
+- A primeira vence no dia 10 do mês seguinte ao início das aulas.
+- Se o dia 10 cair ao fim de semana, a multa começa depois do primeiro dia útil seguinte.
+- O bloqueio nas aulas e provas começa no dia 11, com a multa.
+
+### Comunicação e visibilidade
+- O sistema prepara mensagens de WhatsApp para a Secretaria enviar: lembrete a 3 dias do prazo e aviso de atraso.
+- A Secretaria vê só os totais do dia da sua unidade.
+- Os professores vêem quem está bloqueado, sem valores.
+- Exportam listas de estágio: Director, Directora Administrativa, Secretaria e Coordenador.
+
+### Âmbito e lançamento
+- Só os 4 cursos de 18 meses.
+- A palavra usada é "mensalidade".
+- Um estudante não pode ter dois cursos ao mesmo tempo.
+- Lançamento: tudo junto no fim.
