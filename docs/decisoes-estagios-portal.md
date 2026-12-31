@@ -58,3 +58,29 @@ O caderno de requisitos completo foi enviado pelo Director na mesma data.
 - Carregar todos os estudantes activos, começando pelo Zango 2.
 - Desconto de 15% dos delegados (bata, aula prática, estágios) aplicado automaticamente.
 - Fecho de caixa diário obrigatório por unidade: sem fecho, não se regista no dia seguinte.
+
+## Terceira ronda de decisões (31 Dez 2026)
+
+### Pagamentos
+- Mensalidade só inteira; não se aceita pagamento parcial.
+- O recibo só é emitido depois de o pagamento ser confirmado; antes sai um talão "a aguardar confirmação".
+- Pode pagar-se vários meses adiantados, sem limite.
+- Devoluções entram no sistema, com valor, motivo e quem autorizou.
+
+### Materiais, exames e indicações
+- Marcam a entrega de bata, fascículo e cartão: Secretaria e Directora Administrativa.
+- Fascículo (18.000 Kz) cobrado uma vez, no início do curso.
+- Exame de recurso pago, com valor definido pelo Director (editável).
+- Programa de indicação no sistema: na matrícula regista-se quem indicou; o sistema lista os bónus a pagar (10.000 Kz).
+
+### Professores, notas e presenças
+- O professor lança as notas; a Direcção publica.
+- Nota publicada só é corrigida pela Direcção, com registo.
+- Presenças dos estudantes nas aulas: só o delegado marca.
+- O delegado não regista a chegada nem o tempo de aula do professor.
+
+### Vida do estudante e relatórios
+- Transferência entre unidades: Director, Directora Administrativa, Secretaria de origem e Secretaria de destino.
+- Matrícula trancada: deixam de se gerar mensalidades; a dívida anterior mantém-se.
+- Geração das turmas anteriores a Outubro de 2026: pelo ano de entrada (Midas25, Midas26).
+- Painel no sistema e resumo semanal em PDF à segunda-feira para o Director e a Directora Administrativa.
