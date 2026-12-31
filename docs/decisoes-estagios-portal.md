@@ -188,3 +188,8 @@ O caderno de requisitos completo foi enviado pelo Director na mesma data.
 - Alertas imediatos para o Director: pagamento anulado, devolução registada, fecho de caixa em falta, pagamentos à espera de confirmação há mais de 1 dia.
 - Sem metas no painel.
 - Motivo de desistência obrigatório, escolhido de uma lista.
+
+## Resoluções de respostas que chocavam (aceites pelo Director, 31 Dez 2026)
+- Bloqueio e multa começam no mesmo dia: depois do dia 10 ou, se este cair ao fim de semana, depois do primeiro dia útil seguinte.
+- Pagamento registado e ainda por confirmar não suspende o estudante nem gera multa nova; aparece como "a aguardar confirmação".
+- Mudar de hospital continua proibido como regra; o Director ou a Directora Administrativa podem mover um estudante como excepção, com motivo registado.
