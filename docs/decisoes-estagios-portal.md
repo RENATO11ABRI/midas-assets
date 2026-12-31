@@ -136,3 +136,29 @@ O caderno de requisitos completo foi enviado pelo Director na mesma data.
 - A palavra usada é "mensalidade".
 - Um estudante não pode ter dois cursos ao mesmo tempo.
 - Lançamento: tudo junto no fim.
+
+## Sexta ronda de decisões (31 Dez 2026)
+
+### Valores
+- Exame de recurso: 5.500 Kz por disciplina (editável).
+- Actualização de 10.000 Kz em todas as passagens de módulo.
+- Túnica e bata são um só artigo no sistema: "uniforme", 20.000 Kz.
+- Segunda via do cartão de estudante paga, com valor definido pelo Director.
+
+### Provas e médias
+- Nota final da disciplina: média de P1, P2 e exame (todos fazem exame).
+- Quem falta a uma prova: segunda chamada paga.
+- Quem perdeu a prova por estar bloqueado por dívida vai a exame de recurso pago.
+- O calendário das provas aparece no sistema e no portal; a Direcção publica.
+
+### Contas da equipa
+- A equipa entra com telefone + senha.
+- Uma conta por pessoa (professores e delegados incluídos).
+- Cada pessoa da Secretaria pertence a uma só unidade.
+- Director e Directora Administrativa entram só com a senha, sem código extra.
+
+### Portal e futuro
+- O portal mostra o horário das aulas da turma, com os dias da semana.
+- O portal mostra o número da recepção da unidade do estudante.
+- Quem conclui o curso mantém o acesso, para ver o certificado e as notas.
+- O Instituto Médio e o Complexo Escolar terão sistemas próprios.
