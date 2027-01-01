@@ -512,6 +512,8 @@
   }
   function guardarNotas(publicar) {
     var n = st.notas, porEst = {};
+    var fora = [].slice.call(document.querySelectorAll(".acad-nota")).filter(function (i) { var v = i.value.trim(); return v !== "" && !(Number(v) >= 0 && Number(v) <= 20); })[0];
+    if (fora) { C.toast("Nota inválida: " + fora.value + ". As notas vão de 0 a 20. Nada foi guardado.", "err"); fora.focus(); return; }
     Array.prototype.forEach.call(document.querySelectorAll(".acad-nota"), function (i) {
       var o = porEst[i.getAttribute("data-est")] = porEst[i.getAttribute("data-est")] || {};
       var v = i.value.trim();

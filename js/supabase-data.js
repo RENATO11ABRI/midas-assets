@@ -102,6 +102,11 @@
     }
     return pagina(0);
   }
+  // Professor e delegado recebem só a lista da turma (sem telefone, BI nem valores).
+  function lerEstudantes() {
+    if (["professor", "delegado"].indexOf(_perfil.perfil) < 0) return fetchAllSeguro("estudantes");
+    return sb.rpc("lista_turma").then(function (res) { if (res.error) { var e = new Error(res.error.message); e.supa = res.error; throw e; } return res.data || []; });
+  }
   // Renovação de sessão partilhada (evita 7 refresh em paralelo).
   var _refreshPromise = null;
   function refrescarSessao() {
@@ -340,7 +345,7 @@
       })
       .then(function () { return Promise.all([
         fetchAllSeguro("cursos"), fetchAllSeguro("emolumentos"),
-        fetchAllSeguro("estudantes"), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), fetchAllSeguro("estagios"), fetchAllSeguro("leads"), fetchAllSeguro("mensagens")
+        lerEstudantes(), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), fetchAllSeguro("estagios"), fetchAllSeguro("leads"), fetchAllSeguro("mensagens")
       ]); })
       .then(function (r) {
         db.cursos = r[0]; db.emolumentos = r[1];
@@ -816,7 +821,7 @@
     var db = D.db();
     // fetchAllSeguro: se falhar (token expirado e sem renovação), LANÇA — assim
     // os db.* NÃO são substituídos por vazio (a cache/ecrã ficam intactos).
-    return Promise.all([fetchAllSeguro("estudantes"), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), _registosTabela ? fetchAllSeguro("registos") : null])
+    return Promise.all([lerEstudantes(), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), _registosTabela ? fetchAllSeguro("registos") : null])
       .then(function (r) {
         // Guarda anti-anomalia: NUNCA substituir uma cache não-vazia por VAZIO
         // (resposta de 0 linhas por RLS/sessão em vez de erro esvaziaria o ecrã).
