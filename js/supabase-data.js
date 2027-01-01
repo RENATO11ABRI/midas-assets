@@ -172,12 +172,12 @@
     var q = outboxLer(), i = op.u ? q.findIndex(function (o) { return o.u === op.u; }) : -1;
     if (i >= 0) { q[i] = op; outboxGravar(q); }
   }
-  function abrirNota(op) { op.u = op.u || marca(); op.j = CURSO + _aba + ":" + String(++_seq).padStart(8, "0"); anotar(op); }
+  function abrirNota(op) { op.u = op.u || marca(); op.j = CURSO + _aba + ":" + String(++_seq).padStart(8, "0"); anotar(op); if (localStorage.getItem(op.j) === null) delete op.j; }
   function fecharNota(op) { if (op.j) { try { localStorage.removeItem(op.j); } catch (e) {} delete op.j; } }
   function chavesEmCurso() { var l = []; for (var i = 0; i < (localStorage.length || 0); i++) { var k = localStorage.key(i); if (k.indexOf(CURSO) === 0 && k.indexOf(CURSO + _aba + ":") !== 0) l.push(k); } return l.sort(); }
   function recolher(aba) {
     var ks = chavesEmCurso().filter(function (k) { return k.split(":")[1] === aba; }), q = outboxLer(), ops = [];
-    ks.forEach(function (k) { try { var o = JSON.parse(localStorage.getItem(k)); delete o.j; if (o.kind === "upsert") o.novo = true; if (o.kind === "update") o.rever = true; if (!q.some(function (x) { return x.u === o.u; })) ops.push(o); } catch (e) {} });
+    ks.forEach(function (k) { try { var o = JSON.parse(localStorage.getItem(k)); delete o.j; if (o.kind === "upsert") o.novo = true; if (!q.some(function (x) { return x.u === o.u; })) ops.push(o); } catch (e) {} });
     // São anteriores ao que já está na fila para a mesma linha: vão à frente.
     if (ops.length) outboxGravar(ops.concat(q));
     ks.forEach(function (k) { localStorage.removeItem(k); });
@@ -272,9 +272,10 @@
   // Quem termina a sessão espera um pouco pelo que ainda vai a caminho.
   D.gravacoesEmCurso = function () { return Promise.all(Object.keys(_linhas).map(function (k) { return _linhas[k].fim; })); };
   function haMaisDaLinha(table, id) { var l = _linhas[table + ":" + id]; return !!l && l.n > 1; }
-  // Página fechada com gravações à espera: ficam na fila e seguem na próxima abertura.
+  // Página fechada com gravações à espera da anterior: já estão escritas, por ordem, e a abertura seguinte recolhe-as
+  // todas juntas. Só as que não couberam no navegador tentam ainda a fila.
   window.addEventListener("pagehide", function () {
-    _aEspera.forEach(function (x) { x.guardada = true; enfileirar(x.op); fecharNota(x.op); }); _aEspera = [];
+    _aEspera = _aEspera.filter(function (x) { if (x.op.j) return true; x.guardada = true; enfileirar(x.op); return false; });
   });
 
   /* ---- Duas pessoas a alterar a mesma linha -------------------------
@@ -466,13 +467,26 @@
 
   // Actualiza uma linha que já existe. Zero linhas = a base não deixou.
   function enviarUpdate(op) {
-    if (op.rever) return sb.from(op.table).select("dados").eq("id", op.obj.id).maybeSingle().then(function (res) {
-      if (res.error || (res.data && igual(res.data.dados, op.obj))) return res;
-      return { error: { message: "a página fechou antes da resposta: confirme se a alteração ficou na lista" }, status: 409 };
-    });
-    return sb.from(op.table).update({ dados: op.obj, atualizado_em: new Date().toISOString() }).eq("id", op.obj.id).select("id").then(function (res) {
-      if (!res.error && !(res.data || []).length) return { error: { message: "sem permissão para alterar este registo" }, status: 403 };
-      return res;
+    function enviar(dados) {
+      op.conferir = true; anotar(op);
+      return sb.from(op.table).update({ dados: dados, atualizado_em: new Date().toISOString() }).eq("id", op.obj.id).select("id").then(function (res) {
+        if (res.error && res.status >= 400 && res.status < 500) delete op.conferir;
+        if (!res.error && !(res.data || []).length) return { error: { message: "sem permissão para alterar este registo" }, status: 403 };
+        return res;
+      });
+    }
+    if (!op.conferir || !op.antes) return enviar(op.obj);
+    // Já seguiu uma vez e ficou sem resposta. Vê-se primeiro o que a base tem: se chegou, não se repete;
+    // se não chegou e ninguém mexeu no mesmo, segue agora; se outra pessoa mexeu, vai para revisão.
+    return sb.from(op.table).select("dados").eq("id", op.obj.id).maybeSingle().then(function (res) {
+      if (res.error) return res;
+      if (!res.data) return { error: { message: "este registo já não existe na base" }, status: 409 };
+      var la = res.data.dados, v = function (o, k) { return o[k] === undefined ? null : o[k]; }, mudei = {};
+      Object.keys(op.obj).forEach(function (k) { if (!igual(v(op.obj, k), v(op.antes, k))) mudei[k] = v(op.obj, k); });
+      var ks = Object.keys(mudei);
+      if ((mudei.anulado && la.anulado) || ks.every(function (k) { return igual(v(la, k), mudei[k]); })) return { error: null, data: [] };
+      if (ks.every(function (k) { return igual(v(la, k), v(op.antes, k)); })) return enviar(Object.assign({}, la, mudei));
+      return { error: { message: "a página fechou antes da resposta e outra pessoa mudou este pagamento entretanto: confirme-o na lista" }, status: 409 };
     });
   }
 
@@ -770,7 +784,7 @@
     if (!ops || !ops.length) return;
     var db = D.db();
     ops.forEach(function (op) {
-      if (op.recusada || op.rever) return;
+      if (op.recusada) return;
       if (op.table === "configuracoes" && _config && op.antes) { porConfig(fundir(op.antes, op.obj, _config, true)); return; }
       var arr = db[op.table];
       if (!Array.isArray(arr)) return;
@@ -858,13 +872,14 @@
   // anular) e nesse caso o ecrã volta a mostrar o que está na base.
   D.savePagamento = function (pag) {
     var existe = !!(pag.id && D.pagamentoById(pag.id));
+    var antes = existe ? JSON.parse(JSON.stringify(D.pagamentoById(pag.id))) : null;
     var r = quiet(base.savePagamento, [pag]);
-    if (existe) actualizarPagamento(r); else upsertRow("pagamentos", r);
+    if (existe) actualizarPagamento(r, antes); else upsertRow("pagamentos", r);
     return r;
   };
-  function actualizarPagamento(p) {
+  function actualizarPagamento(p, antes) {
     if (modoProtegido()) return;
-    var op = { kind: "update", table: "pagamentos", obj: p };
+    var op = { kind: "update", table: "pagamentos", obj: p, antes: antes };
     if (!navigator.onLine) { enfileirar(op); return; }
     porLinha("pagamentos", p.id, op, function () { return enviarUpdate(op).then(function (res) {
       if (!res.error) return;
@@ -1437,6 +1452,7 @@
         q.push(op.kind === "delete"
           ? { kind: "delete", table: op.table, id: op.id }
           : op.kind === "fusao" ? { kind: "fusao", table: op.table, id: op.id, obj: op.obj, antes: op.antes }
+          : op.kind === "update" ? { kind: "update", table: op.table, obj: op.obj, antes: op.antes, conferir: true }
           : op.kind === "patch" ? { kind: "patch", table: op.table, id: op.id, obj: op.obj, antes: op.antes }
           : { kind: "upsert", table: op.table, obj: op.obj });
       });

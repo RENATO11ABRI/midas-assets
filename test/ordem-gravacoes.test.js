@@ -48,7 +48,9 @@ test("se a primeira falhar, a segunda vai atrás dela na fila e fica a mais rece
 test("página fechada com uma gravação à espera: fica guardada para a próxima abertura", function () {
   const a = D.saveLead({ nome: "D", nota: 1 }); D.saveLead(Object.assign({}, a, { nota: 2 }));
   ouvintes.pagehide();
-  assert.strictEqual(JSON.parse(caixa.midas_outbox_v1)[0].obj.nota, 2);
+  // As duas, pela ordem em que foram feitas: a segunda nunca segue sem a primeira.
+  const l = Object.keys(caixa).filter(function (k) { return /^midas_curso:/.test(k); }).sort().map(function (k) { return JSON.parse(caixa[k]); }).filter(function (o) { return (o.id || o.obj.id) === a.id; });
+  assert.deepStrictEqual(l.map(function (o) { return [o.kind, o.obj.nota]; }), [["upsert", 1], ["fusao", 2]]);
 });
 
 test("o que outra pessoa mudou na mesma linha fica; o que não mexi não volta atrás", async function () {
