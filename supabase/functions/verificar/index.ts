@@ -54,9 +54,13 @@ Deno.serve(async (req) => {
     return json({ valido: true, tipo: "matricula", numero: e.matricula, nome: mascararNome(String(e.nome || "")), curso: e.curso, data: e.dataMatricula });
   }
 
-  // por omissão: recibo
-  const { data } = await sb.from("pagamentos").select("dados").eq("dados->>recibo", id).maybeSingle();
+  // por omissão: recibo; o talão provisório procura-se pelo seu próprio número (TAL), mesmo depois de confirmado.
+  const campo = /^TAL-/i.test(id) ? "talao" : "recibo";
+  const { data } = await sb.from("pagamentos").select("dados").eq("dados->>" + campo, id).maybeSingle();
   if (!data) return json({ valido: false });
   const p = data.dados as Record<string, unknown>;
-  return json({ valido: true, tipo: "recibo", numero: p.recibo, nome: mascararNome(String(p.estudanteNome || "")), curso: p.curso, emolumento: p.emolumento, data: p.data });
+  // Um recibo anulado existe, mas já não prova nenhum pagamento.
+  if (p.anulado === true) return json({ valido: false, anulado: true, tipo: campo, numero: id });
+  const provisorio = p.confirmado === false;
+  return json({ valido: true, tipo: provisorio ? "talao" : "recibo", numero: provisorio ? id : (p.recibo || id), nome: mascararNome(String(p.estudanteNome || "")), curso: p.curso, emolumento: p.emolumento, data: p.data });
 });

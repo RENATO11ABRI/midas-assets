@@ -10,7 +10,7 @@
   var D = window.MidasData, P = window.MidasPerfil;
   if (!cfg.demo || cfg.supabaseUrl || !D || !P) return;
 
-  var CHAVE = "midas_demo_conta", SEMEADO = "midas_demo_semeado_v2";
+  var CHAVE = "midas_demo_conta", SEMEADO = "midas_demo_semeado_v3";
   var CONTAS = [
     { id: "dg", perfil: "admin", nome: "Director-Geral (demonstração)", unidade: "", nota: "Vê e faz tudo: confirma pagamentos, define preços, autoriza devoluções." },
     { id: "da", perfil: "directora", nome: "Directora Administrativa (demonstração)", unidade: "", nota: "Confirma pagamentos, fecha o caixa, coordena as Secretarias." },
@@ -50,7 +50,7 @@
     var ests = [], turmas = {};
     nomes.forEach(function (n, i) {
       var curso = i === 23 && semPreco ? semPreco : comPreco[i % 3];
-      var e = { nome: n + " Fictício " + String(i + 1).padStart(2, "0"), matricula: D.nextMatricula(), contacto: "900 000 " + String(100 + i), bi: "000000" + String(100 + i) + "LA000",
+      var e = { nome: n + " Fictício " + String(i + 1).padStart(2, "0"), matricula: D.nextMatricula(ymd(inicio)), numMatricula: D.proximoNumero("matricula", ymd(inicio)), contacto: "900 000 " + String(100 + i), bi: "000000" + String(100 + i) + "LA000",
         dataNascimento: "2004-0" + (1 + i % 9) + "-15", curso: curso.nome, tipoCurso: curso.tipo, duracao: curso.duracao, regime: curso.regime, periodo: per[i % 2],
         unidade: un[i % 3], dataMatricula: ymd(inicio), inicioAulas: ymd(inicio), estado: "ativo", modulo: "1", observacoes: "Registo fictício de demonstração" };
       e.turma = curso.nome + " · " + e.periodo.split(" (")[0] + " · " + e.unidade;
@@ -66,7 +66,7 @@
       var quando = new Date(inicio.getTime() + dias * 86400000);
       if (quando >= new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) quando = dias < 9000 ? new Date(hoje.getTime() - 86400000) : hoje;
       var total = itens.reduce(function (s, it) { return s + it.valorPago; }, 0);
-      D.savePagamento({ recibo: D.nextRecibo(), estudanteId: e.id, estudanteNome: e.nome, matricula: e.matricula, contacto: e.contacto, curso: e.curso, periodo: e.periodo, unidade: e.unidade,
+      D.savePagamento({ recibo: conf ? D.nextRecibo(ymd(quando)) : "", talao: conf ? undefined : D.proximoNumero("talao", ymd(quando)), estudanteId: e.id, estudanteNome: e.nome, matricula: e.matricula, contacto: e.contacto, curso: e.curso, periodo: e.periodo, unidade: e.unidade,
         data: ymd(quando) + "T10:" + String(10 + (dias % 40)) + ":00", emolumento: itens.map(function (i) { return i.emolumento; }).join(" + "), categoria: itens[0].categoria, itens: itens.length > 1 ? itens : undefined,
         mesReferencia: itens[0].mes || "", valorPago: total, formaPagamento: forma, funcionario: e.unidade === "Viana" ? "Secretário de Viana (demonstração)" : "Secretária de " + e.unidade + " (demonstração)",
         confirmado: conf, confirmadoPor: conf ? "Directora Administrativa (demonstração)" : "", confirmadoEm: conf ? ymd(quando) : "" });
@@ -85,13 +85,13 @@
     D.pagamentos().forEach(function (p) { var d = String(p.data).slice(0, 10); if (d < hj) dias[d] = 1; });
     Object.keys(dias).sort().forEach(function (d) {
       var r = D.resumoCaixa(d, "");
-      D.saveFecho({ data: d, funcionario: "Todos", totais: r.totais, porEmol: r.porEmol, porFunc: r.porFunc, totalGeral: r.totalGeral, numRecibos: r.recibos.length,
+      D.saveFecho({ numero: D.proximoNumero("caixa", d), data: d, funcionario: "Todos", totais: r.totais, porEmol: r.porEmol, porFunc: r.porFunc, totalGeral: r.totalGeral, numRecibos: r.recibos.length,
         recibos: r.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
         fechadoPor: "Directora Administrativa (demonstração)", criadoEm: d + "T17:30:00" });
     });
     var h1 = D.saveRegisto({ tipo: "hospital", nome: "Hospital Fictício do Zango", local: "Zango", activo: true });
     D.saveRegisto({ tipo: "hospital", nome: "Centro de Saúde Fictício de Viana", local: "Viana", activo: true });
-    D.saveRegisto({ tipo: "colocacao", estudanteId: ests[0].id, tipoEstagio: "Observação", hospitalId: h1.id, estado: "Em curso", dataInicio: ymd(hoje) });
+    D.saveRegisto({ tipo: "colocacao", numero: D.proximoNumero("estagio"), estudanteId: ests[0].id, tipoEstagio: "Observação", hospitalId: h1.id, estado: "Em curso", dataInicio: ymd(hoje) });
     D.saveRegisto({ tipo: "escala", hospitalId: h1.id, dias: "Segunda a sexta", turno: "07h–11h", horaApresentacao: "06:45", pontoEncontro: "Portão principal", estudantes: [ests[0].id] });
     D.saveRegisto({ tipo: "aviso", titulo: "Início do 2.º trimestre", texto: "As aulas retomam na segunda-feira. Tragam o cartão de estudante.", alvoTipo: "todos", data: ymd(hoje), publicado: true });
     D.saveRegisto({ tipo: "aviso", titulo: "Prova de Anatomia", texto: "A primeira prova de Anatomia é na próxima sexta-feira.", alvoTipo: "turma", alvo: ests[0].turma, data: ymd(hoje), publicado: true });
@@ -113,7 +113,7 @@
     var motivo = ""; try { motivo = sessionStorage.getItem("midas_saida_motivo") || ""; sessionStorage.removeItem("midas_saida_motivo"); } catch (e) {}
     var el = document.createElement("div");
     el.id = "demoEntrada";
-    el.innerHTML = '<div class="demo-caixa"><div class="demo-topo"><img src="assets/logo.svg" alt="" class="demo-logo"><div><h1>Grupo Midas Angola</h1><p>Demonstração privada · dados fictícios</p></div></div>' +
+    el.innerHTML = '<div class="demo-caixa"><div class="demo-topo"><img src="assets/logo.png" alt="" class="demo-logo"><div><h1>Grupo Midas Angola</h1><p>Demonstração privada · dados fictícios</p></div></div>' +
       (motivo ? '<p class="demo-aviso">' + esc(motivo.charAt(0).toUpperCase() + motivo.slice(1)) + ".</p>" : "") +
       "<h2>Entrar como</h2><div class=\"demo-lista\">" + CONTAS.map(function (c) {
         return '<button class="demo-conta" data-conta="' + c.id + '"><strong>' + esc(P.rotulo(c.perfil)) + (c.unidade ? " · " + esc(c.unidade) : "") + "</strong><span>" + esc(c.nota) + "</span></button>";

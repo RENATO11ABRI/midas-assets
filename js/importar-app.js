@@ -23,10 +23,10 @@
     res.validas.forEach(function (v) {
       var o = v.obj, e = o._est;
       if (res.categoria === "estudantes") {
-        D.saveEstudante({ matricula: o.matricula || D.nextMatricula(), nome: o.nome, bi: o.bi || "", contacto: o.contacto, dataNascimento: o.dataNascimento || "", curso: o.curso, unidade: o.unidade,
+        D.saveEstudante({ matricula: o.matricula || (D.numerosDaBase ? "" : D.nextMatricula()), nome: o.nome, bi: o.bi || "", contacto: o.contacto, dataNascimento: o.dataNascimento || "", curso: o.curso, unidade: o.unidade,
           periodo: o.periodo || "", turma: o.turma || "", modulo: o.modulo || "1", dataMatricula: o.dataMatricula || hoje(), inicioAulas: o.inicioAulas || "", estado: "ativo", lote: lote.id });
       } else if (res.categoria === "pagamentos") {
-        D.savePagamento({ recibo: o.recibo || D.nextRecibo(), estudanteId: e.id, estudanteNome: e.nome, matricula: e.matricula, curso: e.curso, periodo: e.periodo, unidade: e.unidade, data: o.data + "T12:00:00",
+        D.savePagamento({ recibo: o.recibo || (D.numerosDaBase ? "" : D.nextRecibo()), estudanteId: e.id, estudanteNome: e.nome, matricula: e.matricula, curso: e.curso, periodo: e.periodo, unidade: e.unidade, data: o.data + "T12:00:00",
           emolumento: o.emolumento, categoria: o.emolumento, mesReferencia: o.mesReferencia || "", valorPago: o.valor, formaPagamento: o.forma, referencia: o.referencia || "", funcionario: "Importação",
           confirmado: true, confirmadoPor: P.nome(), confirmadoEm: D.now(), importado: true, lote: lote.id });
         if (o.data < hoje()) dias[o.data + "|" + (e.unidade || "")] = 1;

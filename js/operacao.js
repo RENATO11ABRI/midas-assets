@@ -28,7 +28,7 @@
     var falta = Object.keys(mov).sort();
     if (falta.length) add("alto", "fecho", "Fecho de caixa em falta em " + falta.length + (falta.length === 1 ? " caso" : " casos"), falta.slice(0, 5).join(", ") + (falta.length > 5 ? "…" : ""), "fecho");
     (o.pagamentos || []).filter(function (p) { return p.anulado && dia(p.anuladoEm) >= desde; }).forEach(function (p) {
-      add("alto", "anulado", "Pagamento n.º " + (p.recibo || "") + " anulado", (p.estudanteNome || "") + " · " + num(p.valorOriginal).toLocaleString("pt-PT") + " Kz · por " + (p.anuladoPor || "—") + ": " + (p.motivoAnulacao || ""), "financas"); });
+      add("alto", "anulado", "Pagamento n.º " + (p.recibo || p.talao || "") + " anulado", (p.estudanteNome || "") + " · " + num(p.valorOriginal).toLocaleString("pt-PT") + " Kz · por " + (p.anuladoPor || "—") + ": " + (p.motivoAnulacao || ""), "financas"); });
     regs.filter(function (r) { return r.tipo === "devolucao" && dia(r.criadoEm || r.data) >= desde; }).forEach(function (r) {
       add("medio", "devolucao", "Devolução de " + num(r.valor).toLocaleString("pt-PT") + " Kz registada", (r.unidade || "") + " · autorizada por " + (r.autorizadoPor || "—") + ": " + (r.motivo || ""), "financas"); });
     (o.transferencias || []).filter(function (t) { return t.estado === "Pedida"; }).forEach(function (t) {
@@ -69,7 +69,7 @@
     var tot = { unidade: "Total" };
     Object.keys(porUn[0] || {}).forEach(function (k) { if (k !== "unidade") tot[k] = porUn.reduce(function (s, x) { return s + x[k]; }, 0); });
     return { de: o.de, ate: o.ate, unidades: porUn, total: tot, porForma: cx.porForma,
-      anulados: (o.pagamentos || []).filter(function (p) { return p.anulado && na(p.anuladoEm); }).map(function (p) { return { recibo: p.recibo, nome: p.estudanteNome, valor: num(p.valorOriginal), motivo: p.motivoAnulacao, por: p.anuladoPor }; }),
+      anulados: (o.pagamentos || []).filter(function (p) { return p.anulado && na(p.anuladoEm); }).map(function (p) { return { recibo: p.recibo || p.talao, nome: p.estudanteNome, valor: num(p.valorOriginal), motivo: p.motivoAnulacao, por: p.anuladoPor }; }),
       devolucoes: regs.filter(function (r) { return r.tipo === "devolucao" && na(r.data); }).map(function (r) { return { nome: (estPorId[r.estudanteId] || {}).nome || "", valor: num(r.valor), motivo: r.motivo, por: r.autorizadoPor }; }),
       transferencias: (o.transferencias || []).filter(function (t) { return t.estado === "Aceite" && na(t.decidida_em); }).map(function (t) { return { nome: t.nome, origem: t.origem, destino: t.destino }; }) };
   }

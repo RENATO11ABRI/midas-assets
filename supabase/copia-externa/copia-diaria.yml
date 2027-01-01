@@ -10,7 +10,6 @@ permissions:
 concurrency: copia
 jobs:
   copiar:
-    if: github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -20,6 +19,15 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
+      - name: Confirmar que o repositório é privado e que as senhas existem
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGEM: ${{ secrets.LIGACAO_BASE }}
+          PALAVRA_PASSE: ${{ secrets.PALAVRA_PASSE }}
+        run: |
+          [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo "::error::Este repositório não é privado. Nada foi copiado."; exit 1; }
+          [ -n "$ORIGEM" ] || { echo "::error::Falta o segredo LIGACAO_BASE."; exit 1; }
+          [ "${#PALAVRA_PASSE}" -ge 16 ] || { echo "::error::Falta o segredo PALAVRA_PASSE ou tem menos de 16 caracteres."; exit 1; }
       - uses: actions/checkout@v4
       - name: Instalar as ferramentas do PostgreSQL 17
         run: |

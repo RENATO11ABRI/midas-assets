@@ -42,7 +42,9 @@ var SHELL = [
   "./js/config.js",
   "./js/supabase-data.js",
   "./js/app.js",
-  "./assets/logo.svg"
+  "./assets/logo.png",
+  "./assets/simbolo-192.png",
+  "./assets/simbolo-512.png"
 ];
 
 self.addEventListener("install", function (e) {

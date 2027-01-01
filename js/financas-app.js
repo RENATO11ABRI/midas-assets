@@ -43,7 +43,7 @@
     var novo = { estudanteId: est.id, valorPago: valor, emolumento: resumo, mesReferencia: extra.mesReferencia || "", formaPagamento: extra.formaPagamento || "",
       data: extra.data || D.now(), chaveOperacao: extra.chaveOperacao || "", referencia: extra.referencia || "" };
     var rep = extra.permitirRepetido ? null : F.repetido(D.pagamentos(), novo);
-    if (rep) return Promise.reject(new Error("Este pagamento já foi registado (n.º " + rep.recibo + "). Não foi lançado de novo."));
+    if (rep) return Promise.reject(new Error("Este pagamento já foi registado (n.º " + D.numeroDoc(rep) + "). Não foi lançado de novo."));
     return _criar.call(D, est, extra);
   };
 
@@ -289,7 +289,7 @@
       var l = todosPagamentos().filter(function (p) { return P.daMinhaUnidade(p.unidade); }).sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; }).slice(0, 150).map(function (p) {
         var e = F.estadoPagamento(p), b = e === "anulado" ? badge("Anulado", "err") : e === "provisorio" ? badge("Talão provisório", "warn") : badge("Recibo", "ok");
         var ac = btn("Ver", "ver", p.id) + (e !== "anulado" && P.e("admin", "directora", "secretaria") ? " " + btn("Anular", "anular", p.id) : "");
-        return [U.esc(U.dataPT ? U.dataPT(p.data) : p.data), U.esc(p.recibo || ""), U.esc(p.estudanteNome || ""), U.esc(p.emolumento || ""), U.esc(p.unidade || ""), b,
+        return [U.esc(U.dataPT ? U.dataPT(p.data) : p.data), U.esc(D.numeroDoc(p)), U.esc(p.estudanteNome || ""), U.esc(p.emolumento || ""), U.esc(p.unidade || ""), b,
           '<span class="num">' + (e === "anulado" ? "<s>" + kz(p.valorOriginal || p.valorPago) + "</s>" : kz(p.valorPago)) + "</span>", e === "anulado" ? U.esc(p.motivoAnulacao + " (" + p.anuladoPor + ")") : ac];
       });
       return cartao("Últimos pagamentos", tabela(["Data", "N.º", "Estudante", "Emolumento", "Unidade", "Estado", "Valor", ""], l, "Sem pagamentos.")) +
@@ -368,7 +368,7 @@
   function anular(id) {
     var p = D.pagamentoById(id); if (!p) return;
     C.modal({
-      title: "Anular o pagamento n.º " + (p.recibo || ""),
+      title: "Anular o pagamento n.º " + D.numeroDoc(p),
       body: "<p>" + U.esc(p.estudanteNome || "") + " · " + U.esc(p.emolumento || "") + " · <strong>" + kz(p.valorPago) + '</strong></p><div class="field"><label>Motivo da anulação *</label><textarea id="finMotivo" rows="3"></textarea></div>' +
         '<p id="finErro" class="help" style="color:var(--danger)"></p><p class="help">O registo não é apagado. Fica marcado como anulado, com o seu nome, a data e o motivo.</p>',
       footer: '<button class="btn btn-light" id="finCancel">Cancelar</button><button class="btn btn-primary" id="finSave">Anular pagamento</button>',

@@ -61,7 +61,8 @@
       : (plano.dividaMultas + faltasValor + dividaPraticas) > 0 || (o.conta && o.conta.vencida > 0) ? "Valores por pagar" : "Em dia";
     var pagamentos = {
       estado: estadoPag,
-      total: plano.total + faltasValor + dividaPraticas,
+      // O mesmo valor da conta: junta a dívida anterior e o que se deve além das mensalidades.
+      total: o.conta ? o.conta.vencida : plano.total + faltasValor + dividaPraticas,
       praticas: (o.praticas || []).reduce(function (l, p) { return l.concat(p.itens.map(function (i) { return { modulo: p.modulo, competencia: i.competencia, estado: i.estado, valor: i.valor }; })); }, []),
       dividaMensalidades: plano.dividaMensalidades,
       dividaMultas: plano.dividaMultas,
@@ -73,7 +74,7 @@
       // Tudo o que pagou: inscrição, estágios, documentos e mensalidades, do mais recente para o mais antigo.
       recibos: (o.pagamentos || []).filter(function (p) { return p.estudanteId === est.id; }).map(function (p) {
         return {
-          recibo: p.recibo || "", data: String(p.data || "").slice(0, 10), descricao: p.emolumento || p.tipoPagamento || "Pagamento",
+          recibo: p.recibo || p.talao || "", data: String(p.data || "").slice(0, 10), descricao: p.emolumento || p.tipoPagamento || "Pagamento",
           valor: Number(p.anulado ? p.valorOriginal : p.valorPago) || 0,
           estado: p.anulado ? "Anulado" : p.confirmado === false ? "A aguardar confirmação" : "Confirmado"
         };

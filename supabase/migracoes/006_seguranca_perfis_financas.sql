@@ -246,7 +246,10 @@ begin
          or (r.dados->>'tipo' in ('aviso','provas','hospital'))
          or (r.dados->>'tipo' = 'escala' and r.dados->'estudantes' ? v_id)
          or (r.dados->>'tipo' in ('pratica','turma','horario') and coalesce(r.dados->>'turma', r.dados->>'nome') = v_est->>'turma')
-    ), '[]'::jsonb),
+    ), '[]'::jsonb)
+    -- Dívida anterior e devoluções do próprio: sem elas, a conta do portal não batia com a da Secretaria. Só o que a conta usa.
+    || coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'tipo', r.dados->'tipo', 'estudanteId', v_id, 'valor', r.dados->'valor', 'data', r.dados->'data'))
+      from public.registos r where r.dados->>'estudanteId' = v_id and r.dados->>'tipo' in ('saldo_inicial','devolucao')), '[]'::jsonb),
     'academico', (select dados->'settings'->'academico' from public.configuracoes where id = 1),
     'instituicao', (select dados->'settings'->>'instituicao' from public.configuracoes where id = 1)
   );

@@ -78,7 +78,7 @@
     function cabe(d, u) { d = dia(d); return (!de || d >= de) && (!ate || d <= ate) && (!un || u === un); }
     (o.pagamentos || []).forEach(function (p) {
       if (!cabe(p.data, p.unidade)) return;
-      var base = { data: p.data, unidade: p.unidade || "", forma: p.formaPagamento || "", ref: p.recibo || p.id, quem: p.funcionario || "", estudanteId: p.estudanteId || "", descricao: (p.estudanteNome || "") + " · " + (p.emolumento || "") };
+      var base = { data: p.data, unidade: p.unidade || "", forma: p.formaPagamento || "", ref: p.recibo || p.talao || p.id, quem: p.funcionario || "", estudanteId: p.estudanteId || "", descricao: (p.estudanteNome || "") + " · " + (p.emolumento || "") };
       if (p.anulado) m.push(Object.assign(base, { tipo: "anulado", valor: 0, valorOriginal: num(p.valorOriginal) || num(p.valorPago) }));
       else m.push(Object.assign(base, { tipo: confirmado(p) ? "entrada" : "por_confirmar", valor: num(p.valorPago) }));
     });
@@ -135,7 +135,7 @@
     var porEst = 0, porItens = 0, semNumero = 0, numeros = {}, repetidos = [];
     var ests = {};
     (o.pagamentos || []).forEach(function (p) {
-      if (!p.recibo) semNumero++;
+      if (!p.recibo) { if (!p.talao) semNumero++; }
       else { if (numeros[p.recibo]) repetidos.push(p.recibo); numeros[p.recibo] = 1; }
       if (p.anulado || !confirmado(p)) return;
       ests[p.estudanteId || "—"] = (ests[p.estudanteId || "—"] || 0) + num(p.valorPago);

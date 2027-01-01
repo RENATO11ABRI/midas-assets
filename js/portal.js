@@ -205,9 +205,9 @@
           : "<div class='p-nota'>" + (p.proximoVencimento ? "Próxima mensalidade até " + dataPT(p.proximoVencimento) : "Sem valores em dívida") + "</div>") +
       cartao("estagio", "Estágio", est ? tag(est.estado, est.estado === "Suspenso" ? "mau" : "ok") : tag("Sem colocação"),
         est ? "<div>" + esc(est.tipo) + " · " + esc(est.hospital) + "</div><div class='p-nota'>" + est.presentes + " presenças · " + est.faltas + " faltas</div>" : "<div class='p-nota'>Ainda não foi colocado num hospital.</div>") +
-      cartao("praticas", "Aulas práticas", tag(m.praticas.length + " registadas"),
+      cartao("praticas", "Aulas práticas", tag(m.praticas.length + (m.praticas.length === 1 ? " registada" : " registadas")),
         "<div class='p-nota'>" + m.praticas.filter(function (x) { return x.presenca === "presente"; }).length + " feitas</div>") +
-      cartao("notas", "Notas e provas", m.notas.ocultas ? tag("Ocultas", "mau") : tag(m.notas.disciplinas.length + " publicadas"),
+      cartao("notas", "Notas e provas", m.notas.ocultas ? tag("Ocultas", "mau") : tag(m.notas.disciplinas.length + (m.notas.disciplinas.length === 1 ? " publicada" : " publicadas")),
         "<div class='p-nota'>" + (m.notas.ocultas ? "Regularize as mensalidades para ver as notas." : (m.provas.length ? "Próxima prova: " + dataPT(m.provas[0].data) + " · " + esc(m.provas[0].disciplina) : "Sem provas marcadas")) + "</div>") +
       cartao("documentos", "Documentos", tag(m.documentos.length + ""),
         "<div class='p-nota'>Certificado, declaração, carteira profissional e cartão</div>") +

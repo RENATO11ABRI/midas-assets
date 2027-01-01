@@ -39,13 +39,30 @@ test("_fmtNum formata com prefixo, ano letivo e dígitos", function () {
   D.now = agora;
 });
 
-test("nextMatricula incrementa a sequência", function () {
-  const s = D.db().settings;
-  s.seqMatricula = 10;
-  const a = D.nextMatricula();
-  const b = D.nextMatricula();
-  assert.notStrictEqual(a, b);
-  assert.strictEqual(s.seqMatricula, 12);
+test("cada documento tem a sua sequência anual, que recomeça em Janeiro e não repete números", async function () {
+  const db = D.db(), agora = D.now, antes = [db.estudantes, db.pagamentos, db.settings.seqAnual];
+  db.estudantes = []; db.pagamentos = []; db.settings.seqAnual = undefined;
+  D.now = () => "2026-12-31T20:00:00";
+  assert.strictEqual(D.nextMatricula(), "MIDAS-2026-000001");
+  assert.strictEqual(D.nextRecibo(), "REC-2026-000001");
+  assert.strictEqual(D.nextRecibo(), "REC-2026-000002");
+  D.now = () => "2027-01-02T08:00:00";
+  assert.strictEqual(D.peekRecibo(), "REC-2027-000001");
+  assert.strictEqual(D.nextRecibo(), "REC-2027-000001");
+  assert.strictEqual(D.nextMatricula(), "MIDAS-2027-000001");
+  const nums = await Promise.all(["matricula", "talao", "declaracao", "caixa", "estagio"].map((t) => D.alocarNumero(t)));
+  assert.deepStrictEqual(Array.from(nums), ["MAT-2027-000001", "TAL-2027-000001", "DEC-2027-000001", "CX-2027-000001", "EST-2027-000001"]);
+  // Um número já usado num documento (mesmo anulado) não volta, ainda que o contador se perca.
+  db.pagamentos = [{ id: "x", recibo: "REC-2027-000007", anulado: true }]; db.settings.seqAnual = {};
+  assert.strictEqual(D.nextRecibo(), "REC-2027-000008");
+  db.pagamentos.push({ id: "y", recibo: "REC-2027-000009" });
+  assert.deepStrictEqual(Array.from(D.lacunasRecibos()).slice(-2), ["REC-2027-000006", "REC-2027-000008"]);
+  D.now = agora; db.estudantes = antes[0]; db.pagamentos = antes[1]; db.settings.seqAnual = antes[2];
+});
+
+test("à meia-noite o ano é o de Luanda, seja qual for o fuso do aparelho", function () {
+  assert.strictEqual(D._serie("recibo", "2026-12-31T22:59:00Z"), "REC-2026-");
+  assert.strictEqual(D._serie("recibo", "2026-12-31T23:30:00Z"), "REC-2027-");
 });
 
 test("totalPagoEstudante soma só os pagamentos do estudante", function () {

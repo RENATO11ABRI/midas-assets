@@ -1,6 +1,6 @@
 # Evidências dos testes da Frente 02
 
-Versão: **integração v38**, commit `66d2091`. Data: 1 Jan 2027, 13h25 (Luanda). Base de testes local, só com dados fictícios.
+Versão: **integração v41**, commit `85213ce`. Data: 1 Jan 2027, 13h50 (Luanda). Base de testes local, só com dados fictícios.
 Resumo e leitura por módulo: `TESTES.md`.
 
 ## Como repetir
@@ -11,6 +11,8 @@ node supabase/staging/local/testes-base.mjs                 # permissões, com u
 npm i --prefix /tmp/midas-testes playwright-core
 node supabase/staging/local/testes-navegador.mjs            # percurso entre computadores e telemóvel
 node supabase/staging/local/testes-erros.mjs                # erros humanos, rede, módulo, A4, preços, reconciliação
+npm i --prefix /tmp/midas-testes xlsx@0.18.5
+node supabase/staging/local/testes-modulos.mjs              # notas, presenças, estágios, conta, stock, indicação, importação
 node --test
 bash supabase/staging/local/arrancar.sh limpar
 ```
@@ -175,18 +177,18 @@ Correr por esta ordem, numa base nova. O navegador indica-se em `CHROMIUM`, se n
 | NAV-08 | Sair e voltar a entrar noutro navegador: os dados estão lá | Passa |
 | NAV-09 | A Secretaria cria a entrada do estudante no ecrã Operação | Passa |
 | NAV-10 | O estudante activa a conta no telemóvel e vê o seu pagamento | Passa |
-| NAV-10B | No portal, o estudante vê a inscrição que pagou | **FALHA** |
+| NAV-10B | No portal, o estudante vê a inscrição que pagou | Passa |
 | NAV-11 | A Secretaria pede a transferência e Viana aceita | Passa |
 | NAV-12 | Dois computadores mudam campos diferentes da mesma ficha: ficam os dois | Passa |
 | NAV-13 | Listas descarregam em PDF, Word e Excel | Passa |
 | NAV-14 | Resumo semanal criado uma só vez, sem ninguém o pedir | Passa |
 | TEL prof-enfermagem | Todos os ecrãs de «prof-enfermagem» abrem no telemóvel, sem erro e sem passar da largura | Passa |
-| TEL delegado | Todos os ecrãs de «delegado» abrem no telemóvel, sem erro e sem passar da largura | Passa |
 | TEL coord-estagios | Todos os ecrãs de «coord-estagios» abrem no telemóvel, sem erro e sem passar da largura | Passa |
+| TEL delegado | Todos os ecrãs de «delegado» abrem no telemóvel, sem erro e sem passar da largura | Passa |
 | TEL coord-pedagogico | Todos os ecrãs de «coord-pedagogico» abrem no telemóvel, sem erro e sem passar da largura | Passa |
 | TEL sec-zango | Todos os ecrãs de «sec-zango» abrem no telemóvel, sem erro e sem passar da largura | Passa |
 | TEL director | Todos os ecrãs de «director» abrem no telemóvel, sem erro e sem passar da largura | Passa |
-| ERR-01 | Nenhum erro de programação em todo o percurso | **FALHA** |
+| ERR-01 | Nenhum erro de programação em todo o percurso | Passa |
 
 ## Erros humanos, falha de rede, impressão e reconciliação
 
@@ -209,3 +211,86 @@ Correr por esta ordem, numa base nova. O navegador indica-se em `CHROMIUM`, se n
 | PRE-02 | Directora define o preço base no ecrã; fica gravado e a Secretaria vê-o | Passa |
 | REC-01 | Cada dia e unidade: o total do ecrã é igual à soma da base, com 0 Kz de diferença | Passa |
 | REC-02 | Depois de anular um pagamento, os totais continuam iguais e o valor sai da conta | Passa |
+
+## Notas, presenças, estágios, conta, inventário, indicação, importação e reposição (v41)
+
+Comando: `node supabase/staging/local/testes-modulos.mjs`. Capturas dos ecrãs: `node supabase/staging/local/capturas.mjs <pasta>`.
+
+Resultado com `bab5dbe`. Na v41 falhavam também CON-06 e CON-07.
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| EST-01 | A Directora cria o hospital; a Secretaria não tem esse botão | Passa |
+| EST-02 | O estudante com o estágio pago é colocado pelo formulário e fica gravado | Passa |
+| EST-03 | O mesmo estudante não é colocado duas vezes no mesmo estágio | Passa |
+| EST-04 | O Coordenador de Estágios marca uma falta; repetir o mesmo dia corrige e não duplica | Passa |
+| EST-05 | A falta no estágio entra na conta do estudante na Secretaria | Passa |
+| PRA-01 | O Coordenador regista a aula prática e marca a presença | Passa |
+| PRS-01 | O Delegado marca a presença na aula e a Direcção vê-a noutro computador | Passa |
+| PRS-02 | O Professor e a Secretaria não têm o ecrã de marcar presenças | Passa |
+| NOT-01 | Nota acima de 20 é recusada e nada fica gravado | Passa |
+| NOT-02 | O Professor lança as notas, sem poder publicar | Passa |
+| NOT-03 | Antes de publicada, a nota não chega ao portal do estudante | Passa |
+| NOT-04 | A Directora publica a pauta e o estudante vê a nota no portal | Passa |
+| CON-01 | A conta é igual na Secretaria e na Direcção, estudante a estudante | Passa |
+| CON-02 | Em todas as contas a soma fecha com 0 Kz de diferença | Passa |
+| CON-03 | O que o portal diz estar em dívida é igual ao vencido na Secretaria | Passa |
+| CON-04 | Com uma dívida anterior, o portal e a Secretaria mostram o mesmo valor | **FALHA** |
+| CON-05 | Curso de 18 meses: a base é 242.500 Kz e a conta e os Devedores dizem o mesmo | Passa |
+| CON-06 | Curso curto de pagamento único por pagar: a conta e os Devedores dizem o mesmo | Passa |
+| CON-07 | Curso de 6 meses com mensalidade: a conta, os Devedores e a Situação dizem o mesmo | Passa |
+| INV-01 | A Secretaria cria o artigo, dá entrada de 10 e saída de 3: ficam 7, também depois de recarregar | Passa |
+| INV-02 | Saída maior do que o stock é recusada | Passa |
+| INV-03 | Viana não vê o artigo do Zango 2 | Passa |
+| IND-01 | A Secretaria regista a indicação e não a pode pagar | Passa |
+| IND-02 | A Directora paga o bónus e ele sai do caixa uma só vez, ao kwanza | Passa |
+| IMP-01 | Ficheiro .xlsx: entram as linhas certas; a repetida e a errada ficam de fora com motivo | Passa |
+| IMP-02 | A Direcção reverte o lote e os estudantes importados saem da base | Passa |
+| REP-01 | Repor uma cópia devolve a ficha alterada e não perde o que entrou depois | **FALHA** |
+
+## Numeração anual (migração 010, `51afa24`)
+
+Comando, numa base nova com a 010: `node supabase/staging/local/testes-numeracao.mjs`.
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| NUM-01 | 60 pagamentos ao mesmo tempo em três unidades, com 15 recusados pelo meio: talões seguidos, sem repetidos nem buracos | Passa |
+| NUM-02 | A Secretaria não escolhe o número: o que mandar é ignorado | Passa |
+| NUM-03 | A Secretaria não confirma, por isso não obtém recibo | Passa |
+| NUM-04 | Director e Directora confirmam 30 ao mesmo tempo: recibos seguidos, e cada um conserva o talão | Passa |
+| NUM-05 | Dois a confirmar o mesmo pagamento: um só recibo | Passa |
+| NUM-06 | Nem o Director muda um número já emitido | Passa |
+| NUM-07 | Anular conserva o número, e o recibo seguinte não o reutiliza | Passa |
+| NUM-08 | Talão anulado antes da confirmação nunca chega a recibo | Passa |
+| NUM-09 | A reimpressão conserva o número original | Passa |
+| NUM-10 | O estudante recebe número de estudante e número de matrícula, em séries diferentes | Passa |
+| NUM-11 | Estudante inscrito em 2026 conserva o número original | Passa |
+| NUM-12 | Um número da Secretaria não se troca depois de dado | Passa |
+| NUM-13 | Fechos do Zango 2 e de Viana recebem números da mesma contagem | Passa |
+| NUM-14 | Declaração e processo de estágio recebem DEC e EST; um certificado não | Passa |
+| NUM-15 | Ninguém mexe na contagem pela internet; o professor e quem não entrou não emitem números | Passa |
+| NUM-16 | No ano novo cada série recomeça em 000001 e a do ano anterior fica intacta | Passa |
+| NUM-17 | Talão do ano anterior confirmado no ano novo: recibo do ano novo, talão inalterado | Passa |
+| NUM-18 | Recibo antigo anulado ou consultado no ano novo conserva o número | Passa |
+| NUM-19 | O ano é o de Luanda: 31 de Dezembro às 23h30 UTC já é ano novo | Passa |
+| NUM-20 | Nenhum número repetido em toda a base | Passa |
+
+## midas-staging, pela internet (v41)
+
+Comandos no início de `supabase/staging/testes-internet.mjs`.
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| INT-01 | As 16 contas fictícias entram pela internet | Passa |
+| INT-02 | Sem entrar e com a conta desactivada não se lê nada | Passa |
+| INT-03 | Cada Secretaria inscreve na sua unidade, é recusada na outra e não vê a outra | Passa |
+| INT-04 | Pagamento da Secretaria fica por confirmar; só a Direcção confirma; ninguém o apaga | Passa |
+| INT-05 | 30 recibos pedidos ao mesmo tempo por duas unidades: nenhum repetido | Passa |
+| INT-06 | A aplicação usa a base de testes e nunca a oficial | Passa |
+| INT-07 | A Secretaria matricula pelo ecrã e o estudante fica gravado na internet | Passa |
+| INT-08 | Regista a inscrição de 17.500 Kz e sai o talão provisório | Passa |
+| INT-09 | Noutro computador a Directora confirma, e a Secretaria vê a confirmação | Passa |
+| INT-10 | O estudante activa a conta no telemóvel e vê o recibo | Passa |
+| INT-11 | A base do curso de 18 meses é 242.500 Kz, com 0 Kz de diferença | Passa |
+| INT-12 | Coordenadores, professor e delegado entram no telemóvel e vêem só os seus ecrãs | Passa |
+| INT-13 | Nenhum erro de programação no percurso | Passa |

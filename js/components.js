@@ -221,7 +221,7 @@
     var provisorio = pag.confirmado === false, anulado = !!pag.anulado;
     return '<div class="via">' +
       '<span class="via-label">Via: ' + U.esc(label) + "</span>" +
-      C._docHead(window.MidasFinancas ? window.MidasFinancas.tituloDocumento(pag) : "Recibo de Pagamento", pag.recibo, pag.data) +
+      C._docHead(window.MidasFinancas ? window.MidasFinancas.tituloDocumento(pag) : "Recibo de Pagamento", D.numeroDoc(pag) || "Número por atribuir", pag.data) +
       C._avisoEstadoRecibo(pag) +
       '<div class="doc-grid">' +
         C._docItem("Data e hora", U.dataHoraPT(pag.data)) +
@@ -230,7 +230,8 @@
         C._docItem("Módulo", pag.modulo || "—") +
         C._docItem("Estudante", pag.estudanteNome, true) +
         C._docItem("Contacto", pag.contacto) +
-        C._docItem("Nº de matrícula", pag.matricula) +
+        C._docItem("N.º de estudante", pag.matricula) +
+        (pag.recibo && pag.talao ? C._docItem("Talão provisório", pag.talao) : "") +
         C._docItem("Curso", pag.curso) +
         C._docItem("Período", pag.periodo) +
         C._docItem("Unidade / Polo", pag.unidade) +
@@ -242,7 +243,7 @@
       C._itensRecibo(pag) +
       '<div class="doc-amount"><span class="k">' + (pag.itens && pag.itens.length > 1 ? "Total pago" : "Valor pago") +
         '</span><span class="v num">' + U.moeda(pag.valorPago) + "</span></div>" +
-      C._qrBlock("recibo", pag.recibo) +
+      C._qrBlock("recibo", D.numeroDoc(pag)) +
       C._docSign() +
       '<div class="doc-foot">Documento emitido pelo sistema interno do ' + U.esc(C._org(s)) + ".</div>" +
       "</div>";
@@ -261,10 +262,11 @@
     var s = D.db().settings;
     return '<div class="via">' +
       '<span class="via-label">Via: ' + U.esc(label) + "</span>" +
-      C._docHead("Ficha de Matrícula", est.matricula, est.dataMatricula) +
+      C._docHead("Ficha de Matrícula", est.numMatricula || est.matricula, est.dataMatricula) +
       '<div class="doc-grid">' +
         C._docSection("Dados da matrícula") +
-        C._docItem("Nº de matrícula", est.matricula) +
+        C._docItem("N.º de estudante", est.matricula) +
+        C._docItem("N.º de matrícula", est.numMatricula || "—") +
         C._docItem("Data da matrícula", U.dataPT(est.dataMatricula)) +
         C._docItem("Via", label) +
         C._docItem("Estado", est.estado) +
@@ -347,7 +349,7 @@
     var cc = curso && totalCurso ? D.contaCorrente(est) : null;
     var situacao = !cc ? "—" : (cc.vencida > 0 ? "Com dívida vencida" : "Em dia");
     var linhas = pags.length ? pags.map(function (p) {
-      return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(p.recibo) + "</td><td>" + U.esc(p.emolumento) +
+      return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(D.numeroDoc(p)) + "</td><td>" + U.esc(p.emolumento) +
         "</td><td>" + U.esc(p.formaPagamento || "") + "</td><td style='text-align:right'>" + U.moeda(p.valorPago) + "</td></tr>";
     }).join("") : "<tr><td colspan='5' style='text-align:center;color:#888'>Sem pagamentos.</td></tr>";
     return '<div class="print-sheet" id="extratoDoc">' +
@@ -431,7 +433,7 @@
     return '<div class="print-sheet" id="turmaDoc">' +
       '<div class="ps-head"><div><h2>Lista de Turma</h2><div>' + U.esc(t.curso) + " · " + U.esc(t.periodo) + " · " + U.esc(t.anoLectivo) + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong><br><small>" + U.esc(s.sistema) + "</small></div></div>" +
-      "<table><thead><tr><th>Nº</th><th>Nome</th><th>Matrícula</th><th>Contacto</th><th>Estado</th><th style='text-align:right'>Pago</th><th style='text-align:right'>Em dívida</th></tr></thead><tbody>" +
+      "<table><thead><tr><th>Nº</th><th>Nome</th><th>N.º de estudante</th><th>Contacto</th><th>Estado</th><th style='text-align:right'>Pago</th><th style='text-align:right'>Em dívida</th></tr></thead><tbody>" +
         linhas + "</tbody></table>" +
       '<div class="doc-amount"><span class="k">Total de estudantes</span><span class="v num">' + n + "</span></div>" +
       '<div class="doc-amount"><span class="k">Regularizados</span><span class="v num">' + (n - comDiv) + "</span></div>" +
@@ -455,7 +457,7 @@
       }).join("") + "</tbody></table>";
     };
     return '<div class="print-sheet" id="fechoDoc">' +
-      '<div class="ps-head"><div><h2>Fecho de Caixa</h2><div>' + U.dataPT(fc.data) + " · " + U.esc(fc.unidade || "Todas as unidades") + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
+      '<div class="ps-head"><div><h2>Fecho de Caixa' + (fc.numero ? " " + U.esc(fc.numero) : "") + '</h2><div>' + U.dataPT(fc.data) + " · Unidade: " + U.esc(fc.unidade || "Todas") + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       "<h4>Totais por forma de pagamento</h4>" +
       "<table><tbody>" +
@@ -480,7 +482,7 @@
   // View receipt in modal with print/pdf actions
   C.viewReceipt = function (pag) {
     C.modal({
-      title: "Recibo " + pag.recibo,
+      title: "Recibo " + D.numeroDoc(pag),
       body: C.receiptHTML(pag),
       footer:
         '<button class="btn btn-light" id="rcClose">Fechar</button>' +
@@ -488,11 +490,11 @@
         '<button class="btn btn-primary" id="rcPdf">Guardar PDF</button>',
       onOpen: function () {
         document.getElementById("rcClose").onclick = C.closeModal;
-        document.getElementById("rcPrint").onclick = function () { U.printElement("receiptDoc", "Recibo " + pag.recibo); };
+        document.getElementById("rcPrint").onclick = function () { U.printElement("receiptDoc", "Recibo " + D.numeroDoc(pag)); };
         document.getElementById("rcPdf").onclick = function () {
           var b = this; b.disabled = true; var txt = b.textContent; b.textContent = "A gerar…";
           C.toast("A gerar o PDF do recibo…", "ok");
-          U.baixarPDF("receiptDoc", "Recibo " + pag.recibo).then(function () { b.disabled = false; b.textContent = txt; });
+          U.baixarPDF("receiptDoc", "Recibo " + D.numeroDoc(pag)).then(function () { b.disabled = false; b.textContent = txt; });
         };
       }
     });

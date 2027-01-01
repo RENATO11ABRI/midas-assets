@@ -14,7 +14,7 @@
 
   var TIPOS = ["hospital", "colocacao", "escala", "presenca", "pratica", "nota",
     "documento", "aviso", "excepcao", "provas",
-    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "transferencia", "passagem", "saldo_inicial", "preco"];
+    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "transferencia", "passagem", "saldo_inicial", "preco", "calendario"];
 
   function lista() { var db = D.load(); if (!Array.isArray(db.registos)) db.registos = []; return db.registos; }
 
@@ -107,12 +107,17 @@
   D.confirmarPagamento = function (id) {
     var p = D.pagamentoById(id);
     if (!p) return null;
-    p.confirmado = true;
-    p.confirmadoPor = (D.auth() && (D.auth().nome || D.auth().user)) || "";
-    p.confirmadoEm = D.now();
+    var quem = { confirmado: true, confirmadoPor: (D.auth() && (D.auth().nome || D.auth().user)) || "", confirmadoEm: D.now() };
+    // O recibo definitivo nasce aqui. Com a base ligada, é ela que lhe dá o número: devolve uma promessa.
+    if (!p.recibo) {
+      if (D.confirmarNaBase) return D.confirmarNaBase(Object.assign({}, p, quem));
+      p.recibo = D.nextRecibo();
+    }
+    Object.assign(p, quem);
     return D.savePagamento(p);
   };
 
+  D.gravarNovoRegisto = function (o) { return Promise.resolve(D.saveRegisto(o)); };
   // Com a confirmação obrigatória ligada, um pagamento novo nasce "por confirmar".
   var _savePagBase = D.savePagamento;
   D.savePagamento = function (pag) {
@@ -233,7 +238,10 @@
     var s = D._situacaoBase(est, hoje);
     if (guardar) lote.situacao[est.id] = s;
     s.saldoInicial = D.saldoInicial(est.id); s.dividaFaltas = D.dividaFaltas(est.id);
-    s.divida += s.saldoInicial + s.dividaFaltas; return s;
+    s.divida += s.saldoInicial + s.dividaFaltas;
+    // Fora dos 18 meses não há plano com multas: a dívida é a da conta.
+    if (est.curso && !comMensalidade(est)) { var x = D.contaCorrente(est); s.divida = x.vencida; if (!x.porConfigurar && x.base) { s.precoPorConfigurar = false; s.pagamentoUnico = true; } }
+    return s;
   };
   /* ---- Preço de cada mês (tabela de preços em js/precos.js) ------------- */
   // Geração escrita na ficha; nas entradas até Setembro de 2026 vale o ano de entrada (decisão de 31 Dez 2026).
@@ -390,6 +398,12 @@
   };
 
   D._situacaoBase = function (est, hoje) {
+    // Provisório, por confirmar pela Direcção: sem multas nem bloqueios fora dos cursos de 18 meses. A dívida é a mesma da conta e dos Devedores.
+    var cur = est && est.curso ? D.cursoByNome(est.curso) : null;
+    if (cur && D._mesesDuracao(cur.duracao) !== Number(D.cfgAcademico().nMensalidades)) {
+      return { plano: Cob.plano({}), bloqueios: R.bloqueios(0, D.praticasDe(est, hoje).livre), excepcao: null, bloqueado: false, suspenso: false,
+        divida: _resumoAntigo(est).vencido, precoPorConfigurar: !(Number(cur.valorMensalidade) > 0) };
+    }
     var precoDe = D.precosDe(est), r = recebido(est);
     var plano = planoDe(est, hoje, precoDe, r.pags, r.multas);
     // Nenhum mês com preço: «Preço por configurar» — não se cobra nem se inventa valor.
@@ -412,9 +426,9 @@
   };
 
   /* ---- Uma só conta da dívida ------------------------------------------
-     Devedores, ficha, extracto, carnê e Situação usam o mesmo cálculo. Os cursos
-     sem mensalidade mantêm o cálculo antigo. */
-  var _mapaAntigo = D.mapaPropinas.bind(D), _saldoAntigo = D.saldoDevedor.bind(D), _resumoAntigo = D.resumoCobranca.bind(D);
+     Devedores, ficha, extracto, carnê e Situação usam o mesmo cálculo. Só os cursos de 18 meses
+     seguem o plano de mensalidades com multas; nos outros a dívida é a da conta. */
+  var _mapaAntigo = D.mapaPropinas.bind(D), _resumoAntigo = D.resumoCobranca.bind(D);
   function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && D._mesesDuracao(c.duracao) === D.cfgAcademico().nMensalidades && temPreco(est, c) ? c : null; }
   // Mensalidade base no curso ou, sem ela, algum preço confirmado que se aplique a este estudante.
   function temPreco(est, c) { return Number(c.valorMensalidade) > 0 || (D.registos("preco").some(function (r) { return r.cursoId === c.id && r.estado === "Confirmado" && window.MidasPrecos.artigoDe(r) === "Mensalidade"; }) && !D._situacaoBase(est).precoPorConfigurar); }
@@ -428,11 +442,13 @@
   }
   D.resumoCobranca = function (est) {
     var k = contas(est);
-    if (!k) { var r = _resumoAntigo(est), m = D.saldoInicial(est.id) + D.dividaFaltas(est.id); r.vencido += m; r.total += m; return r; }
+    if (!k) { var x = D.contaCorrente(est); return { vencido: x.vencida, futuro: x.futuras, total: x.vencida + x.futuras, desconto: Number(est.desconto) || 0 }; }
     var desc = Number(est.desconto) || 0, v = k.vencido, f = k.futuro, a = Math.min(desc, v); v -= a; f -= Math.min(desc - a, f);
     return { vencido: v, futuro: f, total: v + f, desconto: desc };
   };
-  D.saldoDevedor = function (est, idx) { return comMensalidade(est) ? D.resumoCobranca(est).total : _saldoAntigo(est, idx) + (est ? D.saldoInicial(est.id) + D.dividaFaltas(est.id) : 0); };
+  D.saldoDevedor = function (est) { return est && est.id ? D.resumoCobranca(est).total : 0; };
+  // Dívida vencida: o mesmo valor na ficha, no extracto, em Devedores e na Situação.
+  D.dividaVencida = function (est) { return D.resumoCobranca(est).vencido; };
   // Os oito valores da Direcção, mais os que os explicam. Conta e regra: MidasCobranca.contaCorrente.
   // `porConfigurar`: o curso ainda não tem mensalidade; a base mostrada não é o valor da formação.
   function tipoDaLinha(t) {

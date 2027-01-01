@@ -1,10 +1,10 @@
--- 010 — Seis falhas da auditoria: o que faltava à base depois da 006–009.
+-- 011 — Seis falhas da auditoria: o que faltava à base depois da 006–010.
 --  1. Reabrir um fecho com motivo, sem o apagar. 2. Cada mês (mensalidade ou prática) pago uma só vez.
 --  3. Bónus: um por inscrição, aprovado antes de pago, com comprovativo. Nenhum movimento de dinheiro se apaga.
 --  4. Passagem de módulo numa só operação. 5. Cinco BI errados bloqueiam o primeiro acesso; sem senha própria não sai a ficha.
---  6. Contador à frente dos números importados. 7. Resumo financeiro feito só na base, para reconciliar com o ecrã.
--- ESTADO: POR APLICAR. Testada no laboratório com o serviço de entrada verdadeiro do Supabase. Corre depois da 009.
--- Não apaga dados. Reversão: reverter/010_reverter.sql.
+--  6. Resumo financeiro feito só na base, para reconciliar com o ecrã.
+-- ESTADO: POR APLICAR. Testada no laboratório com o serviço de entrada verdadeiro do Supabase. Corre depois da 010.
+-- Não apaga dados. Reversão: reverter/011_reverter.sql.
 begin;
 
 -- 1) FECHO: reabrir com motivo ------------------------------------------------------------
@@ -99,7 +99,7 @@ begin
     -- Um mês (mensalidade «M:» ou prática «P:») só se paga uma vez, mesmo em dois computadores ao mesmo tempo.
     if jsonb_typeof(new.dados->'competencias') = 'array' and jsonb_array_length(new.dados->'competencias') > 0 then
       perform pg_advisory_xact_lock(hashtext('comp:' || (new.dados->>'estudanteId')));
-      select dados->>'recibo' into rep from public.pagamentos where estudante_id = new.dados->>'estudanteId' and id <> new.id and coalesce(dados->>'anulado', 'false') <> 'true'
+      select coalesce(dados->>'recibo', dados->>'talao', id) into rep from public.pagamentos where estudante_id = new.dados->>'estudanteId' and id <> new.id and coalesce(dados->>'anulado', 'false') <> 'true'
         and dados->'competencias' ?| array(select jsonb_array_elements_text(new.dados->'competencias')) limit 1;
       if rep is not null then raise exception 'Este mês já está pago (recibo %).', rep; end if;
     end if;
@@ -132,21 +132,6 @@ begin
   end if;
   return new;
 end $$;
-
--- Números importados: o contador passa à frente do maior número já usado, para não o repetir.
-create or replace function public.acerta_contador() returns trigger language plpgsql security definer set search_path = public as $$
-declare n bigint;
-begin
-  if coalesce(new.dados->>'lote','') = '' then return new; end if;
-  n := (regexp_match(coalesce(case when tg_table_name = 'pagamentos' then new.dados->>'recibo' else new.dados->>'matricula' end, ''), '(\d{1,12})$'))[1]::bigint;
-  if n is not null then insert into public.contadores(tipo, valor) values (case when tg_table_name = 'pagamentos' then 'recibo' else 'matricula' end, n)
-    on conflict (tipo) do update set valor = greatest(public.contadores.valor, excluded.valor); end if;
-  return new;
-end $$;
-drop trigger if exists acerta_contador on public.pagamentos;
-create trigger acerta_contador after insert on public.pagamentos for each row execute function public.acerta_contador();
-drop trigger if exists acerta_contador on public.estudantes;
-create trigger acerta_contador after insert on public.estudantes for each row execute function public.acerta_contador();
 
 -- 3) DESPESAS, DEVOLUÇÕES, TRANSFERÊNCIAS E BÓNUS ----------------------------------------
 -- Despesas, devoluções, transferências e bónus: valor fixo, não se apagam, dia aberto.
@@ -266,11 +251,14 @@ begin
     'pagamentos', coalesce((select jsonb_agg(dados - 'contacto' - 'observacoes' - 'chaveOperacao' || jsonb_build_object('id', id)) from public.pagamentos where estudante_id = v_id), '[]'::jsonb),
     'registos', coalesce((select jsonb_agg(x) from (
       select case r.dados->>'tipo' when 'escala' then r.dados || jsonb_build_object('estudantes', jsonb_build_array(v_id)) when 'aviso' then r.dados - 'lidoPor' when 'turma' then r.dados - 'estudantes' - 'delegadoId'
-        when 'indicacao' then jsonb_build_object('tipo','indicacao','quemIndicouId',v_id,'indicado',split_part(r.dados->>'indicado',' ',1),'estado',r.dados->'estado','valorBonus',r.dados->'valorBonus') else r.dados end || jsonb_build_object('id', r.id) x
+        when 'indicacao' then jsonb_build_object('tipo','indicacao','quemIndicouId',v_id,'indicado',split_part(r.dados->>'indicado',' ',1),'estado',r.dados->'estado','valorBonus',r.dados->'valorBonus')
+        when 'saldo_inicial' then jsonb_build_object('tipo','saldo_inicial','estudanteId',v_id,'valor',r.dados->'valor','data',r.dados->'data')
+        when 'devolucao' then jsonb_build_object('tipo','devolucao','estudanteId',v_id,'valor',r.dados->'valor','data',r.dados->'data') else r.dados end || jsonb_build_object('id', r.id) x
       from public.registos r where (r.dados->>'estudanteId' = v_id and r.dados->>'tipo' in ('colocacao','presenca','documento'))
          or (r.dados->>'estudanteId' = v_id and r.dados->>'tipo' = 'nota' and coalesce((r.dados->>'publicada')::boolean, false))
          or (r.dados->>'tipo' = 'indicacao' and r.dados->>'quemIndicouId' = v_id and coalesce(r.dados->>'anulado','false') <> 'true')
          or r.dados->>'tipo' in ('aviso','provas','hospital')
+         or (r.dados->>'estudanteId' = v_id and r.dados->>'tipo' in ('saldo_inicial','devolucao') and coalesce(r.dados->>'anulado','false') <> 'true')
          or (r.dados->>'tipo' = 'escala' and r.dados->'estudantes' ? v_id)
          or (r.dados->>'tipo' in ('pratica','turma','horario') and coalesce(r.dados->>'turma', r.dados->>'nome') = v_est->>'turma')) q), '[]'::jsonb),
     'academico', (select dados->'settings'->'academico' from public.configuracoes where id = 1),
@@ -278,7 +266,7 @@ begin
 end $$;
 
 -- 6) QUEM PODE CHAMAR -----------------------------------------------------------------------
-revoke execute on function public.caixa_fechado(date,text), public.guarda_fecho(), public.valida_registo(), public.valida_pagamento(), public.acerta_contador() from public, anon, authenticated;
+revoke execute on function public.caixa_fechado(date,text), public.guarda_fecho(), public.valida_registo(), public.valida_pagamento() from public, anon, authenticated;
 revoke execute on function public.resumo_financeiro(text,text), public.passar_modulo(text,text,jsonb,jsonb), public.portal_confirmar_bi(text), public.portal_dados() from public, anon;
 grant execute on function public.resumo_financeiro(text,text), public.passar_modulo(text,text,jsonb,jsonb), public.portal_confirmar_bi(text), public.portal_dados() to authenticated;
 -- A activação da 007 não contava tentativas: fica só a nova.
