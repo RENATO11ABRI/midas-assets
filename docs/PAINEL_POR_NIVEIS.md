@@ -4,7 +4,7 @@ Actualizado a 1 Jan 2027, pela Frente 01, sobre a v57 publicada.
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.
-**37 das 44 funções estão no nível 5 e 7 no nível 4.** Nenhuma está no nível 6: a v57 está publicada, mas ainda não trabalha com dados reais.
+**Na v58, 38 das 44 funções estão no nível 5 e 6 no nível 4; na v57 publicada são 37 e 7.** Nenhuma está no nível 6: a v57 está publicada, mas ainda não trabalha com dados reais.
 
 | N.º | Funcionalidade | Nível | O que falta para subir |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 | 30 | Documentos e avisos | 5 | Entrada em funcionamento com dados reais |
 | 31 | Importação de estudantes e pagamentos | 4 | Ler um ficheiro verdadeiro, só com autorização |
 | 32 | Cópia interna e reposição | 5 | Entrada em funcionamento com dados reais |
-| 33 | Fim de sessão aos 15 minutos e histórico de acessos | 4 | Confirmar na internet a correcção da N-44 (v58) |
+| 33 | Fim de sessão aos 15 minutos e histórico de acessos | 5 na v58 (4 na v57) | Publicar a v58, com ordem do Director |
 | 34 | Relatórios financeiros por período | 5 | Entrada em funcionamento com dados reais |
 | 35 | Alertas para a Direcção | 5 | Entrada em funcionamento com dados reais |
 | 36 | Contactos e mensagens WhatsApp (CRM) | 4 | Abrir uma conversa no WhatsApp verdadeiro |
@@ -57,8 +57,8 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 
 | Nível | Funcionalidades |
 |---|---|
-| 5 — validadas para produção | 37 |
-| 4 — validadas entre sessões e perfis | 7 |
+| 5 — validadas para produção, na v58 | 38 |
+| 4 — validadas entre sessões e perfis, na v58 | 6 |
 | 3 — ligadas à base de testes | 0 |
 | 2 — só na demonstração | 0 |
 | 1 — código incompleto | 0 |

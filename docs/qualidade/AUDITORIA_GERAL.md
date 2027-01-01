@@ -121,9 +121,9 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-39 | P2 | A importação dava como pronta uma linha de outra unidade | A linha fica recusada com o motivo (`js/importar.js`). v57; confirmada pela Frente 02 na réplica |  |  |
 | N-40 | P3 | Apagar uma turma deixava as aulas soltas no horário | O aviso diz quantas aulas saem e elas são apagadas antes da turma; mudar o nome de uma turma com aulas fica impedido. v57; confirmada pela Frente 02 na réplica |  |  |
 | N-41 | P3 | Observações dos manuais: senha própria sem botão, total do mês visível à Secretaria, botões de cursos sem permissão, presenças cortadas no telemóvel, campos obrigatórios sem sinal, textos | Corrigidas nos ecrãs. v57; falta a confirmação da Frente 02. A 375 px, «Justificada» pode perder a última letra com nomes compridos: acertar na versão seguinte |  |  |
-| N-42 | P3 | Com um pagamento sem número, a Caixa dizia «há diferenças» com 0 Kz de diferença e sem a causa | Diz «0 Kz de diferença, com recibos por rever» e quantos pagamentos estão sem número. v58; falta a confirmação da Frente 02 |  |  |
-| N-43 | P3 | A Directora via «Eliminar» num fecho de caixa, que só o Director-Geral pode fazer | O botão só aparece ao Director-Geral. v58; falta a confirmação da Frente 02 |  |  |
-| N-44 | P2 | A saída do sistema não ficava no histórico de acessos | O botão «Terminar sessão» e o fim por inactividade esperam que a base receba o registo, no máximo 3 segundos (`js/perfis.js`). Provado com a base lenta e sem resposta. v58; falta a confirmação da Frente 02 |  |  |
+| N-42 | P3 | Com um pagamento sem número, a Caixa dizia «há diferenças» com 0 Kz de diferença e sem a causa | Diz «0 Kz de diferença, com recibos por rever» e quantos pagamentos estão sem número. v58, confirmada pela Frente 02; por publicar |  |  |
+| N-43 | P3 | A Directora via «Eliminar» num fecho de caixa, que só o Director-Geral pode fazer | O botão só aparece ao Director-Geral. v58, confirmada pela Frente 02; por publicar |  |  |
+| N-44 | P2 | A saída do sistema não ficava no histórico de acessos | O botão «Terminar sessão» e o fim por inactividade esperam que a base receba o registo, no máximo 3 segundos (`js/perfis.js`). Provado com a base lenta e sem resposta. v58, confirmada pela Frente 02; por publicar |  |  |
 
 ## Melhoria P4
 
