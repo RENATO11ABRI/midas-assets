@@ -245,13 +245,14 @@
   }
   function exportTurmaCSV() {
     var t = D.turmaById(V._turmaAtual); if (!t) return;
+    var vp = !window.MidasPerfil || window.MidasPerfil.vePagamentos();
     var rows = V._turmaEstudantesFiltrados().map(function (e) {
       var up = D.ultimoPagamentoDe(e.id);
-      return [e.nome, e.matricula || "", e.contacto || "", e.curso || "", e.periodo || "", e.estado || "",
-        U.num(D.totalPagoEstudante(e.id)), U.num(D.saldoDevedor(e)), up ? U.ymd(up.data) : ""];
+      return [e.nome, e.matricula || "", e.contacto || "", e.curso || "", e.periodo || "", e.estado || ""]
+        .concat(vp ? [U.num(D.totalPagoEstudante(e.id)), U.num(D.saldoDevedor(e)), up ? U.ymd(up.data) : ""] : []);
     });
     U.exportCSV("turma_" + (t.curso + "_" + t.periodo).replace(/\s+/g, "-") + ".csv",
-      ["Nome", "Matrícula", "Contacto", "Curso", "Período", "Estado", "Total pago", "Em dívida", "Último pagamento"], rows);
+      ["Nome", "Matrícula", "Contacto", "Curso", "Período", "Estado"].concat(vp ? ["Total pago", "Em dívida", "Último pagamento"] : []), rows);
   }
   function printTurma() {
     var t = D.turmaById(V._turmaAtual); if (!t) return;

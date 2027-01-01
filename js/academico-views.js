@@ -276,9 +276,18 @@
     var q = D._normNome(st.busca);
     var mostraValores = pode("verValores");
     var linhas = [], max = st.sitMax || 200;
+    // Quem não lê pagamentos recebe da base só a resposta «pode ou não pode», sem valores nem meses.
+    var acesso = !mostraValores && D.acessoAulas ? D.acessoAulas(U.hoje(), "", function () { if (document.getElementById("acadSitTable")) V.acadRefresh(); }) : undefined;
     var todos = estudantesOrdenados().filter(function (e) { return !q || D._normNome(e.nome + " " + (e.matricula || "") + " " + D.turmaDe(e)).indexOf(q) >= 0; });
     // Com milhares de estudantes só se desenham os primeiros; a pesquisa percorre todos.
     todos.slice(0, max).forEach(function (e) {
+      if (acesso !== undefined) {
+        var a = acesso && acesso[e.id];
+        linhas.push([U.esc(e.nome) + '<br><small class="help">' + U.esc(e.matricula || "") + "</small>", U.esc(D.turmaDe(e)),
+          acesso === null ? badge("A confirmar…", "off") : !a ? badge("Por confirmar com a Secretaria", "warn") : a.aulas_bloqueadas ? badge("Não pode assistir: encaminhar à Secretaria", "danger") : badge("Pode assistir", "ok"),
+          a ? (a.praticas_livres ? "Libertadas" : "Por libertar") : "—"]);
+        return;
+      }
       var s = D.situacao(e), p = s.plano, vencida = D.dividaVencida(e);
       var estado = s.suspenso ? badge("Suspenso", "danger") : s.bloqueado ? badge("Bloqueado", "danger")
         : p.aguardarConfirmacao ? badge("A aguardar confirmação", "warn") : s.excepcao ? badge("Com excepção", "info")
@@ -294,7 +303,7 @@
       }
       linhas.push(linha);
     });
-    var heads = ["Estudante", "Turma", "Situação", "Em atraso"].concat(mostraValores ? ["Mensalidades", "Multas", "Outros", "Vencido", "WhatsApp"] : []);
+    var heads = acesso !== undefined ? ["Estudante", "Turma", "Aulas", "Práticas"] : ["Estudante", "Turma", "Situação", "Em atraso"].concat(mostraValores ? ["Mensalidades", "Multas", "Outros", "Vencido", "WhatsApp"] : []);
     return cartao("Situação dos estudantes",
       '<div class="toolbar"><div class="search-box"><input id="acadBusca" placeholder="Pesquisar por nome, número ou turma…" value="' + U.esc(st.busca) + '"></div></div>' +
       '<div id="acadSitTable">' + tabela(heads, linhas, "Sem estudantes.") +

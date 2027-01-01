@@ -478,7 +478,7 @@
     var e = D.estudanteById(id);
     if (!e) return;
     var pags = D.pagamentosDeEstudante(id).sort(U.by("data"));
-    var conta = D.cursoByNome(e.curso) ? D.contaCorrente(e) : null;
+    var vp = vePag(), conta = vp && D.cursoByNome(e.curso) ? D.contaCorrente(e) : null;
     var cursoEmFalta = D.cursoEmFalta(e);
 
     var dl = function (k, v) { return '<div class="dl-item"><div class="k">' + U.esc(k) + '</div><div class="v">' + U.esc(v || "—") + "</div></div>"; };
@@ -506,25 +506,26 @@
           dl("Regime", e.regime) + dl("Data da matrícula", U.dataPT(e.dataMatricula)) +
         "</div>" +
         (conta ? "<h4>Conta do estudante</h4>" + C.contaHTML(conta) : "") +
-        "<h4>Histórico de pagamentos</h4>" +
+        (vp ? "<h4>Histórico de pagamentos</h4>" +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Data</th><th>Recibo</th><th>Emolumento</th><th>Forma</th><th class="text-right">Valor</th><th></th></tr></thead><tbody>' +
-        histRows + "</tbody></table></div>" +
+        histRows + "</tbody></table></div>" : "") +
         (e.observacoes ? "<p><strong>Observações:</strong> " + U.esc(e.observacoes) + "</p>" : "") +
         "</div>",
       footer:
         '<button class="btn btn-light" onclick="App.closeModal()">Fechar</button>' +
-        '<button class="btn btn-light" id="fichaEdit">Editar</button>' +
-        '<button class="btn btn-gold" id="fichaPay">Novo pagamento</button>' +
+        (vp ? '<button class="btn btn-light" id="fichaEdit">Editar</button>' +
+        '<button class="btn btn-gold" id="fichaPay">Novo pagamento</button>' : "") +
         (conta && conta.vencida > 0 && U.whatsappURL(e.whatsapp || e.contacto) ? '<button class="btn btn-light" id="fichaWhats">Lembrar no WhatsApp</button>' : "") +
-        '<button class="btn btn-light" id="fichaCarne">Mapa de Propinas</button>' +
-        '<button class="btn btn-light" id="fichaExtrato">Gerar Extrato</button>' +
-        '<button class="btn btn-primary" id="fichaPrint">Imprimir histórico</button>',
+        (vp ? '<button class="btn btn-light" id="fichaCarne">Mapa de Propinas</button>' +
+        '<button class="btn btn-light" id="fichaExtrato">Gerar Extrato</button>' : "") +
+        '<button class="btn btn-primary" id="fichaPrint">' + (vp ? "Imprimir histórico" : "Imprimir ficha") + "</button>",
       onOpen: function () {
+        document.getElementById("fichaPrint").onclick = function () { U.printElement("fichaDoc", "Ficha " + e.nome); };
+        if (!vp) return;
         document.getElementById("fichaEdit").onclick = function () { C.closeModal(); App.navigate("matricula", { id: id }); };
         document.getElementById("fichaPay").onclick = function () { C.closeModal(); V.novoPagamento(id); };
         document.getElementById("fichaExtrato").onclick = function () { C.closeModal(); C.verExtrato(e); };
         document.getElementById("fichaCarne").onclick = function () { C.closeModal(); C.verMapaPropinas(e); };
-        document.getElementById("fichaPrint").onclick = function () { U.printElement("fichaDoc", "Ficha " + e.nome); };
         var fw = document.getElementById("fichaWhats");
         if (fw) fw.onclick = function () { V.lembrarWhatsApp(id); };
       }
@@ -2077,6 +2078,7 @@
     if (hid && hid.value) setChip(D.estudanteById(hid.value));
   };
 
+  function vePag() { return !window.MidasPerfil || window.MidasPerfil.vePagamentos(); }
   V.turmas = function (params) {
     if (params && params.turma) return V._turmaDetalhe(params.turma);
     return C.pageHead("Turmas", "Turmas geradas automaticamente por curso, período e ano letivo.") +
@@ -2115,8 +2117,8 @@
         '<p class="help" style="margin:0 0 10px">' + U.esc(t.periodo) + " · " + U.esc(t.anoLectivo) + "</p>" +
         '<div class="turma-nums">' +
           '<span><strong>' + t.total + "</strong> estudantes</span>" +
-          '<span class="crit-ok"><strong>' + t.regularizados + "</strong> regularizados</span>" +
-          '<span class="crit-no"><strong>' + t.comDivida + "</strong> com dívida</span>" +
+          (vePag() ? '<span class="crit-ok"><strong>' + t.regularizados + "</strong> regularizados</span>" +
+          '<span class="crit-no"><strong>' + t.comDivida + "</strong> com dívida</span>" : "") +
         "</div></div>";
     }).join("");
     host.innerHTML = stats + '<div class="grid three-col">' + cards + "</div>";
@@ -2133,12 +2135,12 @@
       '<button class="btn btn-light" id="tuConferir">Conferir lista colada</button>') +
       '<div class="card mb"><div class="grid stats">' +
         V._stat("Estudantes", t.total, { icon: "users" }) +
-        V._stat("Regularizados", t.regularizados, { icon: "userCheck", accent: "green" }) +
-        V._stat("Com dívida", t.comDivida, { icon: "alert", accent: "danger" }) + "</div></div>" +
+        (vePag() ? V._stat("Regularizados", t.regularizados, { icon: "userCheck", accent: "green" }) +
+        V._stat("Com dívida", t.comDivida, { icon: "alert", accent: "danger" }) : "") + "</div></div>" +
       '<div class="card"><div class="toolbar">' +
         '<div class="search-box"><input id="tuEstSearch" placeholder="Filtrar por nome / matrícula…"></div>' +
         '<div class="field"><label>Estado</label><select id="tuEstEstado"><option value="">Todos</option>' + U.optionList(["ativo", "pendente", "concluído", "desistente"]) + "</select></div>" +
-        '<div class="field"><label>Situação</label><select id="tuEstFin"><option value="">Todas</option>' + U.optionList(["Regularizados", "Com dívida"]) + "</select></div>" +
+        (vePag() ? '<div class="field"><label>Situação</label><select id="tuEstFin"><option value="">Todas</option>' + U.optionList(["Regularizados", "Com dívida"]) + "</select></div>" : "") +
       '</div><div id="tuEstTable"></div></div>';
   };
   V._turmaEstudantesFiltrados = function () {
@@ -2159,25 +2161,25 @@
     if (!host) return;
     var list = V._turmaEstudantesFiltrados();
     if (!list.length) { host.innerHTML = C.empty("", "Sem estudantes para mostrar."); return; }
-    var idxTR = D._totalPagoIndex();
+    var idxTR = D._totalPagoIndex(), vp = vePag();
     var rows = list.map(function (e, i) {
       var pago = idxTR[e.id] || 0, saldo = D.dividaVencida(e), up = D.ultimoPagamentoDe(e.id);
       return "<tr><td>" + (i + 1) + "</td>" +
         "<td><strong>" + U.esc(e.nome) + "</strong></td>" +
         "<td>" + U.esc(e.matricula || "—") + "</td><td>" + U.esc(e.contacto || "—") + "</td>" +
         "<td>" + U.esc(e.periodo || "—") + "</td><td>" + C.estadoBadge(e.estado) + "</td>" +
-        "<td class='text-right num'>" + U.moeda(pago) + "</td>" +
+        (vp ? "<td class='text-right num'>" + U.moeda(pago) + "</td>" +
         "<td class='text-right num'>" + (saldo > 0 ? '<span class="crit-no">' + U.moeda(saldo) + "</span>" : "—") + "</td>" +
-        "<td>" + (up ? U.dataPT(up.data) : "—") + "</td>" +
+        "<td>" + (up ? U.dataPT(up.data) : "—") + "</td>" : "") +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-est-view="' + e.id + '">Ver</button>' +
-          '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagar</button>' +
-          '<button class="btn btn-light btn-sm" data-est-extrato="' + e.id + '">Extrato</button>' +
+          (vp ? '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagar</button>' +
+          '<button class="btn btn-light btn-sm" data-est-extrato="' + e.id + '">Extrato</button>' : "") +
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
       "<th>Nº</th><th>Nome</th><th>N.º de estudante</th><th>Contacto</th><th>Período</th><th>Estado</th>" +
-      '<th class="text-right">Total pago</th><th class="text-right">Dívida vencida</th><th>Último pag.</th><th>Ações</th>' +
+      (vp ? '<th class="text-right">Total pago</th><th class="text-right">Dívida vencida</th><th>Último pag.</th>' : "") + "<th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div><p class='help mt'>" + list.length + " estudante(s).</p>";
   };
   // §10 — conferir lista de nomes colada (não cria estudantes; só confere)

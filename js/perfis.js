@@ -39,6 +39,8 @@
     rotas: function () { return ROTAS[P.atual()] || null; },
     rotasDe: function (perfil) { return ROTAS[perfil] || null; },
     podeRota: function (r) { var l = P.rotas(); return !l || l.indexOf(r) >= 0; },
+    // Quem lê pagamentos na base. Os outros perfis nunca veem dívidas: sem os pagamentos, sairiam erradas.
+    vePagamentos: function () { return P.e("admin", "directora", "secretaria", "financeiro"); },
     // A Secretaria só trabalha na sua unidade.
     daMinhaUnidade: function (u) { return !(P.atual() === "secretaria" && P.unidade()) || u === P.unidade(); },
 

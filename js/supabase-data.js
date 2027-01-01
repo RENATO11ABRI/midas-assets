@@ -895,18 +895,23 @@
       var l = D.pagamentoById(p.id); return l ? Object.assign(l, res.data[0].dados) : res.data[0].dados;
     });
   };
-  // O delegado não lê pagamentos: a base diz-lhe só quem pode assistir e quem tem as práticas livres.
+  // Delegado, professor e coordenadores não leem pagamentos: a base diz-lhes só quem pode assistir e quem tem as práticas livres.
   // Devolve o mapa por estudante, null enquanto pergunta e false se não houver resposta.
   var _acesso = {};
   D.acessoAulas = function (data, turma, aoChegar) {
-    if (_perfil.perfil !== "delegado") return undefined;
+    if (["delegado", "professor", "coordenador", "coordenador_estagios"].indexOf(_perfil.perfil) < 0) return undefined;
     var chave = data + "|" + turma, x = _acesso[chave];
     if (x && Date.now() - x.em < 60000) return x.mapa;
     x = _acesso[chave] = { em: Date.now(), mapa: null };
-    Promise.resolve(sb.rpc("acesso_aulas", { p_data: data, p_turma: turma || null })).then(function (res) {
-      x.mapa = false;
-      if (!res.error) { x.mapa = {}; (res.data || []).forEach(function (l) { x.mapa[l.id] = l; }); }
-    }, function () { x.mapa = false; }).then(function () { if (aoChegar) aoChegar(); });
+    var mapa = {};
+    function pagina(de) {
+      return sb.rpc("acesso_aulas", { p_data: data, p_turma: turma || null }).order("id", { ascending: true }).range(de, de + 999).then(function (res) {
+        if (res.error) return false;
+        (res.data || []).forEach(function (l) { mapa[l.id] = l; });
+        return (res.data || []).length === 1000 ? pagina(de + 1000) : mapa;
+      });
+    }
+    pagina(0).then(function (m) { x.mapa = m; }, function () { x.mapa = false; }).then(function () { if (aoChegar) aoChegar(); });
     return null;
   };
   D.verNumero = function () { return "atribuído ao gravar"; };
