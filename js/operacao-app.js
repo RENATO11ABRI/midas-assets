@@ -386,7 +386,7 @@
     },
     acesso: function () {
       var q = norm(st.busca), l = q.length < 2 ? [] : meusEstudantes().filter(function (e) { return norm(e.nome + " " + e.matricula).indexOf(q) >= 0; }).slice(0, 20), a = st.acesso;
-      return (a ? '<div class="card mb op-senha"><h3>Entregue estes dados ao estudante</h3><p>Número: <strong>' + esc(a.numero) + "</strong><br>Senha provisória: <strong class=\"num\">" + esc(a.senha) + '</strong></p><p class="help">Esta senha só aparece agora. No primeiro acesso o estudante confirma o BI e escolhe uma senha só sua.</p>' + btn("Já entreguei", "limpar-senha") + "</div>" : "") +
+      return (a ? '<div class="card mb op-senha"><h3>Entregue estes dados ao estudante</h3><p>Nome: <strong>' + esc(a.nome) + "</strong><br>Número: <strong>" + esc(a.numero) + "</strong><br>Senha provisória: <strong class=\"num\">" + esc(a.senha) + '</strong></p><p class="help">Esta senha só aparece agora e sai do ecrã quando procurar outro estudante. No primeiro acesso o estudante confirma o BI e escolhe uma senha só sua.</p>' + btn("Já entreguei", "limpar-senha") + "</div>" : "") +
         '<div class="fin-filtros"><label>Procurar estudante <input type="search" data-opst="busca" value="' + esc(st.busca) + '" placeholder="Nome ou número"></label></div>' +
         cartao("Entrada no portal", tabela(["Matrícula", "Nome", "BI na ficha", ""], l.map(function (e) { return [esc(e.matricula), esc(e.nome), e.bi ? badge("Sim", "ok") : badge("Falta", "err"), btn("Criar entrada", "acesso-criar", e.id, "btn-primary") + (P.direccao() ? " " + btn("Repor senha", "acesso-repor", e.id) : "")]; }), q.length < 2 ? "Escreva pelo menos duas letras do nome ou do número." : "Nenhum estudante encontrado."));
     }
@@ -454,11 +454,11 @@
     else if (a === "recusar") formulario("Recusar transferência", [{ k: "nota", label: "Motivo da recusa", type: "textarea", req: true, full: true }], {}, function (o) { return A.decidirTransferencia(Number(id), false, o.nota); });
     else if (a === "limpar-senha") { st.acesso = null; V.opRefresh(); }
     else if (a === "acesso-criar" || a === "acesso-repor") {
-      var ir = function () { b.disabled = true; A.acesso(a.slice(7), id).then(function (r) { st.acesso = r; V.opRefresh(); }, function (e) { b.disabled = false; falha(e); }); };
+      var ir = function () { b.disabled = true; A.acesso(a.slice(7), id).then(function (r) { st.acesso = { numero: r.numero, senha: r.senha, nome: (D.estudanteById(id) || {}).nome || "" }; V.opRefresh(); }, function (e) { b.disabled = false; falha(e); }); };
       if (a === "acesso-repor") C.confirm("Repor a senha? A actual deixa de funcionar.", ir); else ir();
     }
   }
-  function onChange(ev) { var k = ev.target.getAttribute && ev.target.getAttribute("data-opst"); if (!k) return; st[k] = ev.target.value; V.opRefresh(); }
+  function onChange(ev) { var k = ev.target.getAttribute && ev.target.getAttribute("data-opst"); if (!k) return; st[k] = ev.target.value; if (k === "busca") st.acesso = null; V.opRefresh(); }
   V.afterOperacao = function () {
     var root = document.getElementById("opRoot"); if (!root) return;
     if (!root._ligado) {
