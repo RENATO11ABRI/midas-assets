@@ -48,6 +48,7 @@ const caso = {};
 caso["sem pagar"] = est(); caso["em dia"] = est(); pag(caso["em dia"], "Propina", 12500 * 6, hora(-50));
 caso["excepção da Direcção"] = est(); por("registos", { tipo: "excepcao", estudanteId: caso["excepção da Direcção"].id, activa: "sim", autorizadoPor: "Director", nota: "TESTE" });
 caso["excepção desligada"] = est(); por("registos", { tipo: "excepcao", estudanteId: caso["excepção desligada"].id, activa: false, autorizadoPor: "Director", nota: "TESTE" });
+[["excepção vencida ontem", -1], ["excepção a vencer hoje", 0], ["excepção por vencer", 30]].forEach(([k, d]) => { caso[k] = est(); por("registos", { tipo: "excepcao", estudanteId: caso[k].id, activa: "sim", autorizadoPor: "Director", nota: "TESTE", ate: dia(d) }); });
 caso["curso de 6 meses"] = est({ curso: "T011 D" });
 caso["pagamento anulado"] = est(); pag(caso["pagamento anulado"], "Propina", 0, hora(-50), { anulado: true, valorOriginal: 75000, motivoAnulacao: "TESTE engano" });
 caso["por confirmar"] = est(); pag(caso["por confirmar"], "Propina", 12500 * 6, hora(-50), { confirmado: false });
@@ -66,7 +67,7 @@ for (let i = 0; i < N; i++) {
     else pag(e, sim(0.05) ? "Multa de mensalidade" : "Propina", fora.anulado ? 0 : u * q, d, fora); k += q; }
   for (let k = 0; k < um([0, 0, 1, 2, 5]); k++) pag(e, "Aula Prática", um([10000, 8500, 20000, 8000, 4000]), hora(-Math.floor(ac() * 200)), { confirmado: !sim(0.2) });
   if (sim(0.2)) por("registos", { tipo: "presenca", contexto: "pratica", refId: um(db.registos.filter((r) => r.tipo === "pratica")).id, estudanteId: e.id, estado: "presente" });
-  if (sim(0.05)) por("registos", { tipo: "excepcao", estudanteId: e.id, activa: um(["sim", true, false]), autorizadoPor: um(["Director", ""]), nota: "TESTE" });
+  if (sim(0.05)) por("registos", { tipo: "excepcao", estudanteId: e.id, activa: um(["sim", true, false]), autorizadoPor: um(["Director", ""]), nota: "TESTE", ate: um(["", "", dia(-1), dia(0), dia(40)]) });
 }
 
 // A mesma situação na base, lida por um delegado.
