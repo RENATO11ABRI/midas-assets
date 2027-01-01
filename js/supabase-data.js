@@ -276,8 +276,9 @@
           // Erro de servidor (RLS, violação de unicidade…): NÃO se perde — guarda-se
           // em "falhas" para revisão manual e prossegue, evitando bloquear a fila.
           houveFalha = true; registarFalha(op, res.error.message || "erro de servidor");
+          return passo();
         }
-        return passo();
+        return op.novo ? lerNumero(op).then(passo) : passo();
       }).catch(function () {
         // Falha de rede: mantém esta e as seguintes + as novas, para nova tentativa.
         guardarResto(q.slice(i - 1));
@@ -291,6 +292,17 @@
       if (window.console) console.error("flushOutbox: erro inesperado", e);
       return false;
     });
+  }
+
+  // Um pagamento que ficou em espera só recebe o número quando chega à base: vai buscá-lo.
+  function lerNumero(op) {
+    var p = D.numerosDaBase && op.table === "pagamentos" && D.pagamentos().filter(function (x) { return x.id === op.obj.id; })[0];
+    if (!p || D.numeroDoc(p)) return Promise.resolve();
+    return Promise.resolve(sb.from("pagamentos").select("dados").eq("id", p.id).single()).then(function (res) {
+      if (res.error || !res.data) return;
+      Object.assign(p, res.data.dados); D.save();
+      toast("O pagamento de " + (p.estudanteNome || "estudante") + " chegou à base com o número " + D.numeroDoc(p) + ". Já pode imprimir o comprovativo.", "ok");
+    }).catch(function () {});
   }
 
   function bulkUpsert(table, arr) {
@@ -570,7 +582,7 @@
     }).then(function (res) {
       if (!res.error) { if (res.data && res.data.dados) Object.assign(r, res.data.dados); return r; }
       if (ehErroAuth(res.error)) { enfileirar(op); renovarSessao(); return r; }
-      if (!res.status || res.status >= 500) { enfileirar(op); toast("Sem resposta da base: o pagamento " + D.numeroDoc(r) + " ficou guardado e será enviado.", "err"); return r; }
+      if (!res.status || res.status >= 500) { enfileirar(op); toast("Sem resposta da base: o pagamento " + (D.numeroDoc(r) || "ainda sem número") + " ficou guardado e será enviado.", "err"); return r; }
       var m = res.error.message || "";
       if (/Estudante inexistente/.test(m) && outboxLer().some(function (o) { return o.table === "estudantes" && ((o.obj && o.obj.id) || o.id) === r.estudanteId; })) { enfileirar(op); return r; }
       var db = D.db(); db.pagamentos = db.pagamentos.filter(function (x) { return x.id !== r.id; });

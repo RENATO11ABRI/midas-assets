@@ -221,7 +221,7 @@
     var provisorio = pag.confirmado === false;
     return '<div class="via">' +
       '<span class="via-label">Via: ' + U.esc(label) + "</span>" +
-      C._docHead(window.MidasFinancas ? window.MidasFinancas.tituloDocumento(pag) : "Recibo de Pagamento", D.numeroDoc(pag), pag.data) +
+      C._docHead(window.MidasFinancas ? window.MidasFinancas.tituloDocumento(pag) : "Recibo de Pagamento", D.numeroDoc(pag) || "Número por atribuir", pag.data) +
       C._avisoEstadoRecibo(pag) +
       '<div class="doc-grid">' +
         C._docItem("Data e hora", U.dataHoraPT(pag.data)) +
