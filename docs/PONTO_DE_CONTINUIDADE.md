@@ -22,7 +22,7 @@ Para outra sessão retomar. Actualizado: 1 Jan 2027, 15h12 (Luanda), pela Frente
 
 ## O que só o Director pode fazer
 
-- Autorizar a publicação. As alterações 006 a 009 já estão na base oficial; a 010 e a 011 estão por autorizar.
+- Autorizar a publicação (`PUBLICACAO.md`). As alterações 006 a 009 já estão na base oficial; a 010 e a 011 estão por autorizar.
 - Mudar o ramo principal do GitHub para `main` e a visibilidade do repositório (`infraestrutura/REPOSITORIO_PRIVADO.md`).
 - Entregar: Excel do Zango 2, datas de início das turmas, dados bancários, disciplinas dos módulos 2 e 3, meses de práticas, contactos das unidades, feriados de 2027.
 

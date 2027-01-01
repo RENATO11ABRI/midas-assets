@@ -104,7 +104,7 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Estágios e práticas | 01 | 4 | Meses de práticas por módulo (Director) |
 | Importação Excel | 01 | 4 | Ficheiros reais, só com autorização |
 | Cópias de segurança | 03 | 4 | Observar a primeira execução automática, às 03h40; comprovativos ainda não entram |
-| Design institucional | 01 | 4 | Autorização para publicar |
+| Design institucional | 01 | 4 | Publicação por autorizar |
 
 ## Problemas críticos em aberto
 
@@ -154,7 +154,7 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
 | Data e hora (Luanda) | 1 Jan 2027, 15h12 | 1 Jan 2027, 15h35 | 1 Jan 2027, 14h59 |
 | Fase | 6 | 6 | 6 |
-| Versão de referência | integração v55 | integração v55 | integração v51 |
+| Versão de referência | integração v55 | integração v55 | integração v55 |
 | Último commit consultado | `d10f15a`; `70a6a7c` (F03) | `6884a37` | `9e93cc2` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
 | Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 aprovada pelo Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 (com a primeira cópia oficial) a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 ligada: primeira cópia externa feita e reposta; 006 a 009 e 14 preços na base oficial |
@@ -177,6 +177,7 @@ Cada commit indica o ID da tarefa. Quem altera `js/`, `css/` ou `index.html` sob
 | Numeração dos documentos | `NUMERACAO.md` |
 | Falhas e testes | `qualidade/AUDITORIA_GERAL.md`, `qualidade/VERIFICACOES_AUDITORIA.md`, `qualidade/TESTES.md`, `qualidade/EVIDENCIAS.md`, `REGISTO_DE_ERROS.md`, `RISCOS.md` |
 | Identidade visual | `design/DESIGN_SYSTEM.md` |
+| Publicação: o que falta e como voltar atrás | `PUBLICACAO.md` |
 | Infra-estrutura | `infraestrutura/REPOSITORIO_PRIVADO.md`, `infraestrutura/MIDAS_CRM.md`, `supabase/staging/README.md` |
 | Permissões, cópias, base | `VALIDACAO_PERMISSOES.md`, `COPIAS_DE_SEGURANCA.md`, `SUPABASE.md`, `RAMOS.md` |
 | Histórico das fases 1 a 5 | `MIDAS_MASTER_IMPLEMENTATION.md`, `PAINEL_DE_PROGRESSO.md` |
