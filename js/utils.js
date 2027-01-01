@@ -263,8 +263,8 @@
 
     // Link "click-to-chat" do WhatsApp (Angola: 9 dígitos → prefixo 244)
     whatsappURL: function (numero, mensagem) {
-      var n = String(numero || "").replace(/\D/g, "");
-      if (!n) return "";
+      var n = String(numero || "").replace(/\D/g, "").replace(/^00/, "");
+      if (n.length < 9 || n.length > 15) return ""; // incompleto ou com dois números juntos
       if (n.length === 9) n = "244" + n;
       return "https://wa.me/" + n + (mensagem ? "?text=" + encodeURIComponent(mensagem) : "");
     },

@@ -622,3 +622,8 @@ test("fecho por unidade: fechar uma não fecha nem bloqueia as outras", function
 test("uma matrícula sem data aparece como «Sem data», não como um mês inventado", function () {
   assert.strictEqual(U.mesAno("-01"), "Sem data"); assert.match(U.mesAno("2026-11-01"), /novembro/);
 });
+
+test("WhatsApp: indicativo de Angola, e números incompletos recusados", function () {
+  ["923 111 222", "+244 923111222", "00244923111222"].forEach(function (n) { assert.strictEqual(U.whatsappURL(n), "https://wa.me/244923111222"); });
+  ["", "12", "92311122", "923111222 / 924111222"].forEach(function (n) { assert.strictEqual(U.whatsappURL(n), ""); });
+});
