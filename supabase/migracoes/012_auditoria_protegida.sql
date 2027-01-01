@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 012 — Auditoria protegida também nas permissões de base (MIDAS-SEG-010)
--- ESTADO: POR APLICAR na base oficial. Ensaiada em réplica. Compatível com o site antigo e com a v55.
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 17h02. Compatível com o site antigo e com a v55.
 --
 -- As políticas já impedem qualquer pessoa de escrever ou apagar na auditoria. Mas o Supabase dá, de origem, a todas as
 -- tabelas a permissão TRUNCATE (esvaziar), que não passa pelas políticas. A aplicação não tem forma de a usar; retira-se
