@@ -1,6 +1,6 @@
 # Encerramento da Fase 6
 
-Fechada a 1 Jan 2027 pela Frente 01, por ordem do Director. Referência estável: etiqueta **`fase6-v55`**. Código validado: `d10f15a`; desde então só mudaram documentos, testes e ficheiros SQL já aplicados ou ensaiados. Nada foi publicado: `midas26.com` continua no `main`, v31.
+Fechada a 1 Jan 2027 pela Frente 01, por ordem do Director. Referência estável: ramo **`fase6/v55-estavel`**, que não recebe mais commits. Código validado: `d10f15a`; desde então só mudaram documentos, testes e ficheiros SQL já aplicados ou ensaiados. Nada foi publicado: `midas26.com` continua no `main`, v31.
 
 ## O que fica consolidado
 
@@ -60,4 +60,4 @@ Ensaiada em réplica, cinco blocos: 91 de 92. Sem a 010, declarações, processo
 
 ## Como voltar a esta versão
 
-`git checkout fase6-v55`. Nenhum ramo foi apagado e o histórico não foi reescrito.
+`git checkout fase6/v55-estavel`. O GitHub não aceitou uma etiqueta a partir deste ambiente; quem tiver acesso directo pode criá-la sobre o mesmo commit. Nenhum ramo foi apagado e o histórico não foi reescrito.

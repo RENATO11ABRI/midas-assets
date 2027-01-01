@@ -5,7 +5,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | Campo | Estado |
 |---|---|
 | Última actualização | 1 Jan 2027, 16h35 (Luanda), pela Frente 01 |
-| Fase oficial | **Fase 6 encerrada** a 1 Jan 2027: `FASE_6_ENCERRAMENTO.md`, etiqueta `fase6-v55`. Segue-se a Fase 7, validação operacional |
+| Fase oficial | **Fase 6 encerrada** a 1 Jan 2027: `FASE_6_ENCERRAMENTO.md`, ramo `fase6/v55-estavel`. Segue-se a Fase 7, validação operacional |
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
 | Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
