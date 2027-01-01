@@ -15,4 +15,4 @@
 | 11 | Dentro da demonstração, imprimir e descarregar ficheiros não funcionam (limite do visualizador); no site real funcionam | Baixa | Conhecido | — |
 | 12 | Sete cursos sem mensalidade definida | Média | Controlado | Sete cursos curtos ficam «Preço por configurar». Fisioterapia confirmada a 12.500 Kz |
 | 13 | As regras que protegem pagamentos (006 a 009) não estavam na base oficial | Alta para produção | Resolvido | Aplicadas a 1 Jan 2027, 16h18. Dados reais continuam a exigir autorização |
-| 14 | A 010 é incompatível com o site publicado e a v55 precisa dela para numerar | Alta para produção | Controlado | Entram juntas, na janela de publicação (`PUBLICACAO.md`) |
+| 14 | A v55 está publicada sem a 010: declarações, estágios, talões, matrículas e fechos ficam sem número | Alta para uso real | Controlado: 0 estudantes e 0 pagamentos | Não registar dados reais até a 010 entrar (`PUBLICACAO.md`) |

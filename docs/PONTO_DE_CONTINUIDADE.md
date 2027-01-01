@@ -12,7 +12,7 @@ Para outra sessão retomar. Actualizado: 1 Jan 2027, 15h12 (Luanda), pela Frente
 
 - As correcções da auditoria, a operação, os preços, o fecho por unidade e a conta do estudante estão no ramo central.
 - As alterações 006 a 009 e os 14 preços corrigidos estão na **base oficial** desde 1 Jan 2027, 16h18, depois da primeira cópia externa. No site publicado, eliminar um recibo deixou de funcionar. A 011 entrou às 16h26. A 010 fica para a janela de publicação.
-- O site publicado (`main`) não mudou.
+- A v55 está publicada em `midas26.com` desde 1 Jan 2027, 16h39, sem a 010 (`PUBLICACAO.md`). Sem estudantes nem pagamentos reais até a 010 entrar.
 
 ## Depois da Fase 6 (`FASE_6_ENCERRAMENTO.md`)
 
