@@ -111,7 +111,16 @@ select teste.igual('Repetir o mesmo lote devolve os mesmos números, sem duplica
 reset role; create temp table cont as select * from public.contadores; set local role authenticated;
 select teste.v('Repetir outra vez', format($$select public.gravar_lote('[{"tabela":"pagamentos","id":"t17_l2","dados":{"estudanteId":"t17_l1","unidade":"Cazenga","valorPago":17500,"categoria":"Inscrição","data":"%s","confirmado":true}}]')$$, teste.hoje()), 'ok 1');
 reset role; select teste.igual('… não gasta números', (select count(*)::text from (select * from public.contadores except select * from cont) x), '0'); set local role authenticated;
+select teste.v('Importação: pagamento antigo e, no fim, o fecho desse dia', $$select public.gravar_lote('[{"tabela":"pagamentos","id":"t17_i1","dados":{"estudanteId":"t17_l1","unidade":"Cazenga","valorPago":500,"categoria":"Inscrição","data":"2024-03-05","confirmado":true,"importado":true}},{"tabela":"fechos","id":"t17_i2","dados":{"data":"2024-03-05","unidade":"Cazenga","totalGeral":500}}]')$$, 'ok 1');
+select teste.v('… repetir não duplica o fecho', $$select public.gravar_lote('[{"tabela":"fechos","id":"t17_i2","dados":{"data":"2024-03-05","unidade":"Cazenga","totalGeral":500}}]')$$, 'ok 1');
+select teste.v('… com o total errado, nem o pagamento fica', $$select public.gravar_lote('[{"tabela":"pagamentos","id":"t17_i3","dados":{"estudanteId":"t17_l1","unidade":"Cazenga","valorPago":500,"categoria":"Inscrição","data":"2024-03-06","confirmado":true,"importado":true}},{"tabela":"fechos","id":"t17_i4","dados":{"data":"2024-03-06","unidade":"Cazenga","totalGeral":499}}]')$$, 'P0001 Linha 2:');
+select teste.igual('… (confirmado)', concat_ws('|', teste.r('t17_i1') is not null, teste.r('t17_i2') is not null, teste.r('t17_i3') is null, teste.r('t17_i4') is null), 't|t|t|t');
+select teste.sou(4);
+select teste.v('A coordenação não coloca estudantes em estágio', $$insert into public.registos(id, dados) values ('t17_co', '{"tipo":"colocacao","estudanteId":"t17_e","hospitalId":"t17_hosp"}')$$, '42501');
+select teste.sou(5);
+select teste.v('… nem o professor', $$insert into public.registos(id, dados) values ('t17_co', '{"tipo":"colocacao","estudanteId":"t17_e","hospitalId":"t17_hosp"}')$$, '42501');
 select teste.sou(2);
+select teste.v('… nem a Secretaria, mesmo num lote', $$select public.gravar_lote('[{"tabela":"registos","id":"t17_co","dados":{"tipo":"colocacao","estudanteId":"t17_e","hospitalId":"t17_hosp"}}]')$$, '42501 Linha 1:');
 select teste.v('No lote valem as permissões de cada um', $$select public.gravar_lote('[{"tabela":"estudantes","id":"t17_l1","alteracoes":{"nome":"X"}}]')$$, '42501 Linha 1:');
 select teste.v('… e só três tabelas', $$select public.gravar_lote('[{"tabela":"perfis","id":"x","alteracoes":{}}]')$$, '22023 Linha 1:');
 select teste.v('… nem a tabela das unidades se escreve', $$insert into public.unidades(id, nome) values ('x', 'X')$$, '42501');
