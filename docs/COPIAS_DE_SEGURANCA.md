@@ -47,6 +47,28 @@ Nunca escrever estas duas informações numa conversa.
 - Repetido com a migração 010: 19 tabelas iguais, contagem dos documentos incluída.
 - São recusados: palavra-passe errada, ficheiro estragado, base que já tem tabelas, permissões a mais e contador atrasado.
 
-### O que não está provado nem incluído
-- Provado a 1 Jan 2027, 16h11: correu no GitHub, com PostgreSQL 17, contra a base oficial; 16 tabelas e 187 linhas repostas iguais.
-- Os ficheiros enviados (comprovativos) não entram na cópia. Hoje não há nenhum; é preciso tratar disso antes de os activar.
+### Ficheiros e configuração (MIDAS-BD-010), desde 1 Jan 2027
+| O que pediu a Direcção | Onde vai | Estado hoje |
+|---|---|---|
+| Base de dados e contas | Cópia diária cifrada, 90 dias em Artifacts | Ligado |
+| Comprovativos de pagamento | Pacotes cifrados em Releases, sem prazo | Ligado; há 0 na base oficial |
+| Fotografias dos estudantes | O mesmo, qualquer que seja o balde | Preparado; a v55 ainda não guarda fotografias |
+| Documentos académicos e administrativos | Os que o sistema emite (recibos, declarações, pautas) são dados e vão na cópia da base; ficheiros carregados vão nos pacotes | Preparado; a v55 não tem ecrã para carregar documentos |
+| Configurações para recuperar | Dentro da cópia diária: regras de entrada, endereço do site, funções, documentos e guia. Código e histórico completos aos domingos, em Releases | Ligado |
+
+- Cada ficheiro copia-se uma só vez. O pacote é lido de volta e comparado por SHA-256. O índice diz a que pagamento e estudante pertence cada um.
+- O trabalho de cópia pede os ficheiros à função `copia-ficheiros`, que só lê e só aceita a identidade assinada pelo GitHub do repositório `midas-copias`, ramo `main`. Não há chave do Supabase guardada no GitHub.
+- Se os ficheiros ou a configuração falharem, a cópia da base guarda-se na mesma e o trabalho fica vermelho, com aviso por correio ao dono.
+- Recuperar: `supabase/copia-externa/RECUPERACAO.md`, passo a passo.
+
+#### Recuperação completa em ambiente isolado
+`ensaio-recuperacao.yml` levanta dois Supabase descartáveis dentro do GitHub, só com dados fictícios: um faz de sistema em uso, o outro começa vazio. Corre à mão e no dia 1 de cada mês.
+1 Jan 2027, 16h42, execução 53160143450: 19 tabelas e 124 linhas iguais; 66 ficheiros iguais (40 comprovativos, 15 fotografias, 10 documentos de estudantes, 1 administrativo); os 65 de estudantes ligados ao mesmo estudante, nome e recibo; a conta fictícia entrou no sistema recuperado.
+
+Recusas provadas: palavra-passe errada, pacote estragado, pacote em falta (a cópia seguinte refaz-se sozinha), destino que já tem ficheiros, e 13 tentativas de identidade falsa na função (sem identidade, chave pública, chave de serviço, outra assinatura, sem algoritmo, outro repositório, mesmo nome com outro número, outro ramo, repositório público, fora de prazo, outro destinatário e outras).
+
+### Limites
+- Um pacote apagado das Releases só se refaz enquanto o ficheiro existir na base oficial.
+- Base e cópias estão em empresas diferentes (Supabase e GitHub), mas a conta do GitHub é uma só. Convém guardar, uma vez por mês, uma cópia num disco da Direcção.
+- O plano gratuito do Supabase guarda 1 GB de ficheiros, cerca de 1.000 comprovativos de 1 MB.
+- Sem a `PALAVRA_PASSE`, nenhuma cópia se abre.

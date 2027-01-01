@@ -74,7 +74,6 @@ Todos os perfis autenticados **leem** tudo; a coluna indica quem pode **gravar**
 
 - A **anon public key** é própria para o navegador — o acesso é protegido pela
   **RLS**. **Nunca** coloque a chave `service_role` no código.
-- A palavra-passe inicial do admin (`Admin2026!`) deve ser alterada no 1.º acesso.
 
 ## Fechar o registo livre de contas (MIDAS-BD-002)
 **Feito na base oficial a 1 Jan 2027, 15h03**, com autorização do Director, e confirmado pelo trabalho «Registo livre de contas» do `midas-copias`. Não mexe em dados e pode voltar atrás. Passos, para repetir noutro projecto:
