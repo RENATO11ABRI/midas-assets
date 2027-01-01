@@ -65,3 +65,14 @@ test("a escala e as faltas do estágio aparecem; 3 faltas suspendem", function (
   assert.strictEqual(m.pagamentos.dividaFaltas, 750);
   assert.strictEqual(m.pagamentos.estado, "Valores por pagar");
 });
+
+test("o estudante vê todos os seus recibos, com o estado, e nenhum de outro estudante", function () {
+  const r = modelo(emDia, { pagamentos: [
+    { estudanteId: "e1", recibo: "REC-1", data: "2026-10-01", emolumento: "Inscrição", valorPago: 17500, confirmado: true },
+    { estudanteId: "e1", recibo: "REC-2", data: "2026-11-05", emolumento: "Propina", valorPago: 12500, confirmado: false },
+    { estudanteId: "e1", recibo: "REC-3", data: "2026-10-02", emolumento: "Propina", valorPago: 0, valorOriginal: 5000, anulado: true },
+    { estudanteId: "e2", recibo: "REC-9", data: "2026-11-06", emolumento: "Propina", valorPago: 999, confirmado: true }
+  ] }).pagamentos.recibos;
+  assert.deepStrictEqual(r.map((x) => [x.recibo, x.valor, x.estado]), [
+    ["REC-2", 12500, "A aguardar confirmação"], ["REC-3", 5000, "Anulado"], ["REC-1", 17500, "Confirmado"]]);
+});

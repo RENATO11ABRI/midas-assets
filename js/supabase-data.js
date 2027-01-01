@@ -83,7 +83,7 @@
     if (table === "emolumentos" || table === "configuracoes") return ["admin", "directora"].indexOf(p) >= 0;
     if (table === "estudantes") return ["admin", "directora", "secretaria"].indexOf(p) >= 0;
     if (table === "pagamentos") return ["admin", "directora", "secretaria", "financeiro"].indexOf(p) >= 0;
-    if (table === "leads" || table === "mensagens") return ["admin", "directora", "secretaria", "coordenador"].indexOf(p) >= 0;
+    if (table === "leads" || table === "mensagens") return ["admin", "directora", "secretaria"].indexOf(p) >= 0;
     return false;
   }
 

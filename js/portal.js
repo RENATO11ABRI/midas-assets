@@ -93,7 +93,7 @@
     var set = (D.db().settings.academico) || {};
     var est = Object.assign({}, e, { turma: D.turmaDe(e) });
     return M.construir({
-      est: est, plano: s.plano, bloqueios: s.bloqueios, registos: D.registos(), regras: R, cfg: cfg,
+      est: est, plano: s.plano, bloqueios: s.bloqueios, registos: D.registos(), regras: R, cfg: cfg, pagamentos: D.pagamentosDeEstudante(e.id),
       contactoUnidade: (set.contactos && set.contactos[e.unidade]) || "",
       dadosBancarios: set.dadosBancarios || null, lidos: lidos(e.matricula)
     });
@@ -216,7 +216,11 @@
         linha("Mensalidades em dívida", kz(p.dividaMensalidades)) + linha("Multas", kz(p.dividaMultas)) +
         (p.dividaFaltas ? linha("Faltas no estágio", kz(p.dividaFaltas)) : "") +
         linha("Total em dívida", "<strong>" + kz(p.total) + "</strong>") + "</div>";
-      h += "<h2>Mensalidades</h2><div class='p-card'>" + p.mensalidades.map(function (x) {
+      h += "<h2>Os meus recibos</h2><div class='p-card'>" + (p.recibos.length ? p.recibos.map(function (x) {
+        return "<div class='p-linha'><span>" + esc(x.descricao) + "<br><span class='p-nota'>" + esc(x.recibo) + " · " + dataPT(x.data) + "</span></span><span>" +
+          (x.estado === "Anulado" ? "<s>" + kz(x.valor) + "</s>" : kz(x.valor)) + "<br>" + tag(x.estado, x.estado === "Confirmado" ? "ok" : x.estado === "Anulado" ? "mau" : "aviso") + "</span></div>";
+      }).join("") : "<p class='p-nota'>Ainda não há pagamentos registados.</p>") + "</div>";
+      h += "<h2>Mensalidades</h2><div class='p-card'>" + (p.mensalidades.length ? "" : "<p class='p-nota'>As mensalidades aparecem aqui depois do início das aulas.</p>") + p.mensalidades.map(function (x) {
         var cls = x.estado === "Paga" ? "ok" : x.estado === "Em atraso" ? "mau" : x.estado === "A aguardar confirmação" ? "aviso" : "";
         return linha("N.º " + x.n + " · até " + dataPT(x.vencimento), tag(x.estado, cls) + (x.multa ? "<br><span class='p-nota'>multa " + kz(x.multa) + "</span>" : ""));
       }).join("") + "</div>";

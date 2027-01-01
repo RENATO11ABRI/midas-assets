@@ -68,6 +68,14 @@
       mensalidades: plano.itens.map(function (it) {
         return { n: it.n, vencimento: it.vencimento, estado: it.estado, valor: it.valor, multa: it.valorMulta };
       }),
+      // Tudo o que pagou: inscrição, estágios, documentos e mensalidades, do mais recente para o mais antigo.
+      recibos: (o.pagamentos || []).filter(function (p) { return p.estudanteId === est.id; }).map(function (p) {
+        return {
+          recibo: p.recibo || "", data: String(p.data || "").slice(0, 10), descricao: p.emolumento || p.tipoPagamento || "Pagamento",
+          valor: Number(p.anulado ? p.valorOriginal : p.valorPago) || 0,
+          estado: p.anulado ? "Anulado" : p.confirmado === false ? "A aguardar confirmação" : "Confirmado"
+        };
+      }).sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : a.recibo < b.recibo ? 1 : -1; }),
       dadosBancarios: o.dadosBancarios || null
     };
 

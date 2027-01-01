@@ -30,8 +30,13 @@ test("uid gera identificadores únicos com prefixo", function () {
 test("_fmtNum formata com prefixo, ano letivo e dígitos", function () {
   const s = D.db().settings;
   s.anoLetivo = "2026";
+  const agora = D.now; D.now = () => "2026-05-04T10:00:00";
   assert.strictEqual(D._fmtNum("MIDAS", 7, 6), "MIDAS-2026-000007");
   assert.strictEqual(D._fmtNum("REC", 42, 4), "REC-2026-0042");
+  // O ano vem da data, mesmo que a configuração tenha ficado no ano anterior.
+  D.now = () => "2027-01-02T08:00:00";
+  assert.strictEqual(D._fmtNum("REC", 43, 4), "REC-2027-0043");
+  D.now = agora;
 });
 
 test("nextMatricula incrementa a sequência", function () {

@@ -395,8 +395,8 @@
 
     // ---- Sequence helpers (prefixo/dígitos configuráveis) ------------------
     _fmtNum: function (prefixo, n, digitos) {
-      var s = this.load().settings;
-      return (prefixo || "MIDAS") + "-" + s.anoLetivo + "-" + String(n).padStart(digitos || 4, "0");
+      // O ano é o do dia em que o número se atribui; a contagem continua de um ano para o outro.
+      return (prefixo || "MIDAS") + "-" + String(this.now()).slice(0, 4) + "-" + String(n).padStart(digitos || 4, "0");
     },
     nextMatricula: function () {
       var db = this.load();
