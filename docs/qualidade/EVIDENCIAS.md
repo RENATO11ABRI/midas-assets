@@ -294,3 +294,51 @@ Comandos no início de `supabase/staging/testes-internet.mjs`.
 | INT-11 | A base do curso de 18 meses é 242.500 Kz, com 0 Kz de diferença | Passa |
 | INT-12 | Coordenadores, professor e delegado entram no telemóvel e vêem só os seus ecrãs | Passa |
 | INT-13 | Nenhum erro de programação no percurso | Passa |
+
+## Numeração anual pelos ecrãs e em volume (v46, 010 revista)
+
+Guiões: `testes-numeracao-ecras.mjs` e `testes-numeracao-volume.mjs`, em `supabase/staging/local/`.
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| NUE-01 | Matrícula pelo formulário: recebe o MIDAS e o MAT seguintes | Passa |
+| NUE-02 | Pagamento pelo formulário: o talão mostra o TAL seguinte e ainda não há recibo | Passa |
+| NUE-03 | A Directora confirma no ecrã: sai o REC seguinte e fica a referência do talão | Passa |
+| NUE-04 | A Secretaria imprime duas vezes: o número não muda e a contagem não avança | Passa |
+| NUE-05 | Declaração pelo formulário recebe o DEC seguinte; um certificado não gasta número | Passa |
+| NUE-06 | As colocações em estágio feitas pelo formulário têm número EST, todos diferentes | Passa |
+| NUE-07 | Fecho de caixa de Viana pelo ecrã recebe o CX seguinte | Passa |
+| NUE-08 | Nenhum erro de programação no percurso | Passa |
+| VOL-01 | 5.000 pagamentos em envios de 500, com Viana a registar 20 ao mesmo tempo: nenhum repetido, nenhum buraco | Passa |
+| VOL-02 | 5.000 pagamentos num só envio: a base aguenta e numera todos | Passa |
+| VOL-03 | O mesmo pagamento enviado 30 vezes ao mesmo tempo fica uma só vez e gasta um só número | Passa |
+
+## Importação, professores, disciplinas, horários, calendário e painel (v47)
+
+Guião: `supabase/staging/local/testes-importacao-operacao.mjs`, depois de `arrancar.sh`, `testes-base.mjs` e `testes-navegador.mjs`.
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| IMP-10 | Estudantes: entram com o número antigo e sem número recebem o da base, logo no ecrã | Passa |
+| IMP-11 | Turmas: entra pelo ficheiro, fica certo na base, e a reversão repõe o que estava | Passa |
+| IMP-12 | Pagamentos já recebidos: entra pelo ficheiro, fica certo na base, e a reversão repõe o que estava | Passa |
+| IMP-13 | Dívidas anteriores: entra pelo ficheiro, fica certo na base, e a reversão repõe o que estava | Passa |
+| IMP-14 | Notas: entra pelo ficheiro, fica certo na base, e a reversão repõe o que estava | Passa |
+| IMP-15 | Faltas e presenças: entra pelo ficheiro, fica certo na base, e a reversão repõe o que estava | Passa |
+| IMP-16 | Matrículas (actualizar): entra pelo ficheiro, fica certo na base, e a reversão repõe o que estava | Passa |
+| IMP-17 | Estágios: entra pelo ficheiro, fica certo na base, e a reversão repõe o que estava | Passa |
+| IMP-18 | Professores: entra pelo ficheiro, fica certo na base, e a reversão repõe o que estava | Passa |
+| IMP-19 | Funcionários: entra pelo ficheiro, fica certo na base, e a reversão repõe o que estava | Passa |
+| IMP-20 | A Secretaria só vê as três categorias dela | Passa |
+| IMP-21 | Viana não vê o estudante importado no Zango 2; reverter o lote tira-o da base | Passa |
+| OPE-01 | A Direcção regista um professor; o telefone repetido é recusado; o Coordenador Pedagógico vê-o noutro computador | Passa |
+| OPE-02 | O Coordenador Pedagógico cria a disciplina com esse professor; a repetida é recusada | Passa |
+| OPE-03 | A Secretaria marca a aula; sobreposição da turma e do professor são recusadas | Passa |
+| OPE-04 | Viana não vê o horário do Zango 2; o Coordenador vê | Passa |
+| OPE-05 | A Direcção marca uma data no calendário; fim antes do início e data repetida são recusados | Passa |
+| OPE-06 | A Secretaria do Zango 2 vê a data e não a pode mudar, nem pelo ecrã nem pela base; Viana não a vê no ecrã | Passa |
+| OPE-07 | Uma prova marcada em Académico aparece sozinha no calendário | Passa |
+| REC-03 | Painel: os gráficos «Receita por mês» e «Receita por curso» dão o mesmo que o total recebido | **FALHA** |
+| PRG-01 | Nenhum erro de programação no percurso | Passa |
+
+Repetidos sem alteração de texto: base (v47), navegador (v47), erros (v45, com o RED-01 reescrito), módulos (v47, 27 de 27) e internet (v46, 13 de 13).
