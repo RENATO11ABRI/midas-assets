@@ -369,7 +369,7 @@
     var t = D.turmasAcademicas().filter(function (x) { return x.nome === turma; })[0];
     (t ? t.estudantes : []).forEach(function (e) {
       var s = D.situacao(e);
-      var bloq = p.contexto === "aula" ? s.bloqueios.aulas : s.bloqueios.aulaPratica;
+      var bloq = s.bloqueios.aulas || (p.contexto === "pratica" && !D.praticasDe(e, (D.registoById(p.ref) || {}).data).livre);
       var motivo = s.bloqueios.aulas ? "Mensalidade em atraso" : "Práticas por pagar";
       out.push({ chave: e.id, refId: p.ref, estId: e.id, nome: e.nome, estado: jaMarcado(p.ref, e.id), bloqueado: bloq, motivo: motivo });
     });

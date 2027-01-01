@@ -214,6 +214,31 @@
     return _saveCursoBase.call(D, c);
   };
 
+  // Aulas práticas: cada mês com práticas gasta um mês pago (decisões de 31 Dez 2026).
+  // Meses gastos = meses com aula registada para a turma desde que o estudante está no módulo,
+  // ou com presença ou falta dele. Devolve { pagos, gastos, livre } para o mês de `data`.
+  D.praticasDe = function (est, data) {
+    var mes = String(data || D.now()).slice(0, 7), desde = String(est.moduloDesde || est.inicioAulas || est.dataMatricula || "").slice(0, 10);
+    var emol = (D.load().emolumentos || []).filter(function (x) { return D._normNome(x.nome) === "aula pratica" && x.estado !== "inativo" && (!x.curso || x.curso === est.curso); })
+      .sort(function (a, b) { return (b.curso ? 1 : 0) - (a.curso ? 1 : 0); })[0];
+    var preco = Number(emol && emol.valor) || 0, pagos = 0;
+    D.pagamentosDeEstudante(est.id).forEach(function (p) {
+      if (p.anulado || !D.pagamentoConfirmado(p)) return;
+      linhas(p).forEach(function (l) {
+        if (!tem(l.texto, ["pratica"]) || !(l.valor > 0)) return;
+        pagos += preco ? Math.round(l.valor / preco) : 1; // o arredondamento absorve o desconto do delegado (15%)
+      });
+    });
+    var minhas = {}, usados = {};
+    D.registos("presenca").forEach(function (x) { if (x.contexto === "pratica" && x.estudanteId === est.id) minhas[x.refId] = 1; });
+    D.registos("pratica").forEach(function (x) {
+      var d = String(x.data || "").slice(0, 10);
+      if (d && d.slice(0, 7) < mes && (minhas[x.id] || (est.turma && x.turma === est.turma && d >= desde))) usados[d.slice(0, 7)] = 1;
+    });
+    var gastos = Object.keys(usados).length;
+    return { pagos: pagos, gastos: gastos, livre: pagos > gastos };
+  };
+
   D._situacaoBase = function (est, hoje) {
     var precoDe = D.precosDe(est), r = recebido(est);
     var plano = planoDe(est, hoje, precoDe, r.pags, r.multas);
@@ -225,8 +250,7 @@
     var excepcao = D.registos("excepcao").filter(function (x) {
       return x.estudanteId === est.id && x.activa !== false && x.autorizadoPor && x.nota;
     })[0] || null;
-    var pratica = D.pagoPor(est.id, ["pratica"]);
-    var bloq = R.bloqueios(excepcao ? 0 : plano.emAtraso, pratica.confirmado > 0);
+    var bloq = R.bloqueios(excepcao ? 0 : plano.emAtraso, D.praticasDe(est, hoje).livre);
     return {
       plano: plano, bloqueios: bloq, excepcao: excepcao,
       bloqueado: !excepcao && plano.bloqueado,
