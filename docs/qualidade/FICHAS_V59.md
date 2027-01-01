@@ -379,4 +379,17 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, no 929d15b: nota, presença e ficha do estudante perdidas, no fecho normal e no brusco, sem aviso. Na v57 publicada perde-se só a ficha, no fecho brusco; as notas e presenças novas recuperam-se. A v59 estava pior. O ensaio dos contactos não conta: procurava um id que o sistema substitui. No 5e956a5, N-76d: anular um pagamento e fechar a página podia deixar um aviso falso de recusa, ou a anulação por enviar |
 | Evidência posterior | Réplica da Frente 01: 9 de 9, duas vezes. Nota, ficha, contacto e curso com fecho brusco; resposta perdida; outra pessoa a mudar depois; duas gravações seguidas; dois separadores; fecho normal; fim de sessão. Anulação de pagamento: 6 de 6, nos dois fechos, com e sem chegada, e com outra pessoa a anular primeiro. As gravações seguidas da mesma linha recolhem-se pela ordem em que foram feitas |
 | Teste de regressão | N-76 a N-76d, nos ensaios da Frente 02; test/ordem-gravacoes.test.js |
-| Estado final | Corrigida na v59. Nota, presença, ficha, contacto, colocação e curso confirmados pela Frente 02 na réplica e pela internet; falta confirmar a anulação de pagamento |
+| Estado final | Corrigida na v59 (4019cf0) e confirmada pela Frente 02 na réplica, duas vezes em cada tipo de fecho; falta repetir a anulação pela internet |
+
+## N-77
+
+| Campo | |
+|---|---|
+| Gravidade | Média: envolve dinheiro recebido; a base fica sempre certa |
+| Responsável | Frente 01 |
+| Causa | Uma gravação feita sem internet e recusada quando a ligação volta dava um aviso sem nome nem motivo, e a lista das recusas só existia em Configurações, que a Secretaria não abre. A linha recusada podia continuar nos totais do ecrã |
+| Correcção | O aviso diz quem, quanto, de que dia e porquê. O indicador do menu abre «Recusas por tratar» para todos os perfis, com «Tentar de novo» e «Já tratei disto», que fica no histórico. Cada pessoa vê as suas; a Direcção vê todas as desse navegador. A linha recusada sai logo do ecrã e dos totais, também com internet |
+| Evidência anterior | Frente 02, no 4019cf0: duas corridas, com o dia fechado enquanto a Secretaria estava sem internet. Por ensaiar na v57 |
+| Evidência posterior | Réplica da Frente 01, num ecrã de telemóvel simulado: 7 de 7, incluindo reabrir o dia e repetir sem duplicar |
+| Teste de regressão | N-77, no ensaio da Frente 02 |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |

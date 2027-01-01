@@ -1219,7 +1219,7 @@
       var n = window.MidasSync.pendentes();
       var nf = window.MidasSync.nFalhas ? window.MidasSync.nFalhas() : 0;
       pill.hidden = false;
-      if (nf) { pill.className = "sync-pill off"; pill.textContent = "⚠ " + nf + " falha(s) — ver Configurações › Dados"; pill.title = "Alterações rejeitadas pelo servidor. Abra Configurações › Dados para rever."; }
+      if (nf) { pill.className = "sync-pill off"; pill.textContent = "⚠ Recusas: " + nf + " — ver"; pill.title = "A base recusou estas alterações. Carregue para ver quais e porquê."; }
       else if (!online) { pill.className = "sync-pill off"; pill.textContent = "● Offline" + (n ? " · " + n + " por enviar" : ""); }
       else if (n) { pill.className = "sync-pill pend"; pill.textContent = "↻ A sincronizar " + n + "…"; }
       else { pill.className = "sync-pill ok"; pill.textContent = "● Online"; }
@@ -1228,7 +1228,7 @@
     window.addEventListener("online", render);
     window.addEventListener("offline", render);
     pill.onclick = function () {
-      if (window.MidasSync.nFalhas && window.MidasSync.nFalhas()) { App.navigate("config", { tab: "dados" }); return; }
+      if (window.MidasSync.nFalhas && window.MidasSync.nFalhas()) { closeNav(); V.verRecusas(); return; }
       window.MidasSync.sincronizar().then(render);
     };
     render();

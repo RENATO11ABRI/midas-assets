@@ -155,7 +155,8 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-73 | P2 | Retirar um lote com uma linha em uso marcava-o «Revertido» e deixava-a sem forma de sair (Frente 02) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02 |  |  |
 | N-74 | P2 | Com internet lenta, as presenças marcadas e não guardadas apagavam-se quando chegava a resposta da base (Frente 02) | Corrigida na v59, confirmada pela Frente 02 na réplica e pela internet |  |  |
 | N-75 | P2 | Mudar de turma, data, separador ou menu perdia sem aviso as presenças e as notas por guardar (Frente 02) | Corrigida na v59: pergunta antes de sair; confirmada pela Frente 02 na réplica e pela internet |  |  |
-| N-76 | P1 | Fechar a página antes da resposta da base perdia a gravação sem aviso: notas, presenças e fichas (Frente 02) | Corrigida na v59: a gravação fica escrita no navegador até haver resposta; falta a confirmação da Frente 02 |  |  |
+| N-76 | P1 | Fechar a página antes da resposta da base perdia a gravação sem aviso: notas, presenças e fichas (Frente 02) | Corrigida na v59: a gravação fica escrita no navegador até haver resposta; confirmada pela Frente 02 na réplica |  |  |
+| N-77 | P2 | Um pagamento feito sem internet e recusado depois dava um aviso sem nome nem motivo, e a Secretaria não o conseguia ver (Frente 02) | Corrigida na v59: lista «Recusas por tratar» para todos os perfis; falta a confirmação da Frente 02 |  |  |
 
 ## Melhoria P4
 

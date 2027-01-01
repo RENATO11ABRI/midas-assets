@@ -152,7 +152,7 @@
   // Cada operação tem marca própria: dois separadores não tiram da fila o que o outro lá pôs.
   function marca() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   function outboxGravar(q) {
-    q.forEach(function (o) { if (!o.u) o.u = marca(); });
+    q.forEach(function (o) { if (!o.u) o.u = marca(); if (!o.de && _perfil.id) o.de = _perfil.id; });
     try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(q)); _filaMem = null; _avisoFila = false; } catch (e) {
       _filaMem = q.slice();
       if (!_avisoFila) { _avisoFila = true; toast("O navegador não tem espaço para guardar o que falta enviar. Não feche esta página até voltar a ligação e tudo ficar gravado.", "err"); }
@@ -172,7 +172,7 @@
     var q = outboxLer(), i = op.u ? q.findIndex(function (o) { return o.u === op.u; }) : -1;
     if (i >= 0) { q[i] = op; outboxGravar(q); }
   }
-  function abrirNota(op) { op.u = op.u || marca(); op.j = CURSO + _aba + ":" + String(++_seq).padStart(8, "0"); anotar(op); if (localStorage.getItem(op.j) === null) delete op.j; }
+  function abrirNota(op) { op.u = op.u || marca(); if (!op.de && _perfil.id) op.de = _perfil.id; op.j = CURSO + _aba + ":" + String(++_seq).padStart(8, "0"); anotar(op); if (localStorage.getItem(op.j) === null) delete op.j; }
   function fecharNota(op) { if (op.j) { try { localStorage.removeItem(op.j); } catch (e) {} delete op.j; } }
   function chavesEmCurso() { var l = []; for (var i = 0; i < (localStorage.length || 0); i++) { var k = localStorage.key(i); if (k.indexOf(CURSO) === 0 && k.indexOf(CURSO + _aba + ":") !== 0) l.push(k); } return l.sort(); }
   function recolher(aba) {
@@ -205,7 +205,7 @@
     });
     if (!n) return op;
     if (Object.keys(rever).length) { registarFalha(Object.assign({}, op, { obj: rever }), "A página fechou antes da resposta e a linha mudou entretanto. Ficou o valor que está na base: confirme " + Object.keys(rever).map(function (k) { return (CAMPO[k] || k) + " «" + rever[k] + "»"; }).join(", ") + ".");
-    fail("Uma alteração sua ficou por confirmar. Veja Configurações › Dados."); }
+    fail("Uma alteração sua ficou por confirmar. Carregue em «Recusas», no menu."); }
     return Object.assign({}, op, { obj: fica, vista: l.atualizado_em });
   }
   // A base respondeu que não: este envio não chegou, e pode repetir-se sem dúvidas.
@@ -428,6 +428,11 @@
     return (semNumero ? pedido.select("dados").single() : pedido)
       .then(function (res) {
         if (!res.error) { if (semNumero && res.data) guardarNumero(table, obj, res.data.dados); return; }
+        // Recusada por uma regra da base: repetir dava o mesmo. Diz-se o que foi e fica na lista das recusas.
+        var fichaPorChegar = obj.estudanteId && outboxLer().some(function (o) { return o.table === "estudantes" && idDaOp(o) === obj.estudanteId; });
+        if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429 && !ehErroAuth(res.error) && !fichaPorChegar) {
+          op.recusada = true; registarFalha(op, res.error.message); avisarRecusas([op]); return;
+        }
         // QUALQUER erro (auth OU servidor) → enfileira, para o registo NUNCA se
         // perder. A fila volta a tentar e, se o servidor rejeitar de forma
         // definitiva, fica em "falhas" para revisão (nunca desaparece em silêncio).
@@ -511,9 +516,35 @@
   var FALHAS_KEY = "midas_outbox_falhas_v1";
   function falhasLer() { try { return JSON.parse(localStorage.getItem(FALHAS_KEY) || "[]"); } catch (e) { return []; } }
   function falhasGravar(f) { try { localStorage.setItem(FALHAS_KEY, JSON.stringify(f)); } catch (e) {} notificarSync(); }
+  // Num computador partilhado, cada pessoa vê as suas recusas; a Direcção vê todas.
+  function falhasMinhas() {
+    var dir = _perfil.perfil === "admin" || _perfil.perfil === "directora";
+    return falhasLer().filter(function (f) { return dir || (f.de ? f.de === _perfil.id : podeEscrever(f.table)); });
+  }
+  function semFalhas(quais) { var us = quais.map(chaveFalha); falhasGravar(falhasLer().filter(function (f) { return us.indexOf(chaveFalha(f)) < 0; })); }
+  function chaveFalha(f) { return f.u || f.quando + idDaOp(f); }
+  // O que foi recusado, em palavras: quem, quanto e de que dia.
+  var TABELA = { pagamentos: "Pagamento", estudantes: "Ficha", leads: "Contacto comercial", cursos: "Curso", emolumentos: "Tipo de pagamento", estagios: "Estágio", mensagens: "Mensagem", fechos: "Fecho de caixa", configuracoes: "Configurações" };
+  var REGISTO = { nota: "Nota", presenca: "Presença", turma: "Turma", colocacao: "Colocação em estágio", despesa: "Despesa", devolucao: "Devolução", documento: "Documento" };
+  D.descreverRecusa = function (f) {
+    var o = f.obj || {}, linha = Object.assign({}, (D.db()[f.table] || []).filter(function (x) { return x && x.id === idDaOp(f); })[0], f.antes, o);
+    var nome = linha.estudanteNome || (linha.estudanteId && (D.estudanteById(linha.estudanteId) || {}).nome) || linha.nome || linha.descricao || "";
+    var valor = linha.anulado ? linha.valorOriginal : linha.valorPago != null ? linha.valorPago : linha.valor, dia = linha.data || "";
+    return (f.kind === "delete" ? "Eliminar: " : linha.anulado ? "Anulação: " : "") + (f.table === "registos" ? REGISTO[linha.tipo] || "Registo académico" : TABELA[f.table] || "Registo") +
+      (nome ? " de " + nome : "") + (valor ? ", " + U.moeda(valor) : "") + (dia ? ", dia " + U.dataPT(dia) : "");
+  };
+  // Aviso com nome, valor e motivo; a linha recusada sai logo do ecrã e dos totais.
+  function avisarRecusas(l) {
+    if (!l.length) return;
+    l.forEach(function (op) { if (op.kind === "upsert" && Array.isArray(D.db()[op.table])) { var t = D.db(); t[op.table] = t[op.table].filter(function (x) { return !x || x.id !== idDaOp(op); }); } });
+    try { window.C.toast("Não entrou na base: " + D.descreverRecusa(l[0]) + ". Motivo: " + String(l[0].motivo || "").replace(/\.$/, "") + "." + (l.length > 1 ? " E mais " + (l.length - 1) + "." : "") + " Carregue em «Recusas», no menu, para tratar.", "err", 15000); } catch (e) {}
+    notificarSync();
+    rehidratarQuentes(true, true);
+  }
   function registarFalha(op, motivo) {
+    op.motivo = motivo;
     var f = falhasLer();
-    f.push({ kind: op.kind, table: op.table, obj: op.obj, id: op.id, antes: op.antes, novo: op.novo, erro: motivo, quando: new Date().toISOString() });
+    f.push({ u: op.u || marca(), de: op.de || _perfil.id, kind: op.kind, table: op.table, obj: op.obj, id: op.id, antes: op.antes, novo: op.novo, erro: motivo, quando: new Date().toISOString() });
     falhasGravar(f);
   }
   var _aFazerFlush = false;
@@ -524,8 +555,8 @@
     if (!q.length) { notificarSync(); return Promise.resolve(true); }
     if (q.some(function (o) { return !o.u; })) outboxGravar(q);
     _aFazerFlush = true;
-    var i = 0, houveFalha = false;
-    function fim(val) { _aFazerFlush = false; notificarSync(); return val; }
+    var i = 0, recusas = [];
+    function fim(val) { _aFazerFlush = false; notificarSync(); var l = recusas; recusas = []; avisarRecusas(l); return val; }
     // Sai da fila só o que já teve resposta; o que entrou entretanto, aqui ou noutro separador, fica.
     function guardarResto(resto) {
       var ficam = resto.map(function (o) { return o.u; });
@@ -534,7 +565,6 @@
     function passo() {
       if (i >= q.length) {
         guardarResto([]); // remove só as processadas; mantém as enfileiradas entretanto
-        if (houveFalha) fail("Algumas alterações offline foram rejeitadas pelo servidor (ver consola). Não foram perdidas — ficaram guardadas para revisão.");
         fim(true);
         // O que entrou na fila durante o envio segue já a seguir.
         if (outboxLer().length) setTimeout(flushOutbox, 0);
@@ -557,10 +587,10 @@
             return fim(false);
           }
           // Sem resposta do servidor (rede ou indisponibilidade): mantém na fila.
-          if (!res.status || res.status >= 500) { guardarResto(q.slice(i - 1)); return fim(false); }
+          if (!res.status || res.status >= 500 || res.status === 408 || res.status === 429) { guardarResto(q.slice(i - 1)); return fim(false); }
           // Erro de servidor (RLS, violação de unicidade…): NÃO se perde — guarda-se
           // em "falhas" para revisão manual e prossegue, evitando bloquear a fila.
-          houveFalha = true; registarFalha(op, res.error.message || "erro de servidor"); tirarDaFila([op.u]);
+          recusas.push(op); registarFalha(op, res.error.message || "erro de servidor"); tirarDaFila([op.u]);
           return passo();
         }
         tirarDaFila([op.u]);
@@ -1442,10 +1472,10 @@
     // Atualiza as tabelas quentes a partir do servidor (devolve Promise).
     rehidratar: function (recarregar, forcar) { return rehidratarQuentes(recarregar, forcar); },
     // Falhas: operações que o servidor rejeitou (não se perdem; ficam para revisão).
-    nFalhas: function () { return falhasLer().length; },
-    falhas: function () { return falhasLer(); },
-    reprocessarFalhas: function () {
-      var f = falhasLer();
+    nFalhas: function () { return falhasMinhas().length; },
+    falhas: function () { return falhasMinhas(); },
+    reprocessarFalhas: function (so) {
+      var f = so || falhasMinhas();
       if (!f.length) return Promise.resolve(true);
       var q = outboxLer();
       f.forEach(function (op) {
@@ -1454,13 +1484,14 @@
           : op.kind === "fusao" ? { kind: "fusao", table: op.table, id: op.id, obj: op.obj, antes: op.antes }
           : op.kind === "update" ? { kind: "update", table: op.table, obj: op.obj, antes: op.antes, conferir: true }
           : op.kind === "patch" ? { kind: "patch", table: op.table, id: op.id, obj: op.obj, antes: op.antes }
-          : { kind: "upsert", table: op.table, obj: op.obj });
+          : { kind: "upsert", table: op.table, obj: op.obj, novo: op.novo });
+        q[q.length - 1].de = op.de;
       });
       outboxGravar(q);
-      falhasGravar([]); // saem das falhas; voltam para a fila e tenta-se de novo
+      semFalhas(f); // saem das falhas; voltam para a fila e tenta-se de novo
       return flushOutbox().then(function (ok) { notificarSync(); return ok; });
     },
-    descartarFalhas: function () { falhasGravar([]); return true; },
+    descartarFalhas: function (so) { semFalhas(so || falhasMinhas()); return true; },
     _onChange: null,
     aoMudar: function (cb) { this._onChange = cb; }
   };
