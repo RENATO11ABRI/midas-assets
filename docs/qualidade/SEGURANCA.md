@@ -11,7 +11,7 @@
 | Permissões dos utilizadores | Confirmado na réplica | 006 (57 verificações), 008 (36), 009 (29), 011 (33), 007 (5). Oficial: todas as tabelas com regras de acesso ligadas, nenhuma função aberta a quem não entrou |
 | Contas desactivadas | Confirmado na réplica | 012: com a sessão ainda aberta, a conta desactivada deixa logo de ler estudantes, pagamentos e comprovativos, não regista nada e não se reactiva |
 | Integridade da auditoria | Confirmado | 012: cada alteração deixa quem, quando e o conteúdo; nenhum perfil escreve, altera, apaga ou esvazia. Aplicada na oficial a 1 Jan 2027, 17h02; permissões lidas e iguais às da réplica |
-| Cópias externas automáticas | Programa confirmado; 1.ª execução automática por observar | Execução manual com ficheiros e configuração às 16h47 (53160746277): 19 tabelas e 202 linhas iguais |
+| Cópias externas automáticas | Programa confirmado; a 1.ª execução automática continua por observar (nenhuma até às 18h21 de 1 Jan; próxima às 03h40 de 2 Jan) | Execução manual com ficheiros e configuração às 16h47 (53160746277): 19 tabelas e 202 linhas iguais |
 
 Verificações, na réplica com a 010, a 012 e a 013: 006 57, 007 5, 008 36, 009 29, 010 56, 011 34, 012 23, 013 24, 014 5. Todas passam.
 
