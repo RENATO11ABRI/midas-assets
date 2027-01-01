@@ -4,7 +4,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 
 | Campo | Estado |
 |---|---|
-| Última actualização | 1 Jan 2027, 14h00 (Luanda), pela Frente 01 |
+| Última actualização | 1 Jan 2027, 13h55 (Luanda), pela Frente 01 |
 | Fase oficial | **Fase 6 — Consolidação e sincronização integral**, em execução. Ninguém inicia a Fase 7 |
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
@@ -137,14 +137,14 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Campo | Frente 01 | Frente 02 | Frente 03 |
 |---|---|---|---|
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
-| Data e hora (Luanda) | 1 Jan 2027, 13h58 | 1 Jan 2027, 13h38 | 1 Jan 2027, 13h27 |
+| Data e hora (Luanda) | 1 Jan 2027, 13h55 | 1 Jan 2027, 13h38 | 1 Jan 2027, 13h54 |
 | Fase | 6 | 6 | 6 |
-| Versão de referência | integração v45 | integração v41 | integração v38 |
-| Último commit consultado | `919676c`; `93aa810` (F02), `8dbcbda` (F03) | `85213ce` | `66d2091` |
-| Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-004, FIN-001 a FIN-003 |
-| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001; entregues por validar: FIN-004, EST-001, DES-001 e os ecrãs da BD-005 | QA-002 na v41; INF-001 verificada; INF-002 concluída (`midas-crm` pausado); validadas BD-001, BD-003, FIN-001, FIN-002, ACA-001 e os recibos da POR-001 | BD-001, BD-003, BD-004, FIN-001, FIN-002 e o cálculo da FIN-003 entregues, por validar |
-| Dependências | Validação da Frente 02 na v45; decisões do Director | Frente 01: integrar `bab5dbe`, corrigir CON-04 e REP-01, ecrãs da numeração | Validação da Frente 02; destino da cópia externa e registo livre (Director) |
-| Próxima actividade | Relatório único; depois IMP-001 e ACA-002 | Repetir tudo na próxima versão comum, com a 010 e os ecrãs novos | Apoio à validação da Frente 02 e reconciliação com perfis reais |
+| Versão de referência | integração v45 | integração v41 | integração v45 |
+| Último commit consultado | `919676c`; `93aa810` (F02), `8dbcbda` (F03) | `85213ce` | `919676c` |
+| Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
+| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001; entregues por validar: FIN-004, EST-001, DES-001 e os ecrãs da BD-005 | QA-002 na v41; INF-001 verificada; INF-002 concluída (`midas-crm` pausado); validadas BD-001, BD-003, FIN-001, FIN-002, ACA-001 e os recibos da POR-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
+| Dependências | Validação da Frente 02 na v45; decisões do Director | Frente 01: integrar `bab5dbe`, corrigir CON-04 e REP-01, ecrãs da numeração | Director: desligar o registo livre (ainda ligado às 13h52) e escrever os dois segredos da cópia. Frente 02: revalidar a 010 com o bloqueio por tabela |
+| Próxima actividade | Relatório único; depois IMP-001 e ACA-002 | Repetir tudo na próxima versão comum, com a 010 e os ecrãs novos | Primeira cópia externa e confirmação do registo livre |
 
 ## Como se trabalha
 
