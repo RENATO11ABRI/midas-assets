@@ -22,7 +22,8 @@ const n = (r) => (Array.isArray(r.j) ? r.j.length : "erro " + r.s);
 const recusado = (r) => r.s >= 400 || (Array.isArray(r.j) && r.j.length === 0);
 
 // --- Preparação: contas e fichas fictícias ---
-const c0 = await fn("staging-contas", null, { chave: E.CHAVE });
+let c0; for (let i = 0; i < 20; i++) { c0 = await fn("staging-contas", null, { chave: E.CHAVE }); if (c0.j.contas) break; await new Promise((r) => setTimeout(r, 1000)); } // as funções demoram a abrir
+if (!c0.j.contas) { console.error("staging-contas não respondeu: " + JSON.stringify(c0).slice(0, 200)); process.exit(1); }
 if (c0.j.contas && !c0.j.contas.some((c) => c.erro)) fs.writeFileSync(DIR + "/contas.json", JSON.stringify(c0.j), { mode: 0o600 });
 const contas = JSON.parse(fs.readFileSync(DIR + "/contas.json", "utf8")).contas, S = E.SERVICE;
 const SOBE = { Prefer: "resolution=merge-duplicates" };

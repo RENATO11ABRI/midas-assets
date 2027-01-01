@@ -6,13 +6,17 @@ Resumo e leitura por módulo: `TESTES.md`.
 ## Como repetir
 
 ```
-bash supabase/staging/local/arrancar.sh                     # base nova, com as migrações 001 a 009
+bash supabase/staging/local/arrancar.sh                     # base nova, com todas as migrações
 node supabase/staging/local/testes-base.mjs                 # permissões, com uma sessão real por perfil
 npm i --prefix /tmp/midas-testes playwright-core
 node supabase/staging/local/testes-navegador.mjs            # percurso entre computadores e telemóvel
 node supabase/staging/local/testes-erros.mjs                # erros humanos, rede, módulo, A4, preços, reconciliação
 npm i --prefix /tmp/midas-testes xlsx@0.18.5
 node supabase/staging/local/testes-modulos.mjs              # notas, presenças, estágios, conta, stock, indicação, importação
+node supabase/staging/local/testes-numeracao-ecras.mjs       # os sete números, pelos ecrãs
+node supabase/staging/local/testes-importacao-operacao.mjs   # dez categorias do Excel, professores, horários, calendário
+node supabase/staging/local/testes-operacao-sessoes.mjs      # devoluções, escalas, suspensão, avisos, sessão, alertas, CRM, relatórios
+node supabase/staging/local/testes-simultaneo.mjs            # duas pessoas no mesmo registo, uma sem ligação
 node --test
 bash supabase/staging/local/arrancar.sh limpar
 ```
@@ -342,3 +346,83 @@ Guião: `supabase/staging/local/testes-importacao-operacao.mjs`, depois de `arra
 | PRG-01 | Nenhum erro de programação no percurso | Passa |
 
 Repetidos sem alteração de texto: base (v47), navegador (v47), erros (v45, com o RED-01 reescrito), módulos (v47, 27 de 27) e internet (v46, 13 de 13).
+
+## Operação entre sessões (v55, com a 011)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| DSP-01 | A Secretaria do Zango 2 regista uma despesa e a Directora vê-a na caixa | Passa |
+| DSP-02 | A Secretaria de Viana não vê a despesa do Zango 2 | Passa |
+| DSP-03 | Despesa de 0 Kz ou negativa é recusada | Passa |
+| DEV-01 | A Secretaria não tem como autorizar uma devolução, nem pelo ecrã nem por pedido directo à base | Passa |
+| DEV-02 | Não se devolve mais do que o confirmado: 87.501 Kz recusado, sem contar os 9.000 Kz por confirmar | Passa |
+| DEV-03 | A Directora autoriza 5.000 Kz; a caixa do dia desce 5.000 Kz e a segunda devolução respeita a primeira | Passa |
+| DEV-04 | A Secretaria do Zango 2 vê a devolução com quem autorizou; a de Viana não | Passa |
+| ESC-01 | A Directora cria a escala com o estudante colocado e ela fica na base | Passa |
+| ESC-02 | O Coordenador de Estágios vê a escala, mas não a cria nem altera | Passa |
+| ESC-03 | O estudante vê no portal o hospital, o turno, a hora e o ponto de encontro | Passa |
+| ESC-04 | À terceira falta o estágio fica suspenso para a Directora e no portal, e já não se marca presença | Passa |
+| PRM-01 | Sem práticas pagas o estudante não está livre para a aula prática, para a Direcção e para a Secretaria | Passa |
+| PRM-02 | Um mês pago e por confirmar não liberta; depois de confirmado liberta | Passa |
+| PRM-03 | Duas aulas no mês passado gastam um só mês; este mês volta a pedir pagamento | Passa |
+| PRM-04 | No ecrã de presenças a Directora vê «Práticas por pagar» e não marca «Presente» | Passa |
+| DEL-01 | Aula: a Directora e o delegado podem marcar «Presente» a quem pagou, e não a quem está suspenso por dívida | Passa |
+| DEL-02 | Aula prática: a Directora e o delegado podem marcar «Presente» a quem pagou as práticas, e não a quem não pagou | Passa |
+| DEL-03 | A resposta dada ao delegado só traz dois sim/não por estudante; estudante e sem sessão não a lêem | Passa |
+| SIT-01 | Situação: Coordenadores, delegado e professor vêem só «Pode» ou «Não pode assistir», igual à Direcção, sem valores nem «Suspenso» | Passa |
+| SUS-01 | Uma mensalidade em atraso bloqueia as aulas, mas não suspende; duas suspendem, e todos os perfis vêem o mesmo | Passa |
+| SUS-02 | O quadro da Secretaria mostra «Suspenso» e o valor vencido | Passa |
+| SUS-03 | No portal o estudante suspenso vê a dívida e as notas ocultas | Passa |
+| SUS-04 | Pagamento por confirmar tira a suspensão mas não a dívida (decisão de 31 Dez); confirmado pela Direcção, sai a mensalidade | Passa |
+| SUS-05 | Uma excepção autorizada pela Direcção levanta o bloqueio em todas as sessões; a Secretaria não a pode criar | Passa |
+| SUS-06 | Uma excepção vale até ao próprio dia «Válida até»; no dia seguinte o bloqueio volta, na Direcção e na resposta ao delegado | Passa |
+| DOC-01 | A Secretaria regista uma declaração em preparação e o estudante vê-a no portal | Passa |
+| DOC-02 | O certificado de quem deve não passa a «Pronto para levantar» | Passa |
+| DOC-03 | A Secretaria de Viana não vê o documento do Zango 2 | Passa |
+| DOC-04 | A Secretaria de Viana também não escreve documentos de um estudante do Zango 2 por pedido directo à base; a do Zango 2 escreve | Passa |
+| AVI-01 | Aviso para todos chega ao portal; aviso para Viana não chega a um estudante do Zango 2 | Passa |
+| AVI-02 | Aviso do hospital chega só aos colocados nesse hospital | Passa |
+| AVI-03 | «Li este aviso» fica gravado e continua lido na entrada seguinte | Passa |
+| AVI-04 | Aviso que promete emprego garantido é recusado; a Secretaria não tem o botão | Passa |
+| AVI-05 | Aviso para uma turma que não existe é recusado e não fica gravado | Passa |
+| AVI-06 | Aviso para a turma chega a quem é dela e não a quem é de outra | Passa |
+| APT-01 | Aptidão para a defesa: só contam pagamentos confirmados e o estágio curricular concluído em Académico; certificado e declaração não se exigem | Passa |
+| SES-01 | Aos 14 minutos a sessão continua; passados 15 fecha, pede a senha e recarregar não a reabre | Passa |
+| SES-02 | Quem trabalha não é expulso: mexer na página volta a contar do zero | Passa |
+| SES-03 | A entrada e o fecho por inactividade ficam no histórico, com quem, perfil e unidade | Passa |
+| SES-04 | Só a Direcção lê o histórico; a Secretaria não o vê nem o altera | Passa |
+| SES-05 | O portal do estudante também fecha ao fim de 15 minutos | Passa |
+| ALE-01 | Os alertas da Directora batem certo com a base: por confirmar, anulado, devolução e stock baixo | Passa |
+| ALE-02 | O stock reposto pela Secretaria tira o alerta da Directora | Passa |
+| ALE-03 | A Secretaria não tem o separador de alertas | Passa |
+| FOR-01 | Painel, lista de devedores e resumo semanal contam os mesmos estudantes em formação com atraso | Passa |
+| CRM-01 | A Secretaria cola um contacto e a Directora vê-o na sua sessão | Passa |
+| CRM-02 | Colar o mesmo número outra vez não cria um segundo contacto | Passa |
+| CRM-03 | A mudança de estado feita pela Directora chega à Secretaria, com o histórico | Passa |
+| CRM-04 | Coordenadores não lêem contactos, nem pelo ecrã nem na base | Passa |
+| CRM-05 | Converter abre a matrícula com o nome e o telefone do contacto | Passa |
+| OBS-02 | Sem resposta da base: um só aviso, não imprime sem número e, quando o número chega, imprime com ele | Passa |
+| REL-pagamentos | Relatório «pagamentos»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| REL-receitasMes | Relatório «receitasMes»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| REL-porFormaPagamento | Relatório «porFormaPagamento»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| REL-receitasUnidade | Relatório «receitasUnidade»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| REL-porCurso | Relatório «porCurso»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| NOI-01 | No modo noite o texto das tabelas lê-se (contraste de 4,5 ou mais) e o modo fica só nesse computador | Passa |
+
+A APT-01 falhou na corrida completa por erro dos dados do teste (pagamentos parciais, que a regra não aceita); corrigidos os dados, passou.
+
+## Duas pessoas no mesmo registo (v55)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| SIM-01 | Secretaria muda o horário e Coordenador o professor da mesma turma: ficam os dois | Passa |
+| SIM-02 | A Secretaria sem ligação muda a turma enquanto a Directora muda outro campo: ao voltar ficam os dois | Passa |
+| SIM-03 | Mudam os dois o mesmo campo, um deles sem ligação: fica um só valor, e os dois ecrãs mostram o da base | Passa |
+| SIM-04 | Candidato: a Directora e a Secretaria acrescentam contactos ao mesmo tempo e nenhum se perde | Passa |
+| SIM-05 | A Directora muda um preço e uma unidade nova: as duas Secretarias vêem-nos sem sair do sistema | Passa |
+| SIM-06 | Director e Directora mudam definições diferentes no mesmo instante: ficam as duas | Passa |
+| SIM-07 | Registo eliminado pela Directora: a alteração feita sem ligação pela Secretaria não o ressuscita e fica à vista como falha | Passa |
+| SIM-08 | Dez gravações simultâneas de dois perfis na mesma turma: nenhuma se perde | Passa |
+| SIM-09 | Pagamento: a Secretaria anula e a Directora confirma ao mesmo tempo; o resultado é um só e coerente | Passa |
+
+Repetidos na v55, sem alteração de texto e sem falhas: base 138, navegador 23, erros 17, módulos 27, números pelos ecrãs 8, importação 21 (a REC-03 passa).
