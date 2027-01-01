@@ -438,7 +438,7 @@ a partir da réplica com as migrações 001 a 011 e para um segundo Supabase vaz
 |---|---|---|
 | COP-01 | A cópia oficial correu no repositório privado (execução 53156741376, 16h11) e repôs 16 tabelas e 187 linhas iguais | Passa |
 | COP-02 | Contagem independente da base oficial às 16h18: 14 tabelas e 185 linhas, mais a conta e a identidade, 187 | Passa |
-| COP-03 | O registo público da execução não mostra a ligação nem a palavra-passe | Passa |
+| COP-03 | O registo da execução não mostra a ligação nem a palavra-passe | Passa |
 | COP-04 | O ficheiro está cifrado (AES-256) e não tem nomes nem contas legíveis; a soma sha256 confere | Passa |
 | COP-05 | Palavra-passe errada e ficheiro estragado são recusados, sem escrever nada | Passa |
 | COP-06 | Recusa repor numa base que já tem tabelas | Passa |
