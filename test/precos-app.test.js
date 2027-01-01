@@ -179,3 +179,12 @@ test("valor de cada artigo: nunca acima do preço oficial, em partes só onde se
   assert.strictEqual(erro("Estágio Preliminar", 15000), "");
   assert.strictEqual(erro("Inscrição", 17500, { curso: enf.nome, unidade: "Viana" }), "");
 });
+
+test("quem confirma vê o pagamento que não bate com a tabela", () => {
+  const e = novoEst({ nome: "TESTE aviso" }), g = (o) => D.savePagamento(Object.assign({ estudanteId: e.id, estudanteNome: e.nome, data: D.now(), confirmado: false }, o));
+  const preco = D.precoArtigo("Preliminar", e).valor;
+  assert.match(D.avisoValor(g({ emolumento: "Estágio Preliminar", categoria: "Estágio Preliminar", valorPago: 1 })), /Faltam/);
+  const p = g({ emolumento: "Estágio Preliminar", categoria: "Estágio Preliminar", valorPago: preco - 1 });
+  assert.strictEqual(D.avisoValor(p), "");
+  assert.match(D.avisoValor(g({ emolumento: "Estágio Preliminar", categoria: "Estágio Preliminar", valorPago: 500 })), /preço oficial/);
+});

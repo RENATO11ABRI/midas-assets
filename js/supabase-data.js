@@ -252,6 +252,10 @@
   function enviarFusao(op, vistaEm, vez) {
     return sb.from(op.table).select("dados,atualizado_em").eq("id", op.id).maybeSingle().then(function (res) {
       if (res.error) return res;
+      if (!res.data && !Object.keys(op.antes).length && !vez) return sb.from(op.table).insert({ id: op.id, dados: op.obj, atualizado_em: new Date().toISOString() }).select("dados").then(function (i) {
+        // Outra pessoa criou a mesma linha neste instante: juntam-se as duas.
+        return i.error ? (i.error.code === "23505" ? enviarFusao(op, "", 1) : i) : { error: null, data: i.data[0].dados };
+      });
       if (!res.data) return { error: { message: "este registo já não existe na base: outra pessoa eliminou-o" }, status: 409 };
       var l = res.data, novo = fundir(op.antes, op.obj, l.dados, true);
       if (igual(novo, l.dados)) return { error: null, data: l.dados };
@@ -295,6 +299,10 @@
       if (o.alteracoes && x.alteracoes) Object.assign(o.alteracoes, x.alteracoes);
     });
     return ops.map(function (o) { return o.obj ? { tabela: o.tabela, id: o.id, dados: JSON.parse(JSON.stringify(o.obj)) } : o; });
+  }
+  if (D.gravarLinhaUnica) {
+    var _linhaUnica = D.gravarLinhaUnica;
+    D.gravarLinhaUnica = function (obj, partes) { if (_registosTabela) obj[VER] = "{}"; return _linhaUnica(obj, partes); };
   }
   D.emBloco = function (fn, progresso) {
     if (!_registosTabela) return Promise.resolve().then(fn);
@@ -888,10 +896,13 @@
       if (!_registosTabela || !r) return _renomearRegistoLocal(id, novo);
       return operacaoUnica("renomear", { p_tipo: r.tipo, p_id: id, p_novo: String(novo || "").trim() }, "o nome não pode mudar");
     };
-    D.gravarTurma = function (t) {
+    // `aberta`: a turma como o ecrã a mostrou. Seguem só as diferenças, para não desfazer o que outra pessoa gravou.
+    D.gravarTurma = function (t, aberta) {
       if (!_registosTabela) return _gravarTurmaLocal(t);
-      var dados = Object.assign({}, t); if (!dados.id) dados.id = D.uid("reg");
-      return operacaoUnica("gravar_turma", { p_dados: dados, p_estudantes: (dados.estudantes || []).slice() }, "a turma não pode ser guardada").then(function (d) { return D.registoById(dados.id) || d; });
+      var ids = (t.estudantes || []).slice(), dados = {};
+      Object.keys(t).forEach(function (k) { if (k !== "estudantes" && (!aberta || k === "id" || !igual(t[k], aberta[k]))) dados[k] = t[k]; });
+      if (!dados.id) dados.id = D.uid("reg");
+      return operacaoUnica("gravar_turma", { p_dados: dados, p_estudantes: ids, p_antes: aberta ? (aberta.estudantes || []).slice() : null }, "a turma não pode ser guardada").then(function (d) { return D.registoById(dados.id) || d; });
     };
   }
   D.deleteCurso = function (id) { quiet(base.deleteCurso, [id]); deleteRow("cursos", id); };
@@ -1005,7 +1016,7 @@
   D.confirmarNaBase = function (p) {
     if (!navigator.onLine || modoProtegido()) return Promise.reject(new Error("sem ligação à base, não há número de recibo"));
     return porLinha("pagamentos", p.id, null, function () { return sb.from("pagamentos").update({ dados: p, atualizado_em: new Date().toISOString() }).eq("id", p.id).select("dados"); }).then(function (res) {
-      if (res.error || !(res.data || []).length) { rehidratarQuentes(true, true); throw new Error(res.error ? res.error.message : "sem permissão"); }
+      if (res.error || !(res.data || []).length) { rehidratarQuentes(true, true); throw new Error(!res.error ? "sem permissão" : res.status >= 400 ? res.error.message : "a ligação falhou a meio. Veja na lista se o pagamento já tem recibo antes de repetir"); }
       var l = D.pagamentoById(p.id); return l ? D.acertarUnidade(Object.assign(l, res.data[0].dados)) : res.data[0].dados;
     });
   };
@@ -1255,6 +1266,13 @@
     var mh = document.getElementById("modalHost");
     return !!(mh && mh.classList.contains("open")) || !!document.querySelector('#formInst, #acadCfg, #formMatricula input[name="id"]');
   }
+  // O que se escreveu na página e ainda não se guardou: voltar a desenhar o ecrã apagava-o.
+  function paginaMexida() {
+    return [].some.call(document.querySelectorAll("#view form input, #view textarea, #view .acad-nota, #view .acad-check input"), function (i) {
+      if (i.type === "hidden" || i.type === "file" || i.disabled) return false;
+      return i.type === "radio" || i.type === "checkbox" ? i.checked !== i.defaultChecked : i.value !== i.defaultValue;
+    });
+  }
   var MORNAS = ["cursos", "emolumentos", "estagios", "leads", "mensagens"];
   function rehidratarQuentes(recarregar, forcar) {
     if (_aRehidratar && forcar) return _leitura.then(function () { return rehidratarQuentes(recarregar, true); });
@@ -1292,7 +1310,7 @@
         if (recarregar && window.App && App.refresh) {
           var mh = document.getElementById("modalHost");
           var appEl = document.getElementById("app");
-          if ((!mh || !mh.classList.contains("open")) && appEl && !appEl.hidden) {
+          if ((!mh || !mh.classList.contains("open")) && appEl && !appEl.hidden && !paginaMexida()) {
             try { App.refresh(); } catch (e) {}
           }
         }

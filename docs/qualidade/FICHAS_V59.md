@@ -206,11 +206,11 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Gravidade | Grave |
 | Responsável | Frente 01 e 03 |
 | Causa | Turmas, disciplinas e unidades estavam ligadas pelo nome: mudar o nome de uma turma ou disciplina soltava notas, presenças, provas e avisos |
-| Correcção | Identificador permanente e operação única (017); no ecrã, recusa apagar uma turma com histórico |
+| Correcção | Identificador permanente e operação única (017); uma turma com histórico não se apaga |
 | Evidência anterior | Lida no código; reprodução pedida à Frente 02 |
-| Evidência posterior | Só testes automáticos, sem base: o nome muda e as notas ficam ligadas |
-| Teste de regressão | `test/nomes.test.js` |
-| Estado final | Em correcção: falta a 017 |
+| Evidência posterior | Réplica com a 017, pelo ecrã: nome novo na turma, na disciplina e na unidade; notas, presenças e provas ligadas; o pagamento guarda a unidade da época |
+| Teste de regressão | `test/nomes.test.js`; `supabase/testes/017_identificadores.teste.sql` |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
 
 ## N-64
 
@@ -221,9 +221,9 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Causa | Guardar uma turma gravava a turma e depois cada ficha; a importação gravava linha a linha |
 | Correcção | gravar_turma e gravar_lote (017): cada pedido entra inteiro ou não entra |
 | Evidência anterior | Lida no código; reprodução pedida à Frente 02 |
-| Evidência posterior | Por ensaiar com a base |
-| Teste de regressão | `test/nomes.test.js`; ensaio de interrupção |
-| Estado final | Em correcção: falta a 017 |
+| Evidência posterior | Importação de 1.200 estudantes e de 600 pagamentos com a resposta perdida a meio: nada em falta nem repetido, 20 dias fechados. Navegador fechado a meio: o lote aparece «Incompleto» e retira-se por inteiro. Turma com a resposta perdida: ecrã igual à base |
+| Teste de regressão | `supabase/testes/017_interrupcoes.sh`; ensaio de interrupção |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
 
 ## N-65
 
@@ -234,6 +234,71 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Causa | Sem espaço no navegador, a fila do que falta enviar não se gravava e ninguém era avisado |
 | Correcção | A fila continua em memória, avisa e pede para não fechar a página |
 | Evidência anterior | Lida no código |
-| Evidência posterior | Por ensaiar |
+| Evidência posterior | Navegador sem espaço e sem rede: aviso no ecrã; gravado uma vez quando a rede volta. **Limite:** se a página for fechada à força nesse estado, o que falta enviar perde-se |
 | Teste de regressão | Ensaio de interrupção |
-| Estado final | Corrigida no código; por ensaiar |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-66
+
+| Campo | |
+|---|---|
+| Gravidade | Grave |
+| Responsável | Frente 01 e 03 |
+| Causa | A presença numa aula guardava o nome da turma como referência. Ao mudar o nome da turma, ou do curso nas turmas sem registo, as presenças deixavam de aparecer |
+| Correcção | A presença fica ligada à turma e acompanha o nome, no ecrã e na base (017) |
+| Evidência anterior | Réplica, antes da correcção: 0 presenças visíveis depois de mudar o nome da turma |
+| Evidência posterior | 2 de 2 visíveis e ligadas |
+| Teste de regressão | `test/nomes.test.js`; ensaio de duas sessões |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |
+
+## N-67
+
+| Campo | |
+|---|---|
+| Gravidade | Grave |
+| Responsável | Frente 01 |
+| Causa | Duas pessoas a lançar ao mesmo tempo a mesma presença ou a mesma nota criavam duas linhas |
+| Correcção | Identificador igual para a mesma linha; a segunda gravação junta-se à primeira |
+| Evidência anterior | Réplica, antes da correcção: 2 presenças para 1 estudante; 2 notas, com uma prova em cada uma |
+| Evidência posterior | 1 presença por estudante; 1 nota com as duas provas |
+| Teste de regressão | Ensaio de duas sessões |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |
+
+## N-68
+
+| Campo | |
+|---|---|
+| Gravidade | Grave |
+| Responsável | Frente 01 |
+| Causa | Guardar a pauta ou as presenças enviava todos os valores do ecrã, também os que ninguém tocou: repunha valores antigos por cima dos que outra pessoa acabara de gravar |
+| Correcção | Só segue o que a pessoa escreveu ou marcou nesse ecrã |
+| Evidência anterior | Lida no código; a v58 não foi ensaiada neste caso |
+| Evidência posterior | Com a pauta aberta e uma nota escrita, outra pessoa muda a 1.ª prova de 14 para 17: fica 17, e a nota escrita entra também |
+| Teste de regressão | Ensaio de duas sessões |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |
+
+## N-69
+
+| Campo | |
+|---|---|
+| Gravidade | Grave |
+| Responsável | Frente 01 e 03 |
+| Causa | A primeira versão da operação única da turma substituía a lista inteira: quem guardasse depois tirava o estudante que outra pessoa juntara. Defeito criado nesta correcção (N-64), nunca publicado |
+| Correcção | Seguem só as diferenças; quem está na turma é o que dizem as fichas; quem muda de turma sai da lista da anterior (017) |
+| Evidência anterior | Réplica, antes da correcção: o estudante juntado e o nome novo perdiam-se |
+| Evidência posterior | As duas alterações ficam |
+| Teste de regressão | Ensaio de duas sessões |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-70
+
+| Campo | |
+|---|---|
+| Gravidade | Grave |
+| Responsável | Frente 01 |
+| Causa | A actualização automática (ao voltar à janela) desenhava de novo a página e apagava o que se estava a escrever na pauta, nas presenças e no texto da importação. A matrícula e as configurações já estavam protegidas |
+| Correcção | Os dados actualizam-se, mas a página não se redesenha enquanto houver algo escrito por guardar |
+| Evidência anterior | Réplica: a nota escrita e o texto da importação desapareciam |
+| Evidência posterior | Pauta, importação, matrícula e configurações: o texto fica depois de sair da janela e voltar |
+| Teste de regressão | Ensaio de duas sessões e de foco da janela |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |

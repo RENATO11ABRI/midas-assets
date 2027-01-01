@@ -87,7 +87,7 @@
     });
   }
   function daTurma(t) {
-    return lista().filter(function (r) { return r.id !== t.id && !historia(r) && (r.turmaId ? r.turmaId === t.id : r.turma === t.nome || (r.alvoTipo === "turma" && r.alvo === t.nome)); });
+    return lista().filter(function (r) { return r.id !== t.id && !historia(r) && (r.turmaId ? r.turmaId === t.id : r.turma === t.nome || (r.contexto === "aula" && r.refId === t.nome) || (r.alvoTipo === "turma" && r.alvo === t.nome)); });
   }
   // O que está ligado a uma turma ou disciplina: com isto, não se elimina.
   D.referenciasRegisto = function (id) {
@@ -108,7 +108,7 @@
       return Promise.reject(new Error("Já existe " + (r.tipo === "turma" ? "uma turma" : "uma disciplina") + " com este nome."));
     var velho = r.nome;
     if (r.tipo === "turma") {
-      daTurma(r).forEach(function (x) { if (x.turma === velho) x.turma = nome; if (x.alvoTipo === "turma" && x.alvo === velho) x.alvo = nome; n.registos++; });
+      daTurma(r).forEach(function (x) { if (x.turma === velho) x.turma = nome; if (x.contexto === "aula" && x.refId === velho) x.refId = nome; if (x.alvoTipo === "turma" && x.alvo === velho) x.alvo = nome; n.registos++; });
       D.estudantes().forEach(function (e) { if (e.turma === velho) { e.turma = nome; n.estudantes++; } });
     } else daDisciplina(r).forEach(function (x) { x.disciplina = nome; n.registos++; });
     r.nomesAnteriores = (r.nomesAnteriores || []).filter(function (x) { return x !== nome && x !== velho; }).concat(velho);
@@ -117,6 +117,14 @@
     return Promise.resolve(n);
   };
   /* A turma e as fichas dos seus estudantes gravam-se juntas: ou tudo, ou nada. */
+  // Quem está na turma é o que dizem as fichas.
+  D.membrosDaTurma = function (t) { return t && t.nome ? D.estudantes().filter(function (e) { return e.turma === t.nome; }).map(function (e) { return e.id; }) : []; };
+  // Presenças e notas: duas pessoas a lançar ao mesmo tempo a mesma linha dão o mesmo identificador, e não duas linhas.
+  D.gravarLinhaUnica = function (obj, partes) {
+    obj.id = (obj.tipo === "nota" ? "not_" : "pre_") + partes.map(function (p) { return D._normNome(p).replace(/[^a-z0-9]+/g, "-"); }).join("_");
+    obj.criadoEm = D.now(); obj.criadoPor = (D.auth && D.auth() && (D.auth().nome || D.auth().user)) || "";
+    return D.saveRegisto(obj);
+  };
   D.fichasDaTurma = function (t) {
     var ids = t.estudantes || [], antes = t.id && D.registoById(t.id), velho = antes ? antes.nome : t.nome, l = [];
     D.estudantes().forEach(function (e) {
@@ -365,6 +373,16 @@
       if (falta > 0) l.push("Faltam " + falta.toLocaleString("pt-PT") + " Kz para pagar «" + (it.emolumento || artigo) + "» por completo.");
     });
     return l.join(" ");
+  };
+  // Para quem confirma: o que este pagamento já gravado tem de diferente da tabela. "" quando bate certo.
+  D.avisoValor = function (p) {
+    var est = p && D.estudanteById(p.estudanteId); if (!est || p.importado) return "";
+    var itens = (p.itens && p.itens.length ? p.itens : [{ emolumento: p.emolumento, categoria: p.categoria, valorPago: p.valorPago }]).map(function (it) {
+      var t = (it.categoria || "") + " " + (it.emolumento || ""), a = tipoDaLinha(t) === "inscricao" ? "Inscrição" : D.artigoDoEmolumento(t);
+      // Nestes artigos conta a soma, e este pagamento já lá está.
+      return a === "Inscrição" || UMA_VEZ.indexOf(a) >= 0 ? Object.assign({}, it, { valorPago: 0 }) : it;
+    });
+    return D.erroValorArtigo(est, itens).replace(" Corrija o valor.", "") || D.faltaNoArtigo(est, itens);
   };
   // Total do curso: inscrição e matrícula mais as mensalidades. O campo escrito à mão só serve os cursos sem plano.
   D.totalCurso = function (c) {

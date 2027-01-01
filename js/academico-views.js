@@ -110,6 +110,7 @@
   // spec: { tipo, titulo, campos, validar(obj) -> erro | "", defaults }
   function abrirForm(spec, id) {
     var atual = id ? D.registoById(id) : Object.assign({}, spec.defaults || {});
+    if (id && spec.ler) atual = spec.ler(atual);
     C.modal({
       title: (id ? "Editar " : /^(aula|colocação|escala|excepção|prova|turma)/.test(spec.titulo) ? "Nova " : "Novo ") + spec.titulo,
       body: '<form id="acadForm" class="form-grid">' + spec.campos.map(function (c) { return campoHTML(c, atual[c.k]); }).join("") +
@@ -128,7 +129,7 @@
           bt.disabled = true;
           (tipoNum ? D.alocarNumero(tipoNum) : Promise.resolve("")).then(function (n) {
             if (n) novo.numero = n;
-            return spec.gravar ? spec.gravar(novo) : tipoNum && !novo.id ? D.gravarNovoRegisto(novo) : D.saveRegisto(novo);
+            return spec.gravar ? spec.gravar(novo, atual) : tipoNum && !novo.id ? D.gravarNovoRegisto(novo) : D.saveRegisto(novo);
           }).then(function (r) {
             C.closeModal(); C.toast(tipoNum && r.numero ? "Guardado com o n.º " + r.numero + "." : "Guardado.", "ok"); V.acadRefresh();
           }).catch(function (e) { bt.disabled = false; var el = document.getElementById("acadErro"); if (el) el.textContent = e.message; });
@@ -226,7 +227,8 @@
         return "";
       },
       // A turma passa para a ficha de cada estudante: nome, início das aulas, módulo e delegado. Tudo numa só operação.
-      gravar: function (o) { return D.gravarTurma(o); } },
+      ler: function (r) { return Object.assign({}, r, { estudantes: D.membrosDaTurma(r) }); },
+      gravar: function (o, aberta) { return D.gravarTurma(o, aberta.id ? aberta : null); } },
     provas: { tipo: "provas", titulo: "prova no calendário", pode: "publicarNotas",
       campos: [
         { k: "turma", label: "Turma (vazio = todas)", type: "select", options: function () { return D.turmasAcademicas().map(function (t) { return t.nome; }); } },
@@ -252,7 +254,7 @@
     var linhas = D.registos("turma").sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome)); }).map(function (r) {
       var del = r.delegadoId ? nomeEst(r.delegadoId) : "—";
       return [U.esc(r.nome), U.esc(r.curso || ""), U.esc(r.unidade || ""), U.esc(r.periodo || ""), "Módulo " + U.esc(r.modulo || "1"),
-        U.esc(U.dataPT ? U.dataPT(r.inicioAulas) : r.inicioAulas), (r.estudantes || []).length + " estudantes", U.esc(r.professor || "—"), U.esc(del), accoesLinha("turma", r)];
+        U.esc(U.dataPT ? U.dataPT(r.inicioAulas) : r.inicioAulas), D.membrosDaTurma(r).length + " estudantes", U.esc(r.professor || "—"), U.esc(del), accoesLinha("turma", r)];
     });
     return cartao("Turmas", tabela(["Turma", "Curso", "Unidade", "Horário", "Módulo", "Início", "Estudantes", "Professor", "Delegado", ""], linhas, "Ainda não há turmas criadas."),
       pode("turmas") ? btn("Criar turma", "novo:turma", "", "btn-primary") : "");
@@ -260,10 +262,10 @@
 
   ABA.confirmar = function () {
     var cfg = D.cfgAcademico();
-    var pend = D.pagamentosPorConfirmar();
+    var pend = D.pagamentosPorConfirmar(), aviso1 = function (p) { return D.avisoValor ? D.avisoValor(p) : ""; };
     var linhas = pend.map(function (p) {
       return [U.esc(D.numeroDoc(p) || "—"), U.esc(p.estudanteNome || nomeEst(p.estudanteId)), U.esc(p.emolumento || p.categoria || ""),
-        kz(p.valorPago), U.dataPT(p.data), U.esc(p.unidade || ""), U.esc(p.funcionario || ""),
+        kz(p.valorPago) + (aviso1(p) ? '<div class="help" style="color:var(--danger)">' + U.esc(aviso1(p)) + "</div>" : ""), U.dataPT(p.data), U.esc(p.unidade || ""), U.esc(p.funcionario || ""),
         pode("confirmar") ? btn("Confirmar", "confirmarPag", p.id, "btn-primary") : badge("A aguardar a Direcção", "warn")];
     });
     var aviso = cfg.confirmacaoObrigatoria
@@ -372,10 +374,12 @@
     return cartao("Presenças", barra + corpo);
   };
   // Linhas da lista de presenças do contexto escolhido.
+  // Na aula, a referência é a turma; a turma muda de nome e a presença vai com ela.
+  function refDe(x) { return x.contexto === "aula" ? x.turma || x.refId : x.refId; }
   function linhasPresenca() {
     var p = st.pres, out = [];
     var jaMarcado = function (refId, estId) {
-      var r = D.registos("presenca").filter(function (x) { return x.contexto === p.contexto && x.refId === refId && x.estudanteId === estId && x.data === p.data; })[0];
+      var r = D.registos("presenca").filter(function (x) { return x.contexto === p.contexto && refDe(x) === refId && x.estudanteId === estId && x.data === p.data; })[0];
       return r ? r.estado : "";
     };
     if (p.contexto === "estagio") {
@@ -579,11 +583,13 @@
     linhasPresenca().forEach(function (l) {
       var el = document.querySelector('input[name="pr_' + l.chave + '"]:checked');
       if (!el) return;
-      var ex = D.registos("presenca").filter(function (x) { return x.contexto === p.contexto && x.refId === l.refId && x.estudanteId === l.estId && x.data === p.data; })[0];
+      var ex = D.registos("presenca").filter(function (x) { return x.contexto === p.contexto && refDe(x) === l.refId && x.estudanteId === l.estId && x.data === p.data; })[0];
+      // O que já vinha marcado e ninguém tocou aqui não se grava: outra pessoa pode tê-lo mudado entretanto.
+      if (ex && (ex.estado === el.value || el.defaultChecked)) return;
       var reg = ex || { tipo: "presenca", contexto: p.contexto, refId: l.refId, estudanteId: l.estId, data: p.data };
-      if (reg.estado === el.value) return;
-      reg.estado = el.value;
-      D.saveRegisto(reg); n++;
+      if (!ex && p.contexto === "aula") reg.turma = l.refId;
+      reg.estado = el.value; n++;
+      if (ex) D.saveRegisto(reg); else D.gravarLinhaUnica(reg, [p.contexto, l.refId, l.estId, p.data]);
     });
     C.toast(n ? n + " presença(s) guardada(s)." : "Nada para guardar.", "ok");
     V.acadRefresh();
@@ -596,6 +602,7 @@
       var o = porEst[i.getAttribute("data-est")] = porEst[i.getAttribute("data-est")] || {};
       var v = i.value.trim();
       o[i.getAttribute("data-k")] = v === "" ? "" : Math.max(0, Math.min(20, Number(v)));
+      if (v !== i.defaultValue.trim()) (o.mexidas = o.mexidas || []).push(i.getAttribute("data-k"));
     });
     var cont = 0;
     Object.keys(porEst).forEach(function (estId) {
@@ -603,10 +610,14 @@
       var v = porEst[estId];
       var vazio = ["p1", "p2", "exame", "recurso"].every(function (k) { return v[k] === ""; });
       if (!reg && vazio) return;
+      var nova = !reg, publica = publicar && !vazio;
+      if (!v.mexidas && !publica) return;
       reg = reg || { tipo: "nota", estudanteId: estId, turma: n.turma, modulo: n.modulo, disciplina: n.disciplina };
-      ["p1", "p2", "exame", "recurso"].forEach(function (k) { reg[k] = v[k]; });
-      if (publicar && !vazio) { reg.publicada = true; reg.publicadaEm = D.now(); }
-      D.saveRegisto(reg); cont++;
+      // Só segue o que se escreveu aqui: outro professor pode ter lançado as outras provas entretanto.
+      (v.mexidas || []).forEach(function (k) { if (!nova || v[k] !== "") reg[k] = v[k]; });
+      if (publica) { reg.publicada = true; reg.publicadaEm = D.now(); }
+      if (nova) D.gravarLinhaUnica(reg, [n.turma, n.modulo, n.disciplina, estId]); else D.saveRegisto(reg);
+      cont++;
     });
     C.toast(publicar ? "Pauta publicada no portal (" + cont + " estudantes)." : "Notas guardadas.", "ok");
     V.acadRefresh();

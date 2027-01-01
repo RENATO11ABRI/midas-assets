@@ -243,7 +243,7 @@ alter policy p_registos_read on public.registos using (
     else (select public.e_equipa())
   end);
 alter policy p_transf_ler on public.transferencias using (public.meu_perfil() in ('admin','directora') or (public.meu_perfil() = 'secretaria' and public.minha_unidade() in (origem, destino)));
-drop function if exists public.renomear(text, text, text), public.gravar_turma(jsonb, text[]), public.gravar_lote(jsonb), public.nomes_com(jsonb, text, text), public.guarda_nomes(), public.acerta_unidades(),
+drop function if exists public.renomear(text, text, text), public.gravar_turma(jsonb, text[], text[]), public.gravar_lote(jsonb), public.nomes_com(jsonb, text, text), public.guarda_nomes(), public.acerta_unidades(),
   public.lista_unidades(), public.liga_unidade_perfil(), public.liga_ids(), public.liga_ref(jsonb, jsonb, text, boolean), public.ref_disciplina(text, text, text), public.ref_id(text, text), public.ref_nome(text, text), public.nomes_unidade(text);
 drop index if exists public.registos_nomes_idx;
 drop table if exists public.unidades;
