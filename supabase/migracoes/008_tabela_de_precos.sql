@@ -91,8 +91,4 @@ revoke all on function public.portal_precos() from public, anon;
 grant execute on function public.portal_precos() to authenticated;
 commit;
 
--- REVERTER (não apaga os preços guardados):
---   drop trigger if exists guarda_preco on public.registos;
---   drop function if exists public.fn_guarda_preco(); drop function if exists public.portal_precos();
---   drop index if exists public.registos_preco_unico;
---   drop policy if exists p_registos_preco on public.registos; drop policy if exists p_registos_preco_escrita on public.registos;
+-- Reversão: reverter/008_reverter.sql (não apaga os preços guardados).

@@ -298,14 +298,18 @@
 
   function afterFecho() {
     var hoje = U.hoje();
+    var unidadeFecho = function () { return document.getElementById("fcUnidade").value || "Todas"; };
+    var falta = D.caixaPorFechar(window.MidasPerfil ? window.MidasPerfil.unidade() : "");
+    if (falta && falta.unidade) document.getElementById("fcUnidade").value = falta.unidade;
     var calc = function () {
       var data = document.getElementById("fcData").value || hoje;
       var func = document.getElementById("fcFunc").value || "";
-      V.renderFechoResumo(data, func);
+      V.renderFechoResumo(data, func, unidadeFecho());
     };
-    document.getElementById("fcData").value = hoje;
+    document.getElementById("fcData").value = falta ? falta.dia : hoje;
     document.getElementById("fcData").addEventListener("change", calc);
     document.getElementById("fcFunc").addEventListener("change", calc);
+    document.getElementById("fcUnidade").addEventListener("change", calc);
     calc();
     V.renderFechosGuardados();
 
@@ -324,32 +328,34 @@
       // A pessoa mudou de página enquanto se actualizavam os pagamentos: não fecha nada.
       if (!document.getElementById("fcData")) { C.toast("O fecho não foi gravado: a página mudou. Volte a Fecho de Caixa.", "err"); return; }
       var data = document.getElementById("fcData").value || hoje;
-      var func = document.getElementById("fcFunc").value || "";
-      var resumo = V._resumoCaixa(data, func);
-      if (!resumo.recibos.length) { C.toast("Não há recibos para esta data/funcionário.", "err"); return; }
+      var func = document.getElementById("fcFunc").value || "", un = unidadeFecho();
+      var resumo = V._resumoCaixa(data, func, un);
+      if (!resumo.recibos.length) { C.toast("Não há recibos para esta data, unidade e funcionário.", "err"); return; }
+      var repetido = func ? "" : D.erroFecho(data, un);
+      if (repetido) { C.toast(repetido, "err"); return; }
       // Sequência: confirmação → recibo → fecho. Não se fecha um dia com talões por confirmar.
       var porConf = resumo.recibos.filter(function (p) { return p.confirmado === false && !p.anulado; });
       if (porConf.length) { C.toast("Há " + porConf.length + " pagamento(s) deste dia por confirmar. A Direcção tem de confirmar ou anular antes do fecho.", "err"); return; }
       var a = D.auth();
       var fecho = {
-        data: data, funcionario: func || "Todos",
+        data: data, unidade: un, funcionario: func || "Todos",
         totais: resumo.totais, porEmol: resumo.porEmol, porFunc: resumo.porFunc,
         totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
         recibos: resumo.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
         observacoes: document.getElementById("fcObs").value || "",
         estado: "fechado", fechadoPor: a.nome || a.user, fechadoEm: U.agoraISO()
       };
-      D.saveFecho(fecho);
-      C.toast("Fecho de caixa guardado.", "ok");
-      V.renderFechosGuardados();
+      Promise.resolve(D.gravarFecho ? D.gravarFecho(fecho) : D.saveFecho(fecho)).then(function () {
+        C.toast("Fecho de caixa guardado (" + un + ").", "ok"); V.renderFechosGuardados();
+      }).catch(function (e) { C.toast(e.message, "err"); V.renderFechosGuardados(); });
     };
     // Constrói o documento de fecho a partir dos campos atuais.
     var construirFecho = function () {
       var data = document.getElementById("fcData").value || hoje;
-      var func = document.getElementById("fcFunc").value || "";
-      var resumo = V._resumoCaixa(data, func);
+      var func = document.getElementById("fcFunc").value || "", un = unidadeFecho();
+      var resumo = V._resumoCaixa(data, func, un);
       return { data: data, html: C.fechoHTML({
-        data: data, funcionario: func || "Todos", totais: resumo.totais,
+        data: data, unidade: un, funcionario: func || "Todos", totais: resumo.totais,
         porEmol: resumo.porEmol, porFunc: resumo.porFunc,
         totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
         recibos: resumo.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
@@ -897,10 +903,10 @@
       var editing = !!fd.get("id");
       var erroF = validarFicha(fd, editing);
       if (erroF) { C.toast(erroF, "err"); return; }
-      if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO())) {
+      if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO(), fd.get("unidade") || "")) {
         C.toast("O caixa de hoje já está fechado: não é possível receber esta inscrição. Nada foi gravado.", "err"); return;
       }
-      if (!editing && V.caixaBloqueadoModal()) return;   // exige fecho do caixa do dia anterior
+      if (!editing && V.caixaBloqueadoModal(fd.get("unidade"))) return;   // exige fecho do caixa do dia anterior
       var btn = document.getElementById("matGerar");
       var restoreBtn = function () {
         if (btn) { btn.disabled = false; btn.textContent = editing ? "Guardar alterações" : "Gerar matrícula"; }

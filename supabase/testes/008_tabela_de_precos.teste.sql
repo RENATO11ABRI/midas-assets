@@ -1,5 +1,6 @@
 -- Teste da migração 008 numa RÉPLICA com contas fictícias (nunca na base oficial). Espera 29 linhas «ok» e nenhuma «FALHA».
 \set QUIET on
+begin;
 grant all on public.registos to authenticated;
 update perfis set unidade='Zango 2' where nome='TESTE Secretaria 1';
 insert into estudantes(id,dados) values ('e1','{"id":"e1","nome":"T1","curso":"Curso Médio de Enfermagem","unidade":"Zango 2"}'),('e2','{"id":"e2","nome":"T2","curso":"Curso Médio de Enfermagem","unidade":"Viana"}');
@@ -42,3 +43,4 @@ select t('revogar','TESTE Director',up('a','{"valor":14000,"estado":"Confirmado"
 select t('novo preço igual após revogar','TESTE Director',up('b','{"valor":15000}'),'15000');
 select t('apagar por confirmar','TESTE Director','delete from public.registos where id=''b'' returning id','^b$');
 select t('outros registos sem efeito','TESTE Director','insert into public.registos(id,dados) values (''av'',''{"tipo":"aviso"}'') returning id','^av$');
+rollback;
