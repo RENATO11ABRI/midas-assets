@@ -1,6 +1,6 @@
 # Auditoria geral — matriz única das falhas
 
-Actualizado a 1 Jan 2027 pela Frente 01. Versão testada: `integração v45`. Base: réplica isolada com as migrações 001 a 010 e dados marcados «TESTE».
+Actualizado a 1 Jan 2027 pela Frente 01. Versão testada: `integração v46`. Base: réplica isolada com as migrações 001 a 010 e dados marcados «TESTE».
 
 - **Resolvida no ramo central** quer dizer: corrigida e com todos os testes da linha a passar nesta versão. **Nada está publicado nem aplicado na base oficial.**
 - A validação independente da Frente 02 está em `TESTES.md` e `EVIDENCIAS.md`.
@@ -99,4 +99,4 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 
 ## Melhoria P4
 
-Com 10.000 estudantes, a lista Situação demora mais do que os 3 s definidos como limite (teste PERF-10000: —). Com 5.000 cumpre.
+Com 10.000 estudantes, a lista Situação demora mais do que os 3 s definidos como limite (teste PERF-10000: passa). Com 5.000 cumpre.

@@ -1,9 +1,9 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v45 (`919676c`).
+Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v46 (`d2e9233`).
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
-O nível 4 é só o que a Frente 02 validou, na v41 (`qualidade/TESTES.md`); a v45 está a ser repetida. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
+O nível 4 é só o que a Frente 02 validou, na v41 (`qualidade/TESTES.md`); a v46 está a ser repetida. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
 **Nenhuma funcionalidade está no nível 5 ou 6**: nada disto foi aplicado na base oficial nem publicado.
 
 | N.º | Funcionalidade | Nível | O que falta para subir |

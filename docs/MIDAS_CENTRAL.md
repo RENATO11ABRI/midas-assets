@@ -4,17 +4,17 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 
 | Campo | Estado |
 |---|---|
-| Última actualização | 1 Jan 2027, 13h55 (Luanda), pela Frente 01 |
+| Última actualização | 1 Jan 2027, 14h00 (Luanda), pela Frente 01 |
 | Fase oficial | **Fase 6 — Consolidação e sincronização integral**, em execução. Ninguém inicia a Fase 7 |
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
 | Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
-| **Versão comum de trabalho** | **integração v45** (valor de `CACHE` em `sw.js`), commit `919676c` |
-| Última versão validada pela Frente 02 | integração v41, commit `85213ce`. A v45 está em validação |
+| **Versão comum de trabalho** | **integração v46** (valor de `CACHE` em `sw.js`), commit `d2e9233`. A v46 é a v45 (`919676c`) mais a entrada da demonstração; não muda regras nem base |
+| Última versão validada pela Frente 02 | integração v41, commit `85213ce`. A v46 está em validação |
 | Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Só tem as alterações 001 a 005 |
 | Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 009 aplicadas, 010 por aplicar. 13 de 13 testes pela internet com a v41 |
 | Bases de testes locais | `supabase/staging/local/arrancar.sh` (Frente 02) e a réplica PostgreSQL + PostgREST (Frente 01) |
-| Demonstração privada | `https://midas-assets-git-claude-inte-761172-renato-de-almeidas-projects.vercel.app`, sempre com a última versão do ramo. Pede a conta Vercel do Director e depois uma das contas fictícias do `midas-staging` |
+| Demonstração privada | `https://midas-assets-git-claude-inte-761172-renato-de-almeidas-projects.vercel.app`, sempre com a última versão do ramo. Pede a conta Vercel do Director. Com `/?demo` no fim abre a demonstração por perfis, sem senha; sem isso pede uma conta fictícia do `midas-staging` |
 
 ## Alterações à base de dados
 
@@ -113,8 +113,8 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 
 | Conjunto | Quem | Versão | Resultado |
 |---|---|---|---|
-| Regras de cálculo (`node --test`) | 01 | v45 | 140 de 140 |
-| Réplica com navegador, com a 010 | 01 | v45 | Ver `qualidade/VERIFICACOES_AUDITORIA.md` |
+| Automáticos (`node --test`) | 01 | v46 | 142 de 142 |
+| Réplica com navegador, com a 010 | 01 | v45 | 172 de 172 (`qualidade/VERIFICACOES_AUDITORIA.md`) |
 | SQL das migrações | 01, 02 e 03 | — | 006: 56; 007: 5; 008: 37; 009: 29; 010: 56. Todos passam |
 | Base de dados com sessões reais | 02 | v41 | 138 de 138 |
 | Percurso no navegador | 02 | v41 | 23 de 23 |
@@ -126,7 +126,7 @@ São conjuntos diferentes, com verificações que em parte se repetem: **não se
 
 ## Próximas prioridades
 
-1. Frente 02: repetir tudo na v45 e aplicar a 010 revista no `midas-staging`.
+1. Frente 02: repetir tudo na v46 e aplicar a 010 revista no `midas-staging`.
 2. Frente 01: relatório único à Direcção-Geral.
 3. Director: registo livre, segredos da cópia externa e autorização das alterações 006 a 009.
 
@@ -139,8 +139,8 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
 | Data e hora (Luanda) | 1 Jan 2027, 13h55 | 1 Jan 2027, 13h38 | 1 Jan 2027, 13h54 |
 | Fase | 6 | 6 | 6 |
-| Versão de referência | integração v45 | integração v41 | integração v45 |
-| Último commit consultado | `919676c`; `93aa810` (F02), `8dbcbda` (F03) | `85213ce` | `919676c` |
+| Versão de referência | integração v46 | integração v41 | integração v45 |
+| Último commit consultado | `d2e9233`; `93aa810` (F02), `8dbcbda` (F03) | `85213ce` | `919676c` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
 | Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001; entregues por validar: FIN-004, EST-001, DES-001 e os ecrãs da BD-005 | QA-002 na v41; INF-001 verificada; INF-002 concluída (`midas-crm` pausado); validadas BD-001, BD-003, FIN-001, FIN-002, ACA-001 e os recibos da POR-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
 | Dependências | Validação da Frente 02 na v45; decisões do Director | Frente 01: integrar `bab5dbe`, corrigir CON-04 e REP-01, ecrãs da numeração | Director: desligar o registo livre (ainda ligado às 13h52) e escrever os dois segredos da cópia. Frente 02: revalidar a 010 com o bloqueio por tabela |

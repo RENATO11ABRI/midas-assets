@@ -6,7 +6,7 @@ Actualizado a 1 Jan 2027 pela Frente 01. Cada verificação tem um só ID; a mes
 
 | Número | O que era | Relação com os outros |
 |---|---|---|
-| 77, 92, 94 | O mesmo conjunto automático (`node --test`), em três momentos da mesma manhã | Cada um contém o anterior. Hoje são **140**, todos a passar |
+| 77, 92, 94 | O mesmo conjunto automático (`node --test`), em três momentos da mesma manhã | Cada um contém o anterior. Hoje são **142**, todos a passar |
 | 103, 148, 149 | A lista de verificações da auditoria, em três versões: site publicado, ramo de trabalho, versão corrigida | A mesma lista. O site não tem o Académico nem o portal, por isso tem menos |
 | 38 falhas | Problemas distintos encontrados por essa lista | Uma falha pode reprovar várias verificações |
 | 11 críticas | Parte das 38 | Não se somam às 38 |
@@ -15,18 +15,18 @@ Actualizado a 1 Jan 2027 pela Frente 01. Cada verificação tem um só ID; a mes
 
 ## Conjuntos em vigor
 
-| Conjunto | Como se corre | Resultado em `integração v45` |
+| Conjunto | Como se corre | Resultado em `integração v46` |
 |---|---|---|
-| Regras de cálculo | `node --test` | 140 de 140 |
+| Regras de cálculo | `node --test` | 142 de 142 |
 | Base de dados | `supabase/testes/*.sql`, com `psql -v ON_ERROR_STOP=1` | 006: 56 de 56; 007: 5 de 5; 008: 37 de 37; 009: 29 de 29; 010: 56 de 56 |
 | Aplicar, reverter e reaplicar 006–009 | `supabase/migracoes/` e `reverter/` | A estrutura volta ao ponto de partida; as tabelas novas ficam, para não perder dados |
-| Réplica com navegador | Blocos abaixo | **171 de 171** |
+| Réplica com navegador | Blocos abaixo | **172 de 172** |
 
 ## Réplica com navegador
 
 Resultado por versão. «—»: a verificação não existia ou não se aplicava. As alterações aos testes estão no fim.
 
-| ID | Área | Verificação | Site publicado | Ramo antigo | Versão corrigida | integração v45 |
+| ID | Área | Verificação | Site publicado | Ramo antigo | Versão corrigida | integração v46 |
 |---|---|---|---|---|---|---|
 | AC-01 | Académico | Os 11 separadores do Académico abrem com conteúdo | — | passa | passa | passa |
 | AC-02 | Académico | Criar hospital fica na base | — | passa | passa | passa |
@@ -120,7 +120,7 @@ Resultado por versão. «—»: a verificação não existia ou não se aplicava
 | INT-09 | Interrupção | Base lenta a arrancar (o que aconteceu hoje às 10:38) | falha | falha | passa | passa |
 | PERF-100 | Desempenho | 100 estudantes e 500 pagamentos: tudo carregado, ecrãs até 3 s | — | passa | passa | passa |
 | PERF-1000 | Desempenho | 1000 estudantes e 5000 pagamentos: tudo carregado, ecrãs até 3 s | — | passa | passa | passa |
-| PERF-10000 | Desempenho | 10000 estudantes e 50000 pagamentos | — | falha | falha | — |
+| PERF-10000 | Desempenho | 10000 estudantes e 50000 pagamentos: tudo carregado, ecrãs até 3 s | — | falha | falha | passa |
 | PERF-500 | Desempenho | 500 estudantes e 2500 pagamentos: tudo carregado, ecrãs até 3 s | — | passa | passa | passa |
 | PERF-5000 | Desempenho | 5000 estudantes e 25000 pagamentos: tudo carregado, ecrãs até 3 s | — | falha | passa | passa |
 | PF-coord | Perfis | Coordenador: menu limitado às suas funções | falha | falha | passa | passa |
