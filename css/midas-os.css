@@ -56,3 +56,9 @@ html.demo-sem-conta #app, html.demo-sem-conta #loginScreen { display: none !impo
 @media print { #demoFaixa, #demoEntrada { display: none !important; } }
 @media (max-width: 640px) { .fin-kpi-v { font-size: 19px; } #demoFaixa { font-size: 11px; } }
 .tab.active { color: #008F00; border-bottom-color: #008F00; }
+/* Operação */
+.op-n { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: #C62828; color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
+.op-n[hidden] { display: none; }
+.op-comp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.op-senha { border-left: 4px solid #008F00; padding: 14px 18px; }
+@media (max-width: 640px) { #opRoot .tabs { flex-wrap: nowrap; overflow-x: auto; } #opRoot .tab { white-space: nowrap; } }

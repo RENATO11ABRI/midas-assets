@@ -16,9 +16,9 @@
   };
   // Ecrãs de cada perfil. Sem entrada aqui = todos os ecrãs (Direcção).
   var ROTAS = {
-    secretaria: ["dashboard", "matricula", "recibos", "estudantes", "turmas", "cursos", "pagamentos", "devedores", "fecho", "financas", "academico", "crm", "importar"],
-    financeiro: ["dashboard", "recibos", "pagamentos", "devedores", "fecho", "financas", "academico", "relatorios"],
-    coordenador: ["academico", "turmas", "cursos"],
+    secretaria: ["dashboard", "matricula", "recibos", "estudantes", "turmas", "cursos", "pagamentos", "devedores", "fecho", "financas", "academico", "operacao", "crm", "importar"],
+    financeiro: ["dashboard", "recibos", "pagamentos", "devedores", "fecho", "financas", "academico", "operacao", "relatorios"],
+    coordenador: ["academico", "operacao", "turmas", "cursos"],
     coordenador_estagios: ["academico"],
     professor: ["academico"],
     delegado: ["academico"]

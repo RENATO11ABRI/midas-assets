@@ -139,9 +139,12 @@
       return modeloDoServidor(r.j);
     });
   }
-  function trocarSenha(nova) {
+  function trocarSenha(nova, bi) {
     if (!nova || nova.length < 8) return Promise.reject(new Error("A senha nova tem de ter pelo menos 8 caracteres."));
-    return pedir("/auth/v1/user", { password: nova }, sessao.token, "PUT").then(function (r) {
+    return pedir("/rest/v1/rpc/portal_activar", { p_bi: bi }, sessao.token).then(function (r) {
+      if (!r.ok || r.j !== true) throw new Error("O número do BI não coincide com a sua ficha. Confirme-o na Secretaria.");
+      return pedir("/auth/v1/user", { password: nova }, sessao.token, "PUT");
+    }).then(function (r) {
       if (!r.ok) throw new Error("Não foi possível mudar a senha. Escolha outra senha.");
       return pedir("/rest/v1/rpc/portal_senha_trocada", {}, sessao.token);
     }).then(function () { estado.trocarSenha = false; });
@@ -306,13 +309,14 @@
       if (!estado.trocarSenha) { abrir(m, "servidor", null); return; }
       // Primeira activação: a senha entregue pela Secretaria tem de ser trocada antes de ver a ficha.
       app.innerHTML = "<h1>Escolha a sua senha</h1><p class='p-sub'>É o seu primeiro acesso. Escolha uma senha só sua, com pelo menos 8 caracteres.</p>" +
-        "<div class='p-card'><div class='p-campo'><label for='pNova'>Senha nova</label><input id='pNova' type='password' autocomplete='new-password'></div>" +
+        "<div class='p-card'><div class='p-campo'><label for='pBI'>Número do seu BI</label><input id='pBI' autocomplete='off' autocapitalize='characters'></div>" +
+        "<div class='p-campo'><label for='pNova'>Senha nova</label><input id='pNova' type='password' autocomplete='new-password'></div>" +
         "<div class='p-campo'><label for='pNova2'>Repita a senha</label><input id='pNova2' type='password' autocomplete='new-password'></div>" +
         "<div id='pErro2' class='p-erro' role='alert'></div><button class='p-btn' id='pGuardarSenha' type='button'>Guardar e entrar</button></div>";
       document.getElementById("pGuardarSenha").onclick = function () {
         var a1 = document.getElementById("pNova").value, a2 = document.getElementById("pNova2").value, e2 = document.getElementById("pErro2");
         if (a1 !== a2) { e2.textContent = "As duas senhas não são iguais."; return; }
-        trocarSenha(a1).then(function () { abrir(m, "servidor", null); }, function (x) { e2.textContent = x.message; });
+        trocarSenha(a1, document.getElementById("pBI").value).then(function () { abrir(m, "servidor", null); }, function (x) { e2.textContent = x.message; });
       };
     }, function (e) { erro.textContent = e.message || "Não foi possível entrar."; });
   });
