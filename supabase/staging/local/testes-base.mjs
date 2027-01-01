@@ -178,6 +178,33 @@ if ((await rpc("portal_precos", AL)).s !== 404) {
   const rev = (t, desde) => mudar("registos", t, "id=eq.pr1" + x, { dados: pr("pr1", { estado: "Confirmado", revogadoEm: "x", revogadoDesde: desde, motivoRevogacao: "Teste de revogação" }).dados });
   ok("PRC-14", "Secretaria não revoga", recusado(await rev(Z, "2027-12-01"))); ok("PRC-15", "Não se revoga para trás", (await rev(DG, "2026-01-01")).s >= 400);
   r = await rev(DA, "2027-12-01"); ok("PRC-16", "Directora revoga com o seu nome", r.j[0]?.dados.revogadoPor === "TESTE Directora Administrativa", r);
+  // Bolsas, descontos e artigos gerais
+  const bolsa = (id, e, o = {}) => { const d = pr(id, { estudanteId: e, desconto: 50, motivo: "Bolsa TESTE", vigenteDe: "2027-03-01", estado: "Confirmado", ...o }); if (!("valor" in o)) delete d.dados.valor; return d; };
+  ok("PRC-17", "Secretaria não cria bolsas", (await por("registos", Z, bolsa("bo0", e1))).s >= 400);
+  r = await por("registos", DA, bolsa("bo1", e1)); ok("PRC-18", "Directora cria e confirma uma bolsa de 50%", r.s === 201 && r.j[0]?.dados.confirmadoPor === "TESTE Directora Administrativa", r);
+  r = await mudar("registos", DG, "id=eq.bo1" + x, { dados: bolsa("bo1", e1, { desconto: 90 }).dados }); ok("PRC-19", "Uma bolsa confirmada não se altera", r.s >= 400, r);
+  ok("PRC-20", "Desconto acima de 100% ou sem estudante é recusado", (await por("registos", DA, bolsa("bo2", e1, { desconto: 101 }))).s >= 400 && (await por("registos", DA, bolsa("bo3", "", {}))).s >= 400);
+  await por("registos", DA, bolsa("bo4", e5)); r = await por("registos", DA, pr("ge1", { artigo: "Uniforme", cursoId: "", valor: 2222, estado: "Confirmado" })); ok("PRC-21", "Directora define o preço de um artigo geral", r.s === 201, r);
+  const pv = ((await rpc("portal_precos", AL)).j || []).map((p) => p.id); ok("PRC-22", "O estudante vê a sua bolsa e os artigos gerais, não a bolsa de outro", pv.includes("bo1" + x) && pv.includes("ge1" + x) && !pv.includes("bo4" + x), pv);
+}
+
+// --- Fecho de caixa por unidade (009) ---
+if ((await rpc("caixa_fechado", S, { p_dia: "2026-11-03", p_unidade: "Viana" })).s < 400) {
+  const dia = "2026-11-03", agora = new Date(Date.now() + 36e5).toISOString().slice(0, 19);
+  const pg = (id, e, un, v, o = {}) => ({ ...pag(id + x, e, un, { valorPago: v, data: dia + "T10:00:00", ...o }) });
+  const fec = (id, un, t, o = {}) => ({ id: id + x, dados: { id: id + x, data: dia, funcionario: "Todos", unidade: un, totalGeral: t, estado: "fechado", fechadoEm: agora, ...o } });
+  await por("pagamentos", Z, pg("fz", e1, "Zango 2", 1000)); await por("pagamentos", V, pg("fv", e3, "Viana", 700));
+  ok("FEC-01", "Não fecha com pagamentos por confirmar", (await por("fechos", DA, fec("f1", "Zango 2", 1000))).s >= 400);
+  await mudar("pagamentos", DA, "id=eq.fz" + x, { dados: pg("fz", e1, "Zango 2", 1000, { confirmado: true }).dados });
+  ok("FEC-02", "Fecho com 1 Kz de diferença é recusado", (await por("fechos", DA, fec("f1", "Zango 2", 1001))).s >= 400);
+  ok("FEC-03", "A Secretaria não fecha o caixa", recusado(await por("fechos", Z, fec("f1", "Zango 2", 1000))));
+  const dois = await Promise.all([por("fechos", DA, fec("f1", "Zango 2", 1000)), por("fechos", DG, fec("f2", "Zango 2", 1000))]);
+  ok("FEC-04", "Direcção fecha o Zango 2; dois fechos ao mesmo tempo: só entra um", dois.filter((d) => d.s === 201).length === 1, dois.map((d) => [d.s, d.j.message]));
+  ok("FEC-05", "Zango 2 fechado não recebe mais nesse dia", (await por("pagamentos", Z, pg("fz2", e1, "Zango 2", 5))).s >= 400);
+  r = await por("pagamentos", V, pg("fv2", e3, "Viana", 300)); ok("FEC-06", "Viana continua a receber no mesmo dia", r.s === 201, r);
+  ok("FEC-07", "«Todas» não fecha por cima do Zango 2", (await por("fechos", DA, fec("f3", "Todas", 2000))).s >= 400);
+  r = await ler("fechos", V, "select=id&id=in.(f1" + x + ",f2" + x + ")"); ok("FEC-08", "Viana não vê o fecho do Zango 2", n(r) === 0, r);
+  r = await ler("fechos", Z, "select=id&id=in.(f1" + x + ",f2" + x + ")"); ok("FEC-09", "Zango 2 vê o seu fecho", n(r) === 1, r);
 }
 
 const falhas = res.filter((l) => !l.ok);
