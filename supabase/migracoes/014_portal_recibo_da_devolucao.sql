@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 014 — O portal recebe o recibo de origem de cada devolução do próprio estudante (MIDAS-FIN-010, N-34)
--- ESTADO: POR APLICAR na base oficial. Ensaiada em réplica. Corre depois da 006.
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 17h27, já com a v57 publicada. Corre depois da 006.
 --
 -- Sem ele, uma devolução de uniforme ou de inscrição deixava o portal em «conta a conferir». É o número de um recibo que
 -- o estudante já vê nos seus pagamentos. Continua sem motivo, autor nem notas internas.

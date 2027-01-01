@@ -1,5 +1,8 @@
 # O que é preciso para publicar
 
+**v57 publicada a 1 Jan 2027, às 17h24**, com autorização do Director às 17h17 e luz verde da Frente 02. Junção `0709f08` no `main` (PR 85), Vercel `dpl_6tYZJAe9Nw4tPaDQg5tfkQEtBpQ9`. Corrige a N-33 a N-41. Conferido: ficheiros servidos iguais ao repositório, entrada e portal sem erros, `docs` e `supabase` não acessíveis. Por conferir: entrada com uma conta verdadeira. Regresso: repor a v55, Vercel `dpl_E84FhCHu2CsfGnG62gYav41jX3Eq`, revertendo primeiro a 013 (aplicada às 17h27), porque a v55 mostra botões que ela recusa.
+
+## v55
 **Publicada a 1 Jan 2027, às 16h39**, com autorização do Director às 16h36. Junção `9a91482` no `main` (PR 70), sem a 010.
 
 | Verificação | Resultado |

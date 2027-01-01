@@ -1061,7 +1061,7 @@
     if (!host) return;
     var list = D.fechos().slice().sort(function (a, b) { return (a.fechadoEm || "") < (b.fechadoEm || "") ? 1 : -1; });
     if (!list.length) { host.innerHTML = C.empty("", "Ainda não há fechos guardados."); return; }
-    var admin = !window.MidasPerfil || window.MidasPerfil.direccao();
+    var admin = !window.MidasPerfil || window.MidasPerfil.e("admin");
     var rows = list.map(function (f) {
       return "<tr><td>" + U.esc(f.numero || "—") + "</td><td>" + U.dataPT(f.data) + "</td><td>" + U.esc(f.unidade || "Todas") + "</td><td>" + U.esc(f.funcionario) + "</td>" +
         "<td class='text-right num'>" + U.moeda(f.totalGeral) + "</td><td>" + (f.numRecibos || 0) + "</td>" +

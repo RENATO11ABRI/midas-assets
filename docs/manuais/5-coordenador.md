@@ -35,6 +35,8 @@ resumo: Turmas, disciplinas e horários de um lado; hospitais, presenças e aula
 2. Preencha o nome, o curso, a unidade, o horário, o módulo e a data de início das aulas.
 3. Marque os estudantes e escolha o delegado.
 
+! Ao remover uma turma, as aulas dela saem do horário. Leia o aviso antes de confirmar.
+
 ! A data de início das aulas decide quando começam as mensalidades. Confirme-a com a Secretaria antes de guardar.
 
 ## Disciplinas
@@ -57,7 +59,7 @@ Em **Operação › Disciplinas**, use **Nova disciplina** ou **Editar**. Regist
 
 Em **Operação › Listas e relatórios**, escolha a turma e carregue em **PDF**, **Word** ou **Excel**. O **Calendário** e a lista de **Professores** são só de consulta: para os mudar, fale com a Direcção.
 
-> No ecrã **Cursos** aparecem os botões «Novo Curso», «Editar» e «Eliminar». Não os use: os cursos são da responsabilidade da Direcção.
+O ecrã **Cursos** também é só de consulta.
 
 # Coordenação de Estágios
 

@@ -33,7 +33,7 @@ resumo: Como inscrever, cobrar, entregar recibos e responder ao estudante, sem s
 
 {{_entrar}}
 
-[sec-painel|O Dashboard da Secretaria. O menu à esquerda leva a todos os ecrãs.]
+[sec-painel|O Dashboard da Secretaria mostra os totais de hoje, só da sua unidade.]
 
 # Inscrever um estudante
 
@@ -41,12 +41,12 @@ resumo: Como inscrever, cobrar, entregar recibos e responder ao estudante, sem s
 
 1. Abra **Estudantes** e procure o nome e o BI. Se a pessoa já existir, não faça outra ficha.
 2. Abra **Nova Matrícula**.
-3. Preencha os dados do estudante. O nome e o contacto têm asterisco, mas preencha também o **BI** e a **data de nascimento**: sem o BI, o estudante não consegue entrar no portal.
+3. Preencha os dados do estudante. O nome, a data de nascimento, o BI e o contacto são obrigatórios. Copie o número do BI com cuidado: o estudante usa-o para entrar no portal.
 
 [sec-matricula-1|Dados do estudante, com um exemplo fictício.]
 
 4. Se o estudante for menor, preencha o encarregado de educação.
-5. Escolha o curso, a **unidade** e o período. Os valores do curso aparecem sozinhos.
+5. Escolha o curso, a **unidade**, que também é obrigatória, e o período. Os valores do curso aparecem sozinhos.
 6. Em «Valor pago», escreva o que entrou na conta do Centro, e escolha a forma de pagamento.
 
 [sec-matricula-2|O curso e o pagamento da inscrição, de 17.500 Kz.]
@@ -144,7 +144,7 @@ Use **Académico e Estágios › Situação** para responder depressa. Para ver 
 3. Preencha o início das aulas. A primeira mensalidade vence no dia 10 do mês seguinte.
 4. Marque os estudantes e escolha o delegado.
 
-Trabalhe só nas turmas da sua unidade, mesmo que veja outras na lista.
+Só pode criar, editar e remover turmas da sua unidade. Ao remover uma turma, as aulas dela saem do horário: leia o aviso antes de confirmar.
 
 # Dar entrada no portal ao estudante
 
@@ -185,7 +185,8 @@ A Secretaria consulta, e a Direcção coloca. Diga ao estudante que precisa de t
 - **Listas:** em **Operação › Listas e relatórios**, tire matrículas, pagamentos ou a lista de uma turma em PDF, Word ou Excel.
 - **Stock:** em **Finanças e Stock › Stock**, registe cada uniforme, fascículo ou cartão entregue em **Entrada ou saída**.
 - **Despesas:** registe-as no próprio dia, com o número da factura.
-- **Indicações:** registe quem indicou e quem foi indicado. Só a Direcção paga o bónus.
+- **Indicações:** registe quem indicou e quem foi indicado. O bónus vem com 10.000 Kz. Só a Direcção o muda e o paga.
+- **Importar do Excel:** só aceita linhas da sua unidade. Não importe estudantes reais sem ordem da Direcção.
 - **CRM WhatsApp:** guarde os contactos de quem pediu informações e ainda não se inscreveu.
 
 # Conferir o dia

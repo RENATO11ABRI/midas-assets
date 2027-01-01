@@ -4,13 +4,13 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 
 | Campo | Estado |
 |---|---|
-| Última actualização | 1 Jan 2027, 17h10 (Luanda), pela Frente 01. **v55 publicada em `midas26.com` às 16h39; 010 aplicada na base oficial às 16h51**, por decisão do Director às 16h48: `PUBLICACAO.md` |
+| Última actualização | 1 Jan 2027, 17h30 (Luanda), pela Frente 01. **v57 publicada em `midas26.com` às 17h24** (v55 às 16h39); **010 aplicada na base oficial às 16h51**, por decisão do Director às 16h48: `PUBLICACAO.md` |
 | Fase oficial | **Fase 6 encerrada** a 1 Jan 2027: `FASE_6_ENCERRAMENTO.md`, ramo `fase6/v55-estavel`. Segue-se a Fase 7, validação operacional: `FASE_7.md` |
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
 | Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
-| **Versão comum de trabalho** | **integração v57** (valor de `CACHE` em `sw.js`): a v55 publicada mais as correcções N-33 a N-41, por validar e por publicar. Base: v55, commit `d10f15a`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. A aptidão para a defesa deixou de pedir certificados e declaração pagos. Não muda preços nem regras de cobrança |
-| Última versão validada pela Frente 02 | integração v55, código `d10f15a`, inteira e com a 011: 300 verificações em base nova, nenhuma falha em aberto (`qualidade/TESTES.md`) |
+| **Versão comum de trabalho** | **integração v58** (valor de `CACHE` em `sw.js`): a v57 publicada mais a N-42 a N-44, por validar e por publicar. Base: v55, commit `d10f15a`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. A aptidão para a defesa deixou de pedir certificados e declaração pagos. Não muda preços nem regras de cobrança |
+| Última versão validada pela Frente 02 | integração v57, código `f5f1da8`, com a 010 a 014: semana simulada 122 de 122, 0 Kz de diferença, e os restantes ensaios na réplica. Única falha em aberto: N-42, pequena |
 | Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Tem as alterações 001 a 009 e a 011 (006 a 009 desde 1 Jan 2027, 16h18; 011 desde as 16h26) |
 | Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 011 aplicadas. 15 de 15 testes pela internet com a v55 |
 | Bases de testes locais | `supabase/staging/local/arrancar.sh` (Frente 02) e a réplica PostgreSQL + PostgREST (Frente 01) |
@@ -29,7 +29,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | 010 | `010_numeracao_anual.sql`: numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Aplicada | Validada (ficheiro de `919676c`) |
 | 011 | `011_delegado_e_documentos.sql`: o delegado sabe quem pode assistir, sem valores; documentos, colocações, excepções e notas por unidade na Secretaria | Aplicada a 1 Jan 2027, 16h26 | Aplicada | Validada (ficheiro de `6884a37`) |
 
-Ordem: 006 → 007 → 008 → 009 → 010 → 011; reverte-se pela ordem contrária. A v55 já está publicada, e a 010 entrou na base oficial às 16h51 de 1 Jan 2027; o contabilista revê depois. A 012 (auditoria) entrou às 17h02, por decisão do Director às 16h58; a mesma decisão cobre a 013 (turmas por unidade), que espera pela v57 publicada. A 014 (recibo de origem no portal) está ensaiada, também no ecrã do portal, por autorizar. Sem a 010, a v55 não numera declarações, estágios, talões, matrículas nem fechos.
+Ordem: 006 → 007 → 008 → 009 → 010 → 011; reverte-se pela ordem contrária. A v55 já está publicada, e a 010 entrou na base oficial às 16h51 de 1 Jan 2027; o contabilista revê depois. A 012 (auditoria) entrou às 17h02, por decisão do Director às 16h58; a mesma decisão cobre a 013 (turmas por unidade), que entrou às 17h27 com a 014 (recibo de origem no portal), autorizada às 17h17. A base oficial tem a 001 a 014. Sem a 010, a v55 não numera declarações, estágios, talões, matrículas nem fechos.
 Nenhuma se aplica na base oficial sem autorização expressa do Director.
 
 **Efeito das 006 a 009 no site publicado** (`main`, `670fc18`), ensaiado em réplica só com o perfil da Direcção: 12 de 12 situações passam antes e 11 de 12 depois. A que muda é a eliminação de um recibo: o site antigo diz que o eliminou, mas a base recusa e o recibo volta ao reabrir. O site antigo não tem anulação; ela vem com a publicação da versão nova.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera os oito manuais em PDF a partir dos .md desta pasta.  Uso: python3 gerar.py <pasta de destino> [n.º do manual]
-Precisa do Chromium do Playwright (node) e da letra Inter. As imagens são da v55, na base de testes local, com dados fictícios."""
+Precisa do Chromium do Playwright (node) e da letra Inter. As imagens são da v57, na base de testes local, com dados fictícios."""
 import base64, glob, html, os, re, subprocess, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); DEST = os.path.abspath(sys.argv[1]); SO = sys.argv[2] if len(sys.argv) > 2 else ""
 def b64(f): return "data:image/%s;base64,%s" % ("png" if f.endswith("png") else "jpeg", base64.b64encode(open(f, "rb").read()).decode())
@@ -58,7 +58,7 @@ for f in sorted(glob.glob(os.path.join(AQUI, "[1-8]-*.md"))):
     if SO and not nome.startswith(SO): continue
     s = open(f, encoding="utf8").read(); cab, s = s.split("\n\n", 1); m = dict(x.split(": ", 1) for x in cab.split("\n"))
     c, toc = corpo(s)
-    capa = '<section class="capa"><div><img src="%s"></div><div class="k">MIDAS OS · Manual %s de 8</div><h1>%s</h1><div class="s">%s</div><div class="r">%s</div><div class="f">Grupo Midas Angola · Centro de Formação<br>Versão do sistema: v55 · Janeiro de 2027<br>As imagens mostram o sistema verdadeiro, com nomes e valores de exemplo. Nenhum estudante é real.</div></section>' % (LOGO, nome[0], m["title"], m["sub"], m["resumo"])
+    capa = '<section class="capa"><div><img src="%s"></div><div class="k">MIDAS OS · Manual %s de 8</div><h1>%s</h1><div class="s">%s</div><div class="r">%s</div><div class="f">Grupo Midas Angola · Centro de Formação<br>Versão do sistema: v57 · Janeiro de 2027<br>As imagens mostram o sistema verdadeiro, com nomes e valores de exemplo. Nenhum estudante é real.</div></section>' % (LOGO, nome[0], m["title"], m["sub"], m["resumo"])
     ind = '<section class="ind"><h2>Neste manual</h2>%s</section>' % "".join('<a href="#c%d"><b>%d</b>%s</a>' % (n, n, il(t)) for n, t in toc)
     h = os.path.join(DEST, "Manual-" + nome + ".html"); open(h, "w", encoding="utf8").write('<!doctype html><html lang="pt-AO"><meta charset="utf8"><title>%s</title><style>%s</style>%s%s%s</html>' % (m["title"], CSS, capa, ind, c)); fs.append(h)
 subprocess.run(["node", "-e", JS] + fs, check=True)
