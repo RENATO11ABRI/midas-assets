@@ -842,3 +842,14 @@ Réplica local: 122 de 122. No `midas-staging`, de 19 a 25 Dez 2026: 109 de 122,
 | REL-receitasUnidade | Relatório «receitasUnidade»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
 | REL-porCurso | Relatório «porCurso»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
 | NOI-01 | No modo noite o texto das tabelas lê-se (contraste de 4,5 ou mais) e o modo fica só nesse computador | Passa |
+
+## Saída, fecho e conferência da caixa (v58, `midas-staging`)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| SAI-01 | «Terminar sessão» sai e pede a senha; recarregar não reabre | Passa |
+| SAI-03 | Com a base sem responder, sai na mesma em menos de 6 segundos | Passa |
+| SAI-02 | Por inactividade, sai sozinho ao fim de 15 minutos | Passa |
+| SAI-04 | As duas saídas ficam no histórico da Direcção, com quem, perfil, unidade e motivo | Passa |
+| SAI-05 | No fecho de caixa, só o Director-Geral vê «Eliminar» | Passa |
+| SAI-06 | A conferência da caixa diz a causa quando a diferença é de 0 Kz | Passa |

@@ -88,6 +88,8 @@ Versão **v57** (`0709f08`, a publicada em `midas26.com`), 1 Jan 2027. **As data
 | Gestão de contas pelo ecrã | `midas-staging` | 7 de 7 | — |
 | Bolsa e onze relatórios | `midas-staging` | 15 de 15 | 0 Kz |
 | Fim de sessão; turmas por unidade | Réplica local | 7 de 7; 5 de 5 | — |
+| **v58:** saída, fecho e conferência da caixa (N-42 a N-44) | `midas-staging` | 6 de 6 | 0 Kz |
+| **v58:** fim de sessão; automáticos | Réplica local | 7 de 7; 157 de 157 | — |
 
 Semana no `midas-staging`: entraram 565.500 Kz, saíram 38.000 Kz, saldo 527.500 Kz. Os 15 fechos, o ecrã do Director-Geral e o Excel dão o mesmo. 0 pagamentos perdidos, 0 números repetidos. Tempo médio: matrícula 2,5 s, pagamento 1,7 s.
 
@@ -132,11 +134,11 @@ O dia 1 do Cazenga ficou por fechar de propósito: o sistema avisou e fechou-se 
 | 012: ninguém escreve, altera, apaga ou esvazia a auditoria | Passa | Local (SQL, 23 pontos); `midas-staging` com Directora e Secretaria |
 | 013: a Secretaria só grava turmas e horários da sua unidade | Passa | Local (SQL, 24 pontos); ecrãs 5 de 5 no `midas-staging` |
 | 014: o portal desconta a devolução no recibo certo | Passa | Local (SQL, 5 pontos); `midas-staging`, 212.500 Kz iguais à Secretaria |
-| O histórico regista a saída | **Falha** (N-44) | `midas-staging` |
+| O histórico regista a saída | Falha na v57 (N-44); passa na v58 | `midas-staging`, `testes-saida.mjs` |
 
 ## Falhas da Fase 7
 
-N-34 a N-40 corrigidas e confirmadas na v57. A N-41 é dos manuais e está com a Frente 01. Abertas, nenhuma crítica e nenhuma mexe em dinheiro:
+N-34 a N-40 corrigidas e confirmadas na v57. A N-41 é dos manuais e está com a Frente 01. As três seguintes estão abertas na v57, a publicada, e corrigidas e confirmadas na v58, por publicar. Nenhuma é crítica nem mexe em dinheiro:
 
 | N.º | Gravidade | O quê |
 |---|---|---|
@@ -146,7 +148,7 @@ N-34 a N-40 corrigidas e confirmadas na v57. A N-41 é dos manuais e está com a
 
 ## Nível 5
 
-Critério: passa no `midas-staging`, pela internet, com os perfis reais da função; nenhuma falha crítica ou média aberta; nenhuma decisão ou prova real em falta. **37 de 44** na v57.
+Critério: passa no `midas-staging`, pela internet, com os perfis reais da função; nenhuma falha crítica ou média aberta; nenhuma decisão ou prova real em falta. **38 de 44** na v58; 37 na v57, a publicada, por causa da função 33.
 
 | N.º no painel | Função | Prova |
 |---|---|---|
@@ -179,6 +181,7 @@ Critério: passa no `midas-staging`, pela internet, com os perfis reais da funç
 | 29 | Suspensão automática aos dois meses | D2-04, SUS-01 a SUS-06 |
 | 30 | Documentos e avisos | D4-06, D4-07, DOC-01 a DOC-04, AVI-01 a AVI-06 |
 | 32 | Cópia interna e reposição | REP-01, na internet, 27 segundos |
+| 33 | Fim de sessão aos 15 minutos e histórico de acessos | SEG-01 a SEG-07, SES-01, SES-02, SES-05, SAI-01 a SAI-04, na v58 |
 | 34 | Relatórios financeiros por período | Os 16 relatórios: REL (cinco nos três formatos, onze em Excel) |
 | 35 | Alertas para a Direcção | ALE-01 a ALE-03, D2-01 |
 | 38 | Numeração anual por documento | D1-04, D7-15, NAV-02. O Director mandou activar antes da revisão do contabilista |
@@ -188,18 +191,17 @@ Critério: passa no `midas-staging`, pela internet, com os perfis reais da funç
 | 43 | Disciplinas (cadastro próprio) | OPE-02 |
 | 44 | Identidade visual com o logótipo original | Aprovada pelo Director; seis perfis no telemóvel (TEL), NOI-01 |
 
-**Ficam no nível 4, 7:**
+**Ficam no nível 4, 6:**
 
 | N.º | Função | Motivo |
 |---|---|---|
 | 3 | Cursos | Sete cursos curtos sem preço oficial. Depende do Director |
 | 28 | Aulas práticas mês a mês | O Director ainda não definiu quantos meses de práticas tem cada módulo |
 | 31 | Importação de estudantes e pagamentos | Passa com ficheiros fictícios (IMP-10, IMP-12, IMP-13). Nunca leu um ficheiro verdadeiro da escola, que só entra com autorização |
-| 33 | Fim de sessão aos 15 minutos e histórico de acessos | O fim de sessão passa. Falha a N-44: a saída não fica no histórico quando se trabalha pela internet |
 | 36 | Contactos e mensagens WhatsApp | CRM-01 a CRM-05 passam. Falta abrir uma conversa no WhatsApp verdadeiro |
 | 37 | Cópia externa cifrada | Falta ver a primeira cópia automática, a 2 Jan, 03h40 |
 | 39 | Importação das outras oito categorias | Passa com ficheiros fictícios (IMP-11, IMP-14 a IMP-19). Nunca leu ficheiros verdadeiros |
 
-Limites: o alerta «transferência por decidir» só tem teste automático; a N-42 e a N-43 tocam na função 9, sem alterar valores.
+Limites: o alerta «transferência por decidir» só tem teste automático.
 
 **Por observar, não passado:** primeira cópia automática (2 Jan, 03h40), impressora, telemóvel físico, Safari e Edge, WhatsApp verdadeiro e entrada com uma conta verdadeira em `midas26.com`.
