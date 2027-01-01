@@ -1,9 +1,9 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v47 (`ac59e1a`).
+Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v48 (`58b9a2c`).
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
-O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); a validação da versão comum está em curso. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
+O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última validação completa: v47. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
 **Nenhuma funcionalidade está no nível 5 ou 6**: nada disto foi aplicado na base oficial nem publicado.
 
 | N.º | Funcionalidade | Nível | O que falta para subir |
@@ -29,37 +29,37 @@ O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); a validaç�
 | 19 | Presenças de aula | 4 | Aplicação autorizada |
 | 20 | Programa de indicação | 4 | Aplicação autorizada |
 | 21 | Inventário | 4 | Aplicação autorizada |
-| 22 | Conta do estudante com os oito valores | 3 | Validação da conta única (CON-06, CON-07) |
-| 23 | Devedores e dívida vencida | 3 | Validação da conta única (CON-06, CON-07) |
+| 22 | Conta do estudante com os oito valores | 4 | Aplicação autorizada; multa nos cursos de 6 meses por decidir |
+| 23 | Devedores e dívida vencida | 4 | Aplicação autorizada |
 | 24 | Devoluções e despesas | 3 | Validação da Frente 02 |
-| 25 | Reimpressão numerada e comprovativos | 3 | Validação da Frente 02 |
-| 26 | Portal do estudante (consulta) | 3 | Validação do total corrigido (CON-04) |
+| 25 | Reimpressão numerada e comprovativos | 4 | Aplicação autorizada |
+| 26 | Portal do estudante (consulta) | 4 | Aplicação autorizada |
 | 27 | Estágios e escalas | 3 | Validação da Frente 02 |
 | 28 | Aulas práticas mês a mês | 3 | Validação; a Direcção define os meses por módulo |
 | 29 | Suspensão automática aos dois meses | 3 | Validação da Frente 02 |
 | 30 | Documentos e avisos | 3 | Validação da Frente 02 |
-| 31 | Importação de estudantes e pagamentos | 3 | Ficheiros verdadeiros |
-| 32 | Cópia interna e reposição | 3 | Validação da reposição corrigida (REP-01) |
+| 31 | Importação de estudantes e pagamentos | 4 | Ficheiros reais, só com autorização |
+| 32 | Cópia interna e reposição | 4 | Aplicação autorizada |
 | 33 | Fim de sessão aos 15 minutos e histórico de acessos | 3 | Validação da Frente 02 |
-| 34 | Relatórios financeiros por período | 3 | Validação da correcção: só contam valores confirmados |
+| 34 | Relatórios financeiros por período | 3 | Validação da v48: PDF, Word e Excel por período; gráficos do painel (REC-03) |
 | 35 | Alertas para a Direcção | 3 | Validação da Frente 02 |
 | 36 | Contactos e mensagens WhatsApp (CRM) | 3 | Validação com a base, pela Frente 02 |
 | 37 | Cópia externa cifrada | 3 | Segredos do Director no repositório `midas-copias` e primeira cópia |
-| 38 | Numeração anual por documento | 3 | Repetir a validação da Frente 02 com a 010 revista; contabilista antes da produção |
-| 39 | Importação das outras oito categorias | 3 | Validação da Frente 02 |
-| 40 | Professores e funcionários | 3 | Validação da Frente 02 |
-| 41 | Horários | 3 | Validação da Frente 02 |
-| 42 | Calendário académico | 3 | Validação da Frente 02 |
-| 43 | Disciplinas (cadastro próprio) | 3 | Validação da Frente 02 |
-| 44 | Identidade visual com o logótipo original | 2 | Validação da Frente 02 (DES-02) |
+| 38 | Numeração anual por documento | 4 | Contabilista antes da produção |
+| 39 | Importação das outras oito categorias | 4 | Ficheiros reais, só com autorização |
+| 40 | Professores e funcionários | 4 | Aplicação autorizada |
+| 41 | Horários | 4 | Aplicação autorizada |
+| 42 | Calendário académico | 4 | Aplicação autorizada |
+| 43 | Disciplinas (cadastro próprio) | 4 | Aplicação autorizada |
+| 44 | Identidade visual com o logótipo original | 3 | Validação da v48 e aprovação do Director |
 
 ## Contagem
 
 | Nível | Funcionalidades |
 |---|---|
-| 4 — validadas entre sessões e perfis | 21 |
-| 3 — ligadas à base de testes | 22 |
-| 2 — só na demonstração | 1 |
+| 4 — validadas entre sessões e perfis | 33 |
+| 3 — ligadas à base de testes | 11 |
+| 2 — só na demonstração | 0 |
 | 1 — código incompleto | 0 |
 | 0 — por desenvolver | 0 |
 | **Total** | **44** |
