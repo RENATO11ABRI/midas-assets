@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, depois da auditoria operacional que abriu as falhas N-48 a N-60, e do ensaio de volume (N-61, N-62) e das revisões seguintes (N-63 a N-72). Estão corrigidas na v59, e a N-60 está aplicada na base oficial; os níveis só mudam quando a Frente 02 confirmar.
+Actualizado a 1 Jan 2027, pela Frente 01, depois da auditoria operacional que abriu as falhas N-48 a N-60, e do ensaio de volume (N-61, N-62) e das revisões seguintes (N-63 a N-73). Estão corrigidas na v59, e a N-60 está aplicada na base oficial; os níveis só mudam quando a Frente 02 confirmar.
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.

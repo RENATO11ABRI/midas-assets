@@ -152,6 +152,7 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-70 | P1 | Ao voltar à janela, a actualização automática apagava o que se escrevia na pauta, nas presenças e na importação, sem aviso (Frente 01; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: a página não se redesenha com texto por guardar |  |  |
 | N-71 | P2 | Dois funcionários mudam o mesmo campo da ficha: fica o último, sem aviso (Frente 02; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: quem grava depois é avisado do valor anterior |  |  |
 | N-72 | P3 | Sem espaço no navegador e sem internet, um aviso dizia que os dados estavam no servidor (Frente 02; existe na v57) | Corrigida na v59; falta a confirmação da Frente 02 |  |  |
+| N-73 | P2 | Retirar um lote com uma linha em uso marcava-o «Revertido» e deixava-a sem forma de sair (Frente 02) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02 |  |  |
 
 ## Melhoria P4
 

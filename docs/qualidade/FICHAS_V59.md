@@ -328,3 +328,16 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência posterior | Texto mudado; por repetir pela Frente 02 |
 | Teste de regressão | Ensaio de duas sessões da Frente 02 |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-73
+
+| Campo | |
+|---|---|
+| Gravidade | Média |
+| Responsável | Frente 01 |
+| Causa | Retirar um lote importado marcava-o «Revertido» sem esperar pela base. Se a base recusasse uma linha em uso, o botão desaparecia e a linha ficava sem forma de sair |
+| Correcção | O estado só muda depois das respostas. Com linhas presas fica «Retirado em parte», diz o motivo e pode voltar a retirar-se; sem resposta da base, não muda |
+| Evidência anterior | Frente 02, no ad80cf9 (INT-7d): turma na base e lote «Revertido». Não ensaiada na v57 |
+| Evidência posterior | Réplica da Frente 01: turma em uso, depois livre, e rede cortada; o lote só diz «Revertido» quando nada ficou |
+| Teste de regressão | INT-7d, no ensaio de interrupções da Frente 02 |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |

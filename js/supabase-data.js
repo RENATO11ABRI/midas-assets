@@ -409,20 +409,22 @@
     });
   }
 
-  function deleteRow(table, id) {
+  // Devolve o que aconteceu: nada (apagado), { recusada, motivo } ou { fila }. `calado`: quem chama dá o aviso.
+  function deleteRow(table, id, calado) {
     if (modoProtegido()) return;
-    var op = { kind: "delete", table: table, id: id };
-    if (!navigator.onLine) { enfileirar(op); return; }
+    var op = { kind: "delete", table: table, id: id }, FILA = { fila: true };
+    if (!navigator.onLine) { enfileirar(op); return Promise.resolve(FILA); }
     return porLinha(table, id, op, function () { return sb.from(table).delete().eq("id", id)
       .then(function (res) {
         if (!res.error) return;
         // Recusada por uma regra da base (está em uso): não se repete, e o registo volta ao ecrã.
-        if (res.status >= 400 && res.status < 500 && !ehErroAuth(res.error)) { fail("Não foi eliminado: " + res.error.message, res.error); rehidratarQuentes(true, true); return; }
+        if (res.status >= 400 && res.status < 500 && !ehErroAuth(res.error)) { if (!calado) { fail("Não foi eliminado: " + res.error.message, res.error); rehidratarQuentes(true, true); } return { recusada: true, motivo: res.error.message }; }
         enfileirar(op);
         if (ehErroAuth(res.error)) renovarSessao();
-        else fail("Não foi possível eliminar online — guardado para nova tentativa.", res.error);
+        else if (!calado) fail("Não foi possível eliminar online — guardado para nova tentativa.", res.error);
+        return FILA;
       })
-      .catch(function () { enfileirar(op); }); });
+      .catch(function () { enfileirar(op); return FILA; }); }).then(function (r) { return r || (naFila(table, id) ? FILA : undefined); });
   }
 
   var FALHAS_KEY = "midas_outbox_falhas_v1";
@@ -808,7 +810,12 @@
   D.deletePagamento = function () { toast("Um pagamento não se apaga: anula-se com motivo.", "err"); return null; };
   // Reversão de um lote importado: apaga na base as linhas desse lote.
   D.apagarLote = function (fora) {
-    ["pagamentos", "fechos", "registos", "estudantes"].forEach(function (t) { (fora[t] || []).forEach(function (id) { deleteRow(t, id); }); });
+    var l = [];
+    ["pagamentos", "fechos", "registos", "estudantes"].forEach(function (t) { (fora[t] || []).forEach(function (id) { l.push(deleteRow(t, id, true)); }); });
+    return Promise.all(l).then(function (r) {
+      var nao = r.filter(function (x) { return x && x.recusada; }), o = { recusadas: nao.length, motivo: nao.length ? nao[0].motivo : "", porEnviar: r.filter(function (x) { return x && x.fila; }).length };
+      return nao.length ? rehidratarQuentes(true, true).then(function () { return o; }) : o;
+    });
   };
   // Pagamento novo: o recibo só aparece depois de a base responder. Recusa da base =
   // nada registado. Falha de rede depois de ter número = fica na fila, sem risco de repetir o número.
