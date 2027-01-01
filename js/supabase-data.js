@@ -49,6 +49,9 @@
   // login pode ser email real OU nome de utilizador (sem "@")
   function loginParaEmail(login) {
     login = (login || "").trim().toLowerCase();
+    // A equipa pode entrar com o telefone: aceita espaços e +244.
+    var tel = login.replace(/[\s.\-()]/g, "").replace(/^(\+|00)?244(?=\d{9}$)/, "");
+    if (/^9\d{8}$/.test(tel)) login = tel;
     return login.indexOf("@") >= 0 ? login : login + "@" + DOMINIO_INTERNO;
   }
 
@@ -645,7 +648,7 @@
           '<div class="slogan">' + U.esc(s.slogan) + "</div>" +
         "</div>" +
         '<form id="loginForm" class="login-form">' +
-          '<div class="field"><label>E-mail ou nome de utilizador</label>' +
+          '<div class="field"><label>Telefone, e-mail ou nome de utilizador</label>' +
             '<input id="loginUser" type="text" autocomplete="username" required autofocus></div>' +
           '<div class="field"><label>Palavra-passe</label>' +
             '<input id="loginPass" type="password" autocomplete="current-password" required></div>' +
