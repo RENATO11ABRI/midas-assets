@@ -29,7 +29,7 @@ const DIA_BI = "007777777LA077"; let n9 = 0;
 async function portal(id, clock) { // cria o acesso e faz a primeira entrada do estudante
   await novo(z); const e = await z.evaluate((i) => { const D = MidasData, e = D.estudanteById(i); return { nome: e.nome, bi: e.bi }; }, id);
   await z.evaluate((n) => { V._opState.tab = "acesso"; V._opState.busca = n; App.navigate("operacao"); }, e.nome); await z.click('[data-op="acesso-criar"]'); await z.waitForSelector(".op-senha strong");
-  const [num, prov] = await z.$$eval(".op-senha strong", (l) => l.map((x) => x.textContent)), senha = "SenhaFicticia2027";
+  const [num, prov] = await z.$$eval(".op-senha strong", (l) => l.map((x) => x.textContent).slice(-2)), senha = "SenhaFicticia2027";
   const al = await (await br.newContext({ locale: "pt-PT", timezoneId: "Africa/Luanda", viewport: { width: 390, height: 844 } })).newPage(); al.setDefaultTimeout(8000);
   if (clock) await al.addInitScript(() => { const n = Date.now.bind(Date); window.__avanco = 0; Date.now = () => n() + window.__avanco; });
   await al.goto(B + "/portal.html"); await al.fill("#pNum", num); await al.fill("#pSenha", prov); await al.click("#pForm button"); await al.fill("#pBI", e.bi); await al.fill("#pNova", senha); await al.fill("#pNova2", senha); await al.click("#pGuardarSenha"); await al.waitForSelector("[data-vista=pagamentos]");

@@ -126,7 +126,7 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-44 | P2 | A saída do sistema não ficava no histórico de acessos | O botão «Terminar sessão» e o fim por inactividade esperam que a base receba o registo, no máximo 3 segundos (`js/perfis.js`). Provado com a base lenta e sem resposta. v58, confirmada pela Frente 02; por publicar |  |  |
 | N-45 | P3 | No primeiro acesso ao portal, o botão continua activo enquanto o pedido corre: mais de dez pedidos em cerca de 15 segundos (1 Jan 2027, base oficial, ficha fictícia) | Corrigida na v59, confirmada pela Frente 02 na internet e por publicar: um pedido de cada vez; campo vazio e falta de rede têm mensagem própria |  |  |
 | N-46 | P3 | A confirmação do BI no primeiro acesso não tem limite de tentativas; já exige a senha provisória | Migração 015 (10 tentativas) confirmada no midas-staging, com a mensagem no portal da v59. Aplicar só depois da v59 publicada e com autorização |  |  |
-| N-47 | P3 | Em «Entrada dos estudantes», a senha provisória continuava no ecrã ao procurar outro estudante e só mostrava o número: podia ser entregue à pessoa errada | Corrigida na v59, por confirmar: o cartão mostra o nome e sai ao procurar outro estudante |  |  |
+| N-47 | P3 | Em «Entrada dos estudantes», a senha provisória continuava no ecrã ao procurar outro estudante e só mostrava o número: podia ser entregue à pessoa errada | Corrigida na v59, confirmada pela Frente 02 na internet; por publicar: o cartão mostra o nome e sai ao procurar outro estudante |  |  |
 
 ## Melhoria P4
 
