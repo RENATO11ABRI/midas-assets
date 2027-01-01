@@ -428,3 +428,23 @@ A APT-01 falhou na corrida completa por erro dos dados do teste (pagamentos parc
 | SIM-09 | Pagamento: a Secretaria anula e a Directora confirma ao mesmo tempo; o resultado é um só e coerente | Passa |
 
 Repetidos na v55, sem alteração de texto e sem falhas: base 138, navegador 23, erros 17, módulos 27, números pelos ecrãs 8, importação 21 (a REC-03 passa).
+
+## Cópia externa (função 37), 1 Jan 2027
+
+Base oficial e GitHub só por leitura; nenhuma senha vista. A recuperação fez-se numa base local com dados fictícios, com o mesmo programa (`midas-copias`, `3dfa4b5`),
+a partir da réplica com as migrações 001 a 011 e para um segundo Supabase vazio, com entrada, regras e ficheiros verdadeiros.
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| COP-01 | A cópia oficial correu no repositório privado (execução 53156741376, 16h11) e repôs 16 tabelas e 187 linhas iguais | Passa |
+| COP-02 | Contagem independente da base oficial às 16h18: 14 tabelas e 185 linhas, mais a conta e a identidade, 187 | Passa |
+| COP-03 | O registo público da execução não mostra a ligação nem a palavra-passe | Passa |
+| COP-04 | O ficheiro está cifrado (AES-256) e não tem nomes nem contas legíveis; a soma sha256 confere | Passa |
+| COP-05 | Palavra-passe errada e ficheiro estragado são recusados, sem escrever nada | Passa |
+| COP-06 | Recusa repor numa base que já tem tabelas | Passa |
+| COP-07 | Uma diferença no conteúdo de uma tabela faz falhar a reposição | Passa |
+| COP-08 | Emergência: num projecto Supabase novo e vazio, 20 tabelas e 180 linhas iguais | Passa |
+| COP-09 | Na base reposta as 16 contas entram com a senha de antes, vêem o mesmo número de linhas em seis tabelas e o mesmo portal; sem sessão não se lê nada | Passa |
+
+COP-04 a COP-09 são da cópia fictícia: o ficheiro da base oficial não foi descarregado nem aberto.
+**Por observar:** a primeira execução automática, às 03h40 de 2 Jan 2027. **Fora da cópia:** os ficheiros enviados; hoje não há nenhum na base oficial. Cada cópia dura 90 dias.

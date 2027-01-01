@@ -134,6 +134,7 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Importação, professores, disciplinas, horários, calendário e painel | 02 | v55 | 21 de 21 |
 | Operação entre sessões e duas pessoas no mesmo registo | 02 | v55 | 57 de 57 e 9 de 9 |
 | `midas-staging` pela internet | 02 | v55 | 15 de 15, com a 010 e a 011 |
+| Cópia externa: a oficial e a recuperação num projecto novo | 02 | `midas-copias` `3dfa4b5` | 9 de 9; função 37 no nível 4 |
 
 São conjuntos diferentes, com verificações que em parte se repetem: **não se somam**.
 
@@ -156,7 +157,7 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Versão de referência | integração v55 | integração v55 | integração v51 |
 | Último commit consultado | `d10f15a`; `70a6a7c` (F03) | `6884a37` | `9e93cc2` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
-| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 aprovada pelo Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
+| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 aprovada pelo Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 (com a primeira cópia oficial) a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
 | Dependências | Decisões do Director | Nenhuma | Director: escrever os dois segredos da cópia e decidir as 006 a 009. Frente 02: revalidar a 010 com o bloqueio por tabela |
 | Próxima actividade | Preparar o fecho da Fase 6 | Validar a próxima versão que a Frente 01 publicar | Primeira cópia externa e correcções que a validação da 011 pedir |
 
