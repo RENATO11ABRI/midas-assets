@@ -55,3 +55,9 @@ As faltas no estágio (250 Kz cada) passaram a contar na dívida do estudante ta
 - Cada unidade fecha o seu dia. Fechar o Zango 2 não fecha nem bloqueia Viana e Cazenga.
 - «Todas as unidades» fecha o dia inteiro e não pode juntar-se a um fecho de unidade do mesmo dia.
 - A base recusa o fecho com pagamentos por confirmar ou com diferença de 1 Kz que seja (`009_fecho_por_unidade.sql`, por aplicar).
+
+## Cursos fora dos 18 meses
+Multas e bloqueios são regra dos cursos de 18 meses. Nos outros, a conta, os Devedores e a Situação dão a mesma dívida:
+- pagamento único sem linhas: deve-se desde a matrícula;
+- com mensalidade: cada mês vence na sua data, sem multa;
+- só com inscrição e sem data de vencimento: o que falta aparece em prestações futuras. O prazo está por decidir pela Direcção.

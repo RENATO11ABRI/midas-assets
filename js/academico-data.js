@@ -186,7 +186,7 @@
     if (guardar) lote.situacao[est.id] = s;
     s.saldoInicial = D.saldoInicial(est.id); s.dividaFaltas = D.dividaFaltas(est.id);
     s.divida += s.saldoInicial + s.dividaFaltas;
-    // Curso de pagamento único: não tem mensalidades; a dívida é a da conta.
+    // Fora dos 18 meses não há plano com multas: a dívida é a da conta.
     if (est.curso && !comMensalidade(est)) { var x = D.contaCorrente(est); s.divida = x.vencida; if (!x.porConfigurar && x.base) { s.precoPorConfigurar = false; s.pagamentoUnico = true; } }
     return s;
   };
@@ -250,13 +250,13 @@
   // Total do curso: inscrição e matrícula mais as mensalidades. O campo escrito à mão só serve os cursos sem plano.
   D.totalCurso = function (c) {
     if (!c) return 0;
-    var n = D._mesesDuracao(c.duracao), m = Number(c.valorMensalidade) || 0;
-    return m > 0 && n ? (Number(c.valorInscricao) || 0) + (Number(c.valorMatricula) || 0) + n * m : Number(c.valorTotal) || 0;
+    var n = Number(D.cfgAcademico().nMensalidades), m = Number(c.valorMensalidade) || 0;
+    return m > 0 && D._mesesDuracao(c.duracao) === n ? (Number(c.valorInscricao) || 0) + (Number(c.valorMatricula) || 0) + n * m : Number(c.valorTotal) || 0;
   };
   function planoDe(est, hoje, precoDe, pags, multasPagas) {
-    var cfg = D.cfgAcademico(), c = est.curso ? D.cursoByNome(est.curso) : null;
+    var cfg = D.cfgAcademico();
     return Cob.plano({
-      inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje, nMeses: (c && D._mesesDuracao(c.duracao)) || cfg.nMensalidades, precoDe: precoDe,
+      inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje, nMeses: cfg.nMensalidades, precoDe: precoDe,
       multa: cfg.valorMulta, feriados: cfg.feriados, trancadoEm: est.trancadoEm, pagamentos: pags,
       multasPagas: multasPagas, limiteSuspensao: cfg.limiteSuspensao
     });
@@ -278,7 +278,7 @@
   // Devolve null quando o curso não segue o plano de mensalidades (cursos curtos).
   D.mensalidadesAPagar = function (est, quando) {
     var curso = est && est.curso ? D.cursoByNome(est.curso) : null;
-    if (!curso || !comMensalidade(est)) return null;
+    if (!curso || D._mesesDuracao(curso.duracao) !== Number(D.cfgAcademico().nMensalidades)) return null;
     var precoDe = D.precosDe(est), r = recebido(est);
     var itens = planoDe(est, null, precoDe, r.pags, r.multas).itens;
     if (!itens.length) return null;
@@ -336,6 +336,12 @@
   };
 
   D._situacaoBase = function (est, hoje) {
+    // Multas e bloqueios são regra dos cursos de 18 meses. Nos outros, a dívida é a mesma da conta e dos Devedores.
+    var cur = est && est.curso ? D.cursoByNome(est.curso) : null;
+    if (cur && D._mesesDuracao(cur.duracao) !== Number(D.cfgAcademico().nMensalidades)) {
+      return { plano: Cob.plano({}), bloqueios: R.bloqueios(0, D.praticasDe(est, hoje).livre), excepcao: null, bloqueado: false, suspenso: false,
+        divida: _resumoAntigo(est).vencido, precoPorConfigurar: !(Number(cur.valorMensalidade) > 0) };
+    }
     var precoDe = D.precosDe(est), r = recebido(est);
     var plano = planoDe(est, hoje, precoDe, r.pags, r.multas);
     // Nenhum mês com preço: «Preço por configurar» — não se cobra nem se inventa valor.
@@ -356,10 +362,10 @@
   };
 
   /* ---- Uma só conta da dívida ------------------------------------------
-     Devedores, ficha, extracto, carnê e Situação usam o mesmo cálculo. Seguem o plano de
-     mensalidades os cursos que as têm; nos de pagamento único a dívida é o que falta do total. */
+     Devedores, ficha, extracto, carnê e Situação usam o mesmo cálculo. Só os cursos de 18 meses
+     seguem o plano de mensalidades com multas; nos outros a dívida é a da conta. */
   var _mapaAntigo = D.mapaPropinas.bind(D), _resumoAntigo = D.resumoCobranca.bind(D);
-  function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && D._mesesDuracao(c.duracao) && temPreco(est, c) ? c : null; }
+  function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && D._mesesDuracao(c.duracao) === D.cfgAcademico().nMensalidades && temPreco(est, c) ? c : null; }
   // Mensalidade base no curso ou, sem ela, algum preço confirmado que se aplique a este estudante.
   function temPreco(est, c) { return Number(c.valorMensalidade) > 0 || (D.registos("preco").some(function (r) { return r.cursoId === c.id && r.estado === "Confirmado" && window.MidasPrecos.artigoDe(r) === "Mensalidade"; }) && !D._situacaoBase(est).precoPorConfigurar); }
   function contas(est) {

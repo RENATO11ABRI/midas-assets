@@ -336,7 +336,7 @@
         observacoes: document.getElementById("fcObs").value || "",
         estado: "fechado", fechadoPor: a.nome || a.user, fechadoEm: U.agoraISO()
       };
-      D.alocarNumero("caixa").then(function (n) {
+      (func ? Promise.resolve("") : D.alocarNumero("caixa")).then(function (n) {
         if (n) fecho.numero = n;
         return D.gravarFecho ? D.gravarFecho(fecho) : D.saveFecho(fecho);
       }).then(function () {

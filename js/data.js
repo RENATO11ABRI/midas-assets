@@ -1085,6 +1085,8 @@
         if (s <= 0) return;
         if (it.vencimento && it.vencimento < hoje) venc += s; else fut += s;
       });
+      // Curso de pagamento único, sem linhas: o que falta deve-se desde a matrícula.
+      venc += Math.max(0, m.totalDivida - venc - fut);
       // Bolsa/desconto abate primeiro ao vencido e depois ao a-vencer.
       var desc = Number(est && est.desconto) || 0;
       var aV = Math.min(desc, venc); venc -= aV; desc -= aV;
