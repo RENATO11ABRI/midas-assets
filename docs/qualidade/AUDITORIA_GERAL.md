@@ -120,7 +120,7 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-38 | P2 | A Secretaria podia editar e remover turmas de outras unidades, e perder os estudantes que não vê | Botões só nas turmas da sua unidade, e só essa unidade ao criar. Na base, a 013 recusa. v57; confirmada pela Frente 02 na réplica |  |  |
 | N-39 | P2 | A importação dava como pronta uma linha de outra unidade | A linha fica recusada com o motivo (`js/importar.js`). v57; confirmada pela Frente 02 na réplica |  |  |
 | N-40 | P3 | Apagar uma turma deixava as aulas soltas no horário | O aviso diz quantas aulas saem e elas são apagadas antes da turma; mudar o nome de uma turma com aulas fica impedido. v57; confirmada pela Frente 02 na réplica |  |  |
-| N-41 | P3 | Observações dos manuais: senha própria sem botão, total do mês visível à Secretaria, botões de cursos sem permissão, presenças cortadas no telemóvel, campos obrigatórios sem sinal, textos | Corrigidas nos ecrãs. v57; falta a confirmação da Frente 02 |  |  |
+| N-41 | P3 | Observações dos manuais: senha própria sem botão, total do mês visível à Secretaria, botões de cursos sem permissão, presenças cortadas no telemóvel, campos obrigatórios sem sinal, textos | Corrigidas nos ecrãs. v57; falta a confirmação da Frente 02. A 375 px, «Justificada» pode perder a última letra com nomes compridos: acertar na versão seguinte |  |  |
 | N-42 | P3 | Com um pagamento sem número, a Caixa diz «há diferenças» com 0 Kz de diferença e sem a causa | Aberta, para a versão seguinte: dizer quantos pagamentos estão sem número. A v57 fica congelada para validação |  |  |
 
 ## Melhoria P4

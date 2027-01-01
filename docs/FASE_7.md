@@ -9,7 +9,7 @@ Ordenada pelo Director a 1 Jan 2027, às 16h26, para depois do fecho da Fase 6. 
 | MIDAS-QA-010 | Simulação de sete dias, com um perfil por pessoa | Frente 02 | Completa na réplica com a v56: 119 de 122, 0 Kz de diferença; dias 1 a 5 feitos no `midas-staging` |
 | MIDAS-BD-010 | Cópia com base, fotografias, comprovativos, documentos e configurações; recuperação completa em ambiente isolado, com cada documento ligado ao seu estudante | Frente 03 | Em curso |
 | MIDAS-SEG-010 | Evidências de segurança: registo livre desligado, sessão de 15 minutos, isolamento por unidade, pagamentos, permissões, contas desactivadas, auditoria, cópias automáticas | Frente 03; a Frente 02 confirma | Em curso |
-| MIDAS-POR-010 | Oito manuais, com capturas da v55 e dados fictícios | Preparar manuais dos funcionários | Feitos (`manuais/`); a rever com os ecrãs da v57 |
+| MIDAS-POR-010 | Oito manuais, com capturas da v55 e dados fictícios | Preparar manuais dos funcionários | Feitos e acertados com a v57 (`manuais/`); distribuir depois da publicação |
 | MIDAS-INT-010 | Corrigir o que a simulação encontrar; cada correcção é versão nova e volta à Frente 02 | Frente 01 | v57 com a N-33 a N-41, por validar |
 | MIDAS-REL-010 | Relatório único de preparação para produção, com riscos residuais e condições | Frente 01 | Em redacção |
 
