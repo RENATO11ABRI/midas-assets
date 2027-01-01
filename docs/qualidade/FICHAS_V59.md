@@ -364,6 +364,6 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Causa | Mudar de turma, data, módulo, disciplina, separador ou menu redesenhava a página sem olhar para as presenças e as notas por guardar |
 | Correcção | Pergunta «Há dados por guardar»: ficar, sair sem guardar ou guardar e continuar. Vale também para as regras do Académico, para as fichas abertas na própria página, para o botão de recuar e para fechar a página. Uma sessão que expira fecha na mesma, e a entrada diz o que ficou por guardar |
 | Evidência anterior | Frente 02, no 554175b: marca e nota perdidas sem aviso em quatro de quatro passagens, duas na réplica e duas pela internet. Por ensaiar na v57 |
-| Evidência posterior | Réplica da Frente 01: 13 de 13 verificações, com presenças, notas, menu, recuar, nota inválida e sessão expirada |
-| Teste de regressão | N-75a e N-75b, no ensaio da Frente 02 |
+| Evidência posterior | Réplica da Frente 01: 13 de 13 verificações, com presenças, notas, menu, recuar, nota inválida e sessão expirada (97baf29). A Frente 02 encontrou aí um caminho em falta, recuar com um perfil que só tem o Académico (N-75f). Corrigido: delegado e professor, 2 de 2 |
+| Teste de regressão | N-75a a N-75f, nos ensaios da Frente 02 |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
