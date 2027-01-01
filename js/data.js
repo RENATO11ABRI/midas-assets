@@ -930,8 +930,7 @@
           if (db.estagios[i].id === est.id) { db.estagios[i] = est; this.save(); return est; }
         }
       }
-      est.id = this.uid("est_g");
-      db.estagios.push(est); this.save(); return est;
+      throw new Error("Os estágios registam-se em «Académico e Estágios», onde o sistema confere os pagamentos.");
     },
     deleteEstagio: function (id) {
       var db = this.load();

@@ -932,7 +932,7 @@
           var registar = function (est, novo) {
             if (btn) { btn.disabled = true; btn.textContent = "A registar…"; }
             V._criarPagamento(est, {
-              itens: itens,
+              itens: itens, emPartes: !!btn && !!btn.dataset.parteOk,
               mesReferencia: fd.get("mesReferencia"),
               formaPagamento: fd.get("formaPagamento"), funcionario: fd.get("funcionario"),
               data: fd.get("data") ? fd.get("data") + "T" + new Date().toTimeString().slice(0, 8) : U.agoraISO(),

@@ -157,14 +157,15 @@ test("isenção da inscrição tira-a da dívida; subir a inscrição não cobra
 test("valor de cada artigo: nunca acima do preço oficial, em partes só onde se permite (N-52)", () => {
   papel("admin");
   const e = novoEst({ unidade: "Benguela" }), it = (nome, v) => [{ emolumento: nome, categoria: nome, valorPago: v }], erro = (n, v, x) => D.erroValorArtigo(x || e, it(n, v));
+  const uni = D.precoArtigo("Uniforme", e).valor;
   assert.strictEqual(erro("Estágio Preliminar", 35000), "");
   assert.match(erro("Estágio Preliminar", 35001), /preço oficial/);
   assert.strictEqual(erro("Estágio Preliminar", 20000), "");
   assert.match(D.faltaNoArtigo(e, it("Estágio Preliminar", 1)), /Faltam 34/);
   assert.strictEqual(erro("Inscrição", 17500), "");
   assert.match(erro("Inscrição", 20000), /preço oficial/);
-  assert.strictEqual(erro("Túnica", 40000), "");
-  assert.match(erro("Túnica", 25000), /preço oficial/);
+  assert.strictEqual(erro("Túnica", 2 * uni), "");
+  assert.match(erro("Túnica", uni + 5000), /preço oficial/);
   assert.match(erro("Aula Prática", 5000), /meses inteiros/);
   assert.strictEqual(erro("Aula Prática", 30000), "");
   assert.match(erro("Multa", 2500), /preço oficial/);

@@ -44,6 +44,8 @@
       data: extra.data || D.now(), chaveOperacao: extra.chaveOperacao || "", referencia: extra.referencia || "" };
     var erroV = D.erroValorArtigo && est && est.id ? D.erroValorArtigo(est, itens || [{ emolumentoId: extra.emolumentoId, emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }]) : "";
     if (erroV) return Promise.reject(new Error(erroV));
+    var parte = D.faltaNoArtigo && !extra.emPartes && est && est.id ? D.faltaNoArtigo(est, itens || [{ emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }]) : "";
+    if (parte) return Promise.reject(new Error(parte + " Confirme se é um pagamento em partes."));
     var rep = extra.permitirRepetido ? null : F.repetido(D.pagamentos(), novo);
     if (rep) return Promise.reject(new Error("Este pagamento já foi registado (n.º " + D.numeroDoc(rep) + "). Não foi lançado de novo."));
     return _criar.call(D, est, extra);

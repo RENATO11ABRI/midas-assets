@@ -270,7 +270,7 @@
       artigo = tipo === "inscricao" ? "Inscrição" : tipo === "extra" ? D.artigoDoEmolumento(t) : "";
       if (artigo === "Inscrição" || UMA_VEZ.indexOf(artigo) >= 0) {
         var ch = artigo === "Inscrição" ? ["inscri", "matricula"] : [D._normNome(artigo)], pago = est.id ? jaPago(est, ch) : 0;
-        preco = D.precoArtigo(artigo, est, { desde: est.id ? primeiroPagamento(est, ch) : "" }).valor;
+        preco = D.precoArtigo(artigo, est, { desde: primeiroPagamento(est, ch) || (artigo === "Inscrição" && est.dataMatricula ? String(est.dataMatricula).slice(0, 10) + "T23:59:59" : "") }).valor;
         if (artigo === "Inscrição" && curso) { preco += Number(curso.valorMatricula) || 0; if (!comMensalidade(est)) preco = Math.max(preco, Number(curso.valorTotal) || 0); }
         soma[artigo] = (soma[artigo] || 0) + v;
         if (soma[artigo] + pago > preco + 0.005) erro = "O preço oficial de «" + nome + "» é " + kz(preco) + (pago > 0 ? ", dos quais já estão pagos " + kz(pago) : "") + ". Corrija o valor.";

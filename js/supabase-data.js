@@ -97,7 +97,8 @@
     var PAG = 1000;
     var acc = [];
     function pagina(de) {
-      return sb.from(table).select("dados").order("criado_em", { ascending: true }).range(de, de + PAG - 1)
+      // «id» desempata: linhas gravadas no mesmo lote têm a mesma hora, e sem desempate umas repetiam-se entre páginas e outras faltavam.
+      return sb.from(table).select("dados").order("criado_em", { ascending: true }).order("id", { ascending: true }).range(de, de + PAG - 1)
         .then(function (res) {
           if (res.error) { var e = new Error(res.error.message || "Falha ao carregar " + table); e.supa = res.error; throw e; }
           var lote = res.data || [];
@@ -897,6 +898,8 @@
     if (!navigator.onLine) return Promise.reject(falha("Sem ligação à base não há número para este documento. Nada foi registado; tente de novo quando a ligação voltar."));
     return acompanhar(tabela, r, Promise.resolve(sb.from(tabela).insert({ id: r.id, dados: r }).select("dados").single()).catch(function (e) { return { error: e }; }).then(function (res) {
       if (!res.error) { Object.assign(r, res.data.dados); return FUNDE[tabela] ? marcar(tabela, r) : r; }
+      // Regra da base (documento repetido, data, desconto): diz só o motivo. A dúvida fica para quando não houve resposta.
+      if (res.status >= 400 && res.status < 500 && res.error.message) throw falha(res.error.message);
       throw falha("A base não gravou: " + (res.error.message || "sem resposta") + ". Confirme na lista antes de repetir.");
     }));
   }
