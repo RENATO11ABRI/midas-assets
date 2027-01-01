@@ -424,7 +424,8 @@ test("aptidaoDefesa respeita os critérios configurados", function () {
   assert.strictEqual(r.apto, false);
   delete db.settings.criteriosAptidao;                  // sem config -> todos
   r = D.aptidaoDefesa(db.estudantes[0]);
-  assert.ok(r.criterios.length >= 10);
+  assert.strictEqual(r.criterios.length, 10);
+  assert.ok(!r.motivos.some(function (m) { return /ertificado|eclara/.test(m); }));  // sem emolumento no sistema
 });
 
 test("aptidão: critérios reconhecem variações (júri/jurado, sala da defesa)", function () {
@@ -626,4 +627,21 @@ test("uma matrícula sem data aparece como «Sem data», não como um mês inven
 test("WhatsApp: indicativo de Angola, e números incompletos recusados", function () {
   ["923 111 222", "+244 923111222", "00244923111222"].forEach(function (n) { assert.strictEqual(U.whatsappURL(n), "https://wa.me/244923111222"); });
   ["", "12", "92311122", "923111222 / 924111222"].forEach(function (n) { assert.strictEqual(U.whatsappURL(n), ""); });
+});
+
+test("aptidão: só conta pagamentos confirmados, exame prático não é recurso, e vale o estágio do Académico", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "C", valorTotal: 0 }]; db.estudantes = [{ id: "e1", nome: "W", curso: "C" }]; db.estagios = [];
+  db.emolumentos = [{ id: "x", nome: "Exame Prático", categoria: "Exame Prático", valor: 16000, estado: "ativo" }];
+  const apto = function (id, pags, regs) { db.pagamentos = pags; db.registos = regs || []; db.settings.criteriosAptidao = [id]; return D.aptidaoDefesa(db.estudantes[0]).apto; };
+  const p = function (o) { return Object.assign({ id: "p", estudanteId: "e1", emolumento: "Exame Prático", categoria: "Exame Prático", valorPago: 16000 }, o); };
+  assert.ok(apto("exame", [p()]));
+  assert.ok(!apto("exame", [p({ confirmado: false })]));
+  assert.ok(!apto("exame", [p({ anulado: true })]));
+  assert.ok(!apto("exame", [p({ emolumento: "Exame de Recurso", categoria: "Exame de Recurso" })]));
+  const col = function (t, e) { return [{ id: "k", tipo: "colocacao", estudanteId: "e1", tipoEstagio: t, estado: e }]; };
+  assert.ok(apto("estagio_concl", [], col("Curricular", "Concluído")));
+  assert.ok(!apto("estagio_concl", [], col("Curricular", "Em curso")));
+  assert.ok(!apto("estagio_concl", [], col("Observação", "Concluído")));
+  delete db.settings.criteriosAptidao; db.registos = [];
 });

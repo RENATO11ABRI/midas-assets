@@ -111,6 +111,7 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-29 | P2 | A data «Válida até» de uma excepção era guardada e ignorada: vencida, continuava a libertar o estudante | Vale até ao próprio dia, no ecrã (`js/academico-data.js`) e na base (011) | `test/conta-corrente.test.js`; 1.848 comparações entre ecrã e base | Resolvida; por confirmar pela Frente 02 |
 | N-30 | P3 | Um número de WhatsApp incompleto abria uma conversa inválida | Com menos de 9 algarismos não há ligação (`js/utils.js`) | `test/data.test.js` | Resolvida |
 | N-31 | P2 | Um aviso a uma turma, curso, unidade ou hospital mal escrito guardava-se e não chegava a ninguém; quem não tem turma na ficha não recebia os da sua | O nome tem de existir e a lista dos certos aparece (`js/academico-views.js`); o portal usa a mesma regra de turma (`js/portal-modelo.js`) | `test/portal.test.js` e portal na réplica | Resolvida; por confirmar pela Frente 02 |
+| N-32 | P2 | «Aptidão para Defesa» exigia o pagamento de certificados e declaração, que não têm emolumento desde 31 Dez; contava dinheiro por confirmar e anulado; um exame de recurso valia como exame prático; e ignorava o estágio registado em Académico | Critérios acertados; só conta o confirmado; lê as colocações do Académico (`js/data.js`, `js/views.js`) | `test/data.test.js` | Resolvida; por confirmar pela Frente 02 |
 
 ## Melhoria P4
 

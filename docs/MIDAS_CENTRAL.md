@@ -9,7 +9,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
 | Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
-| **Versão comum de trabalho** | **integração v54** (valor de `CACHE` em `sw.js`), commit `3a5c0aa`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. Não muda preços nem regras de cobrança |
+| **Versão comum de trabalho** | **integração v54** (valor de `CACHE` em `sw.js`), commit `3a5c0aa`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. A aptidão para a defesa deixou de pedir certificados e declaração pagos. Não muda preços nem regras de cobrança |
 | Última versão validada pela Frente 02 | integração v47, commit `ac59e1a`, inteira. Na v48, em curso: REC-03 e OBS-02 confirmadas como corrigidas; encontrou a REV-01, corrigida na v49 e por repetir |
 | Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Só tem as alterações 001 a 005 |
 | Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 009 aplicadas, 010 por aplicar. 13 de 13 testes pela internet com a v41 |
@@ -47,7 +47,7 @@ Nenhuma se aplica na base oficial sem autorização expressa do Director.
 - Só dados fictícios nos testes. Nada de estudantes reais nem de publicação sem autorização expressa. Nenhum ramo se apaga. Nenhum serviço pago sem autorização.
 - Repositório privado: autorizada a preparação; a mudança só depois de apresentada a verificação.
 
-**Por decidir:** aplicar a 010 e a 011 na base oficial; meses de aulas práticas por módulo;
+**Por decidir:** aplicar a 010 e a 011 na base oficial; meses de aulas práticas por módulo; valores de Junho de 2026 ainda sem confirmação (Termo de Frequência, Mesa do Júri, Sala da Defesa, Emolumentos da Defesa, Exame Prático); correcção dos 12 preços guardados na base oficial;
 preços de sete cursos curtos; se a renovação anual dá novo número de matrícula.
 
 ## Frentes e tarefas
@@ -116,7 +116,7 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 
 | Conjunto | Quem | Versão | Resultado |
 |---|---|---|---|
-| Automáticos (`node --test`) | 01 | v54 | 153 de 153 |
+| Automáticos (`node --test`) | 01 | v55 | 154 de 154 |
 | Situação e Turmas vistas por cinco perfis, com a 011, na réplica | 01 | v54 | 18 de 18 (na v52, 8 falhavam) |
 | Despesas, devoluções, alertas, contactos, estágios, documentos, avisos, portal e acessos, com vários perfis, na réplica | 01 | v54 | 20 de 20 |
 | Presenças do delegado com a migração 011, e lista com mais de 1.000 estudantes, na réplica | 01 | v52 | 5 de 5 |
@@ -138,7 +138,7 @@ São conjuntos diferentes, com verificações que em parte se repetem: **não se
 
 ## Próximas prioridades
 
-1. Frente 02: validar na v54 as funções do nível 3, a N-28, a N-29, a N-31, a N-23 e a N-24 (dois computadores na mesma linha), a 011 (DEL-01, DEL-02, DOC-03), os relatórios por período, o modo noite e as práticas mês a mês; aplicar a 010 revista no `midas-staging`.
+1. Frente 02: validar na v55 as funções do nível 3, a N-28, a N-29, a N-31, a N-23 e a N-24 (dois computadores na mesma linha), a 011 (DEL-01, DEL-02, DOC-03), os relatórios por período, o modo noite e as práticas mês a mês; aplicar a 010 revista no `midas-staging`.
 2. Frente 01: corrigir o que a validação encontrar.
 3. Frente 03: aplicar as 006 a 009 na base oficial depois da primeira cópia externa; corrigir o que a validação da 011 pedir.
 4. Director: segredos da cópia externa e autorização das alterações 006 a 009.
@@ -152,7 +152,7 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
 | Data e hora (Luanda) | 1 Jan 2027, 15h12 | 1 Jan 2027, 14h20 | 1 Jan 2027, 14h59 |
 | Fase | 6 | 6 | 6 |
-| Versão de referência | integração v54 | integração v49, em curso | integração v51 |
+| Versão de referência | integração v55 | integração v49, em curso | integração v51 |
 | Último commit consultado | `3a5c0aa`; `70a6a7c` (F03) | `ac59e1a` | `9e93cc2` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
 | Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; entregues por validar: o fim da FIN-004, EST-001 e DES-001 | QA-002 na v47, com REC-03 em aberto; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, FIN-001 a FIN-003, POR-001, ACA-001, ACA-002, IMP-001 e DES-001; FIN-004 menos a REC-03 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |

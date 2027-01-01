@@ -24,7 +24,6 @@
   ];
   // Valores predefinidos (Kz) dos emolumentos da defesa/finalistas (editáveis em Configurações)
   var VALORES_EMOLUMENTO = {
-    "Certificado de Fim do Curso": 59998,
     "Termo de Frequência": 49997,
     "Mesa do Júri": 19999,
     "Sala da Defesa": 10998,
@@ -33,16 +32,17 @@
     "Estágio Curricular": 70000, "Túnica": 20000, "Aula Prática": 10000, "Fascículo": 18000,
     "Cartão de Estudante": 2500, "Actualização de Módulo": 10000, "Exame de Recurso": 5500,
     "Segunda Chamada": 5500, "Multa": 2000, "Falta ao Estágio": 250,
-    "Declaração": 10000,
     "Exame Prático": 16000,
     "Emolumentos da Defesa": 150000
   };
+  // Certificados e declaração não têm emolumento: só se acompanha o estado (Director, 31 Dez 2026, 14:47).
+  var SEM_EMOLUMENTO = ["Declaração", "Certificado de Participação", "Certificado de Fim do Curso"];
   // Catálogo inicial de emolumentos (um por categoria; valores predefinidos acima)
   function seedEmolumentos() {
     return CATEGORIAS_EMOLUMENTO.map(function (cat) {
       return {
         id: MidasData.uid("emo"), nome: cat, categoria: cat, valor: VALORES_EMOLUMENTO[cat] || 0,
-        curso: "", tipoCurso: "", unidade: "", estado: "ativo", observacoes: ""
+        curso: "", tipoCurso: "", unidade: "", estado: SEM_EMOLUMENTO.indexOf(cat) < 0 ? "ativo" : "inativo", observacoes: ""
       };
     });
   }
@@ -898,17 +898,14 @@
     _CRITERIOS_APTIDAO: [
       { id: "propinas", nome: "Propinas regularizadas", tipo: "propinas" },
       { id: "estagio_concl", nome: "Estágio curricular concluído", tipo: "estagio" },
-      { id: "estagio_pago", nome: "Estágio pago", tipo: "emol", frags: ["estagio"] },
-      { id: "exame", nome: "Exame prático pago", tipo: "emol", frags: ["exame"] },
+      { id: "estagio_pago", nome: "Estágio curricular pago", tipo: "emol", frags: ["estagio curricular"] },
+      { id: "exame", nome: "Exame prático pago", tipo: "emol", frags: ["exame pratico"] },
       { id: "tunica", nome: "Túnica paga", tipo: "emol", frags: ["tunica"] },
       { id: "defesa", nome: "Emolumentos da defesa pagos", tipo: "emol", frags: ["emolumentos da defesa"] },
       { id: "juri", nome: "Mesa do júri paga", tipo: "emol", frags: ["juri", "jurado"] },
       { id: "sala", nome: "Sala da defesa paga", tipo: "emol", frags: ["sala da defesa", "sala de defesa"] },
       { id: "orientacao", nome: "Orientação paga", tipo: "emol", frags: ["orientacao"] },
-      { id: "declaracao", nome: "Declaração paga", tipo: "emol", frags: ["declara"] },
-      { id: "termo", nome: "Termo de frequência pago", tipo: "emol", frags: ["termo"] },
-      { id: "cert_fim", nome: "Certificado de fim do curso pago", tipo: "emol", frags: ["certificado de fim"] },
-      { id: "cert_part", nome: "Certificado de participação pago", tipo: "emol", frags: ["participa"] }
+      { id: "termo", nome: "Termo de frequência pago", tipo: "emol", frags: ["termo"] }
     ],
     // Critérios ativos (settings.criteriosAptidao = lista de ids). Sem definição
     // => todos ativos (predefinição).
@@ -921,7 +918,8 @@
     aptidaoDefesa: function (est) {
       var self = this;
       if (!est) return { apto: false, criterios: [], motivos: ["Estudante inválido"] };
-      var pags = this.pagamentosDeEstudante(est.id);
+      // Só conta o que a Direcção confirmou e não foi anulado.
+      var pags = this.pagamentosDeEstudante(est.id).filter(function (p) { return !p.anulado && p.confirmado !== false; });
       // Procura, em qualquer pagamento (incl. itens de recibos multi-emolumento),
       // algum dos fragmentos do critério. Ignora acentos e maiúsculas.
       var temAlgum = function (frags) {
@@ -959,6 +957,8 @@
       };
       var estagioConcluido = this.estagiosDeEstudante(est.id).some(function (e) {
         return self._normNome(e.tipo).indexOf("curricular") >= 0 && self._normNome(e.estado).indexOf("conclu") >= 0;
+      }) || (this.load().registos || []).some(function (c) { // colocações do ecrã Académico
+        return c.tipo === "colocacao" && c.estudanteId === est.id && self._normNome(c.tipoEstagio).indexOf("curricular") >= 0 && self._normNome(c.estado).indexOf("conclu") >= 0;
       });
       var crit = this.criteriosAptidaoAtivos().map(function (c) {
         var ok;

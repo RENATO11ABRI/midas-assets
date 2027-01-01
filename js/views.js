@@ -1938,7 +1938,9 @@
     });
   };
   V._estagioCurricular = function (estId) {
-    return D.estagiosDeEstudante(estId).filter(function (e) { return e.tipo === "Curricular"; })
+    var cols = (D.registos ? D.registos("colocacao") : []).filter(function (c) { return c.estudanteId === estId && c.tipoEstagio === "Curricular"; }).map(function (c) {
+      var h = D.registoById(c.hospitalId); return { tipo: "Curricular", estado: c.estado, dataInicio: c.inicio, dataFim: c.fim, local: h ? h.nome : "", nota: c.nota }; });
+    return cols.concat(D.estagiosDeEstudante(estId)).filter(function (e) { return e.tipo === "Curricular"; })
       .sort(function (a, b) { return (a.dataInicio || "") < (b.dataInicio || "") ? 1 : -1; })[0];
   };
   V.renderAptidao = function () {
