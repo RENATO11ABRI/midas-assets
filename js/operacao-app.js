@@ -151,6 +151,10 @@
         listar();
         if (!podeImprimir) return;
         function numerar(botao, feito) {
+          // Entretanto o número pode ter chegado da base. Sem número não se imprime nada (OBS-02).
+          pag = D.pagamentos().filter(function (x) { return x.id === pag.id; })[0] || pag;
+          if (!D.numeroDoc(pag)) { $("rcErro").textContent = "Ainda sem número: o pagamento está guardado e imprime-se assim que a base responder."; return; }
+          $("rcErro").textContent = "";
           botao.disabled = true;
           return A.registarImpressao(pag).catch(function (e) {
             if (navigator.onLine !== false) throw e;

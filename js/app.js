@@ -91,12 +91,11 @@
 
   /* ---- Aparência (temas, cores, modo dia/noite) ------------------------- */
   // Aparência: as cores são as da marca e não se trocam; só o modo dia/noite, a barra lateral e a densidade, via
-  // atributos em <html>, persistidos em localStorage (+ settings p/ sincronizar).
+  // atributos em <html>, guardados só neste computador.
   var APARENCIA_DEF = { theme: "light", sidebar: "executive", density: "comfortable" };
   function lerAparencia() {
-    var s = (D.db && D.db().settings) || {};
     return {
-      theme: localStorage.getItem("midas_theme") || (s.modo === "noite" ? "dark" : APARENCIA_DEF.theme),
+      theme: localStorage.getItem("midas_theme") || APARENCIA_DEF.theme,
       sidebar: localStorage.getItem("midas_sidebar") || APARENCIA_DEF.sidebar,
       density: localStorage.getItem("midas_density") || APARENCIA_DEF.density
     };
@@ -127,9 +126,7 @@
   function setAparencia(chave, valor) {
     var mapL = { theme: "midas_theme", sidebar: "midas_sidebar", density: "midas_density" };
     try { localStorage.setItem(mapL[chave], valor); } catch (e) {}
-    var s = D.db().settings;
-    if (chave === "theme") s.modo = (valor === "dark" ? "noite" : "dia");
-    D.save();
+    // É uma preferência deste computador: não muda o ecrã dos outros utilizadores.
     applyAparencia();
   }
   window.applyAparencia = applyAparencia;

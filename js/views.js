@@ -925,7 +925,8 @@
               chaveOperacao: btn ? (btn.dataset.op = btn.dataset.op || D.uid("op")) : ""
             }).then(function (pag) {
               C.closeModal();
-              C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + (pag.confirmado === false ? " — talão provisório " : " — recibo ") + D.numeroDoc(pag), "ok");
+              // Sem resposta da base já saiu o aviso próprio: não se diz «registado» ao lado (OBS-02).
+              if (D.porEnviar !== pag.id) C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + (pag.confirmado === false ? " — talão provisório " : " — recibo ") + D.numeroDoc(pag), "ok");
               C.viewReceipt(pag);
               App.refresh();
             }).catch(function (e) {
