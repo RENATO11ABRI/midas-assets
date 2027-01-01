@@ -1031,7 +1031,7 @@
   function exportCursosCSV() {
     var headers = ["Nome", "Tipo", "Duração", "Período", "Regime", "Inscrição", "Matrícula", "Mensalidade", "Total", "Unidade", "Estado"];
     var rows = D.cursos().map(function (c) {
-      return [c.nome, c.tipo, c.duracao, c.periodo, c.regime, U.num(c.valorInscricao), U.num(c.valorMatricula), U.num(c.valorMensalidade), U.num(c.valorTotal), c.unidade, c.estado];
+      return [c.nome, c.tipo, c.duracao, c.periodo, c.regime, U.num(c.valorInscricao), U.num(c.valorMatricula), U.num(c.valorMensalidade), U.num(D.totalCurso(c)), c.unidade, c.estado];
     });
     U.exportCSV("cursos-midas.csv", headers, rows);
     C.toast("CSV de cursos exportado.", "ok");

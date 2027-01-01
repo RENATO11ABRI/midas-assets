@@ -11,7 +11,7 @@
     descontoDelegado: 0.15,   // bata/uniforme, aula prática e estágios
     notaPositiva: 10,
     precos: {
-      "Observação": 22000, "Preliminar": 35000, "Curricular": 70000,
+      "Inscrição": 17500, "Observação": 22000, "Preliminar": 35000, "Curricular": 70000,
       "Uniforme": 20000, "Aula prática": 10000, "Fascículo": 18000,
       "Actualização de módulo": 10000, "Exame de recurso": 5500,
       "Segunda chamada": 5500, "Segunda via do cartão": 2500
@@ -46,7 +46,7 @@
     var motivos = [];
     var est = o.estudante || {};
     if (est.estado && est.estado !== "activo" && est.estado !== "ativo") motivos.push("Estudante " + est.estado);
-    var devido = preco(o.tipo, est, o.config);
+    var devido = o.preco == null ? preco(o.tipo, est, o.config) : Number(o.preco); // a tabela de preços, se existir, manda
     var pago = Number(o.pagoConfirmado) || 0;
     var exc = o.excepcao && o.excepcao.autorizadoPor && o.excepcao.nota;
     if (!exc) {
@@ -117,7 +117,7 @@
   function podeLevantarCertificado(dividaTotal) { return !(Number(dividaTotal) > 0); }
 
   var api = {
-    PADRAO: PADRAO, preco: preco, podeColocar: podeColocar, faltasEstagio: faltasEstagio,
+    PADRAO: PADRAO, COM_DESCONTO_DELEGADO: COM_DESCONTO_DELEGADO, preco: preco, podeColocar: podeColocar, faltasEstagio: faltasEstagio,
     notaDisciplina: notaDisciplina, podePassarModulo: podePassarModulo, bloqueios: bloqueios,
     podeLevantarCertificado: podeLevantarCertificado
   };

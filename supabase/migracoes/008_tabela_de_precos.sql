@@ -1,4 +1,4 @@
--- 008 — Tabela de preços da mensalidade (registos do tipo 'preco').
+-- 008 — Tabela de preços: mensalidade e restantes artigos, bolsas, descontos e isenções (registos do tipo 'preco').
 -- ESTADO: POR APLICAR. Corre depois da 006 (usa perfis.estudante_id e pode_escrever_registo).
 -- Não apaga nem altera dados. Não redefine funções de outras migrações.
 -- Escrita: pode_escrever_registo já reserva à Direcção os tipos que não nomeia; 'preco' é um deles.
@@ -19,7 +19,8 @@ language plpgsql security definer set search_path = public as $$
 declare
   agora timestamp := now() at time zone 'Africa/Luanda';
   quem text;
-  nucleo text[] := array['tipo','artigo','cursoId','modulo','geracao','unidade','estudanteId','valor','vigenteDe','vigenteAte','motivo'];
+  nucleo text[] := array['tipo','artigo','cursoId','modulo','geracao','unidade','estudanteId','valor','vigenteDe','vigenteAte','motivo','desconto','natureza'];
+  mensal boolean; desconto numeric;
   k text;
 begin
   if tg_op = 'DELETE' then
@@ -32,8 +33,14 @@ begin
   if new.dados->>'tipo' is distinct from 'preco' then return new; end if;
   select nome into quem from public.perfis where id = auth.uid();
 
-  if coalesce(new.dados->>'cursoId','') = '' then raise exception 'Preço sem curso.' using errcode = '22023'; end if;
-  if jsonb_typeof(new.dados->'valor') is distinct from 'number' or (new.dados->>'valor')::numeric < 0
+  mensal := coalesce(nullif(new.dados->>'artigo',''), 'Mensalidade') = 'Mensalidade';
+  if mensal and coalesce(new.dados->>'cursoId','') = '' then raise exception 'Preço sem curso.' using errcode = '22023'; end if;
+  if new.dados ? 'desconto' then
+    if jsonb_typeof(new.dados->'desconto') is distinct from 'number' then raise exception 'Desconto inválido.' using errcode = '22023'; end if;
+    desconto := (new.dados->>'desconto')::numeric;
+    if desconto <= 0 or desconto > 100 or coalesce(new.dados->>'estudanteId','') = '' or new.dados ? 'valor' then
+      raise exception 'Desconto inválido: entre 1 e 100%%, só para um estudante e sem valor ao lado.' using errcode = '22023'; end if;
+  elsif jsonb_typeof(new.dados->'valor') is distinct from 'number' or (new.dados->>'valor')::numeric < 0
      or ((new.dados->>'valor')::numeric = 0 and coalesce(new.dados->>'estudanteId','') = '') then
     raise exception 'Valor de preço inválido.' using errcode = '22023'; end if;
   if coalesce(new.dados->>'vigenteDe','') !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'Preço sem data de entrada em vigor.' using errcode = '22023'; end if;
@@ -72,7 +79,7 @@ create trigger guarda_preco before insert or update or delete on public.registos
 
 -- Dois preços para o mesmo caso e a mesma data não podem coexistir.
 create unique index if not exists registos_preco_unico on public.registos (
-  (dados->>'cursoId'), coalesce(dados->>'estudanteId',''), coalesce(dados->>'modulo',''), lower(coalesce(dados->>'geracao','')), coalesce(dados->>'unidade',''), (dados->>'vigenteDe'))
+  coalesce(nullif(dados->>'artigo',''),'Mensalidade'), coalesce(dados->>'cursoId',''), coalesce(dados->>'estudanteId',''), coalesce(dados->>'modulo',''), lower(coalesce(dados->>'geracao','')), coalesce(dados->>'unidade',''), (dados->>'vigenteDe'))
   where dados->>'tipo' = 'preco' and not (dados ? 'revogadoEm');
 
 -- Portal: o estudante recebe só os preços confirmados do seu curso e as suas próprias excepções, sem motivos nem nomes.
@@ -84,7 +91,7 @@ begin
   if v_id is null then raise exception 'Sem acesso ao portal.' using errcode = '42501'; end if;
   select c.id into v_curso from public.estudantes e join public.cursos c on c.dados->>'nome' = e.dados->>'curso' where e.id = v_id limit 1;
   return coalesce((select jsonb_agg(r.dados - 'motivo' - 'motivoRevogacao' - 'criadoPor' - 'alteradoPor' - 'confirmadoPor' - 'revogadoPor' || jsonb_build_object('id', r.id))
-    from public.registos r where r.dados->>'tipo' = 'preco' and r.dados->>'estado' = 'Confirmado' and r.dados->>'cursoId' = v_curso
+    from public.registos r where r.dados->>'tipo' = 'preco' and r.dados->>'estado' = 'Confirmado' and (r.dados->>'cursoId' = v_curso or coalesce(r.dados->>'cursoId','') = '')
       and coalesce(r.dados->>'estudanteId','') in ('', v_id)), '[]'::jsonb);
 end $$;
 revoke all on function public.portal_precos() from public, anon;

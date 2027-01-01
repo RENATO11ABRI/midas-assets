@@ -8,7 +8,7 @@ Decisões do Director: `docs/decisoes-estagios-portal.md`. Cálculo: `js/cobranc
 
 Mensalidade oficial: 12.500 Kz fixos (ordem do Director, 1 Jan 2027). As regras abaixo existem para quando a Direcção quiser mudar.
 
-## Tabela de preços (Finanças › Preços por curso)
+## Tabela de preços (Finanças › Preços)
 - Uma regra aplica-se a um curso e, se for preciso, a um módulo, uma geração ou uma unidade. Uma excepção aplica-se a um estudante e exige motivo.
 - Ganha a mais específica: excepção, módulo, geração, unidade, curso. Sem regra, vale a mensalidade base do curso.
 - Uma regra nasce «Por confirmar» e só conta depois de confirmada pelo Director ou pela Directora Administrativa.
@@ -17,6 +17,17 @@ Mensalidade oficial: 12.500 Kz fixos (ordem do Director, 1 Jan 2027). As regras 
 - Uma regra confirmada não se altera nem se apaga. Revoga-se, com motivo e de hoje em diante, e cria-se outra. É esse o histórico.
 - Os preços por módulo exigem «Meses por módulo». O valor não está decidido, por isso vem vazio.
 - Nas entradas até Setembro de 2026, sem geração na ficha, a geração é o ano de entrada (Midas25, Midas26). Depois disso, indica-se na turma.
+
+## Os outros artigos: inscrição, estágios, uniforme, fascículo, aula prática, módulo e exames
+- Cada artigo tem um preço base, que a Direcção muda no ecrã. Fica registado o valor antigo, o novo, quem mudou e quando.
+- Aceitam as mesmas regras por curso, módulo, geração e unidade. O curso é opcional: vazio vale para todos.
+- O preço da tabela ganha ao valor antigo que esteja na lista de emolumentos.
+- Quem já começou a pagar a inscrição ou um estágio fica com o preço do dia em que pagou.
+
+## Bolsas, descontos e isenções
+- São sempre de um estudante e de um artigo, com tipo, motivo e datas. Dá-se uma percentagem (100 = isento) ou um valor a pagar, nunca os dois.
+- Não acumulam com os 15% do delegado de turma: a condição individual substitui o desconto.
+- Só contam depois de confirmados pela Direcção.
 
 ## Limites conhecidos
 - Se um estudante mudar de unidade ou de geração, os meses por pagar passam ao preço novo, incluindo os vencidos. Só importa se houver preços por unidade ou geração; resolve-se com o histórico de transferências.

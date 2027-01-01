@@ -63,11 +63,11 @@
     }
     var sem = "4 semanas ou 8 sábados";
     return [
-      // ===== Cursos Médios (18 meses) — inscrição 10.000 + 12.500/mês =====
+      // ===== Cursos Médios (18 meses) — inscrição 17.500 (10.000 + cartão e t-shirt 7.500) + 12.500/mês =====
       // total = inscrição + (mensalidade × 18)
-      c("Curso Médio de Enfermagem", "Médio", "18 meses", "", "", 10000, 0, 12500, 235000),
-      c("Curso Médio de Farmácia", "Médio", "18 meses", "", "", 10000, 0, 12500, 235000),
-      c("Curso Médio de Análises Clínicas", "Médio", "18 meses", "", "", 10000, 0, 12500, 235000),
+      c("Curso Médio de Enfermagem", "Médio", "18 meses", "", "", 17500, 0, 12500, 242500),
+      c("Curso Médio de Farmácia", "Médio", "18 meses", "", "", 17500, 0, 12500, 242500),
+      c("Curso Médio de Análises Clínicas", "Médio", "18 meses", "", "", 17500, 0, 12500, 242500),
 
       // ===== Intensivos / Imersão — inscrição presencial 17.500 (online 10.000) =====
       c("Técnico de Fisioterapia", "Intensivo", "18 meses", "", "", 17500, 0, 0, 0),

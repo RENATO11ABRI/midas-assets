@@ -50,9 +50,10 @@ Uma tarefa tem um só responsável. Estados: por fazer · em curso · entregue �
 | MIDAS-BD-001 | Migração 006: reversão escrita e testada | 03 | 02 | P0 | em curso | — |
 | MIDAS-QA-002 | Permissões e persistência da v35, com todos os perfis | 02 | — | P0 | em curso | — |
 | MIDAS-FIN-001 | Fecho de caixa independente por unidade | 03 | 02 | P1 | por fazer | BD-001 |
-| MIDAS-FIN-002 | Tabela de preços configurável e lista dos preços acertados | 03 | 02 | P1 | integrada; lista em curso | — |
+| MIDAS-FIN-002 | Tabela de preços configurável e lista dos preços acertados | 03 | 02 | P1 | integrada: mensalidade, artigos, bolsas, descontos, isenções e histórico | migração 008 por aplicar |
 | MIDAS-BD-002 | Desligar a criação livre de contas no painel do Supabase | 03 prepara, Director executa | 02 | P0 | em curso | — |
 | MIDAS-BD-003 | Cópia de segurança fora da base | 03 | 02 | P1 | por fazer | destino e credenciais do Director |
+| MIDAS-BD-004 | Repor cópias sem perder recibos anulados | 03 (base), 01 (ecrã) | 02 | P1 | lado da base entregue | migrações 006 e 009 por aplicar |
 | MIDAS-INF-001 | Repositório privado: dependências e reversão | 02 | 01 | P0 | em curso | — |
 | MIDAS-INF-002 | `midas-crm`: dependências e pausa | 02 | 01 | P1 | em curso | — |
 | MIDAS-POR-001 | Entrada do estudante com número e senha | 01 | 02 | P1 | entregue na v35, por testar | 006, 007 |
@@ -121,7 +122,7 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Versão de referência | integração v35 | | integração v35 |
 | Último commit consultado | `1c453b8` (F02), `40c666b` (F03) | | `96dbf7d` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, POR-001, ACA-001, EST-001, DES-001 | | BD-001, BD-002, BD-003, FIN-001, FIN-002 |
-| Tarefas concluídas | INT-001 | | BD-001 e FIN-001 entregues, por validar; FIN-002: lista dos preços entregue |
+| Tarefas concluídas | INT-001 | | BD-001 e FIN-001 entregues, por validar; FIN-002 entregue, por validar |
 | Dependências | Validação da Frente 02; reversão da Frente 03 | | Validação da Frente 02; destino da cópia externa e registo livre (Director) |
 | Próxima actividade | Matriz das 38 falhas | | Preços de todos os artigos configuráveis, com bolsas e isenções |
 

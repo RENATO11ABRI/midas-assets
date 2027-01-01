@@ -75,3 +75,12 @@ Todos os perfis autenticados **leem** tudo; a coluna indica quem pode **gravar**
 - A **anon public key** é própria para o navegador — o acesso é protegido pela
   **RLS**. **Nunca** coloque a chave `service_role` no código.
 - A palavra-passe inicial do admin (`Admin2026!`) deve ser alterada no 1.º acesso.
+
+## Fechar o registo livre de contas (MIDAS-BD-002)
+Só o Director o faz, no painel. Não mexe em dados e pode voltar atrás.
+
+1. Abrir o projecto `escola-gestao` › Authentication › Sign In / Providers.
+2. Desligar «Allow new users to sign up» e guardar.
+3. Confirmar que «Allow anonymous sign-ins» está desligado.
+
+As contas existentes continuam a entrar. As contas novas passam a nascer só pela aplicação: as funções `admin-users` e `midas-acesso` usam a chave de administração, e a aplicação não chama `signUp` em lado nenhum. Depois de desligar, criar uma conta de teste em Configurações › Utilizadores e entrar com ela. A desactivação automática das contas novas fica como segunda protecção.

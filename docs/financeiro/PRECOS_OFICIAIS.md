@@ -36,5 +36,5 @@ Os 7.500 Kz **fazem parte** dos 17.500 Kz da inscrição. O sistema conta 17.500
 |---|---|---|
 | Técnico de Fisioterapia | Nenhum valor próprio. A regra geral diz 12.500 Kz para os cursos de 18 meses, mas a 31 Dez e a 1 Jan o curso ficou na lista dos que não têm preço. **Leitura proposta: 12.500 Kz**, à espera da resposta do Director | «Preço por configurar» até lá |
 | Sete cursos curtos (Flebotomia Avançado, Tratamento de Feridas, Primeiros Socorros, Urgência e Emergência, Recepcionista Hospitalar, Enfermagem do Trabalho, Logística) | Sem mensalidade. A 31 Dez ficou decidido que só os 4 cursos de 18 meses entram no sistema novo | «Preço por configurar» |
-| Total do curso no catálogo | Está 235.000 Kz. Com 17.500 de inscrição e 18 × 12.500, a soma é 242.500 Kz | A dívida usa 242.500; falta corrigir o total mostrado |
+| Total do curso no catálogo | Está 235.000 Kz. Com 17.500 de inscrição e 18 × 12.500, a soma é 242.500 Kz | Corrigido no código: o ecrã soma a inscrição e as mensalidades. O valor guardado na base oficial continua 235.000 e não foi alterado |
 | Meses de práticas por módulo | Ficou «eu defino por módulo e curso», sem números | Por definir |

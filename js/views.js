@@ -481,8 +481,8 @@
     var pags = D.pagamentosDeEstudante(id).sort(U.by("data"));
     var pago = U.sum(pags, function (p) { return p.valorPago; });
     var curso = D.cursoByNome(e.curso);
-    var totalCurso = curso ? curso.valorTotal : 0;
-    var saldo = totalCurso ? Math.max(0, totalCurso - pago) : 0;
+    var totalCurso = D.totalCurso(curso);
+    var saldo = totalCurso ? D.saldoDevedor(e) : 0; // a mesma conta dos Devedores
     var cursoEmFalta = D.cursoEmFalta(e);
 
     var dl = function (k, v) { return '<div class="dl-item"><div class="k">' + U.esc(k) + '</div><div class="v">' + U.esc(v || "—") + "</div></div>"; };
@@ -574,7 +574,7 @@
         "<td>" + U.esc(c.duracao || "—") + "</td>" +
         "<td>" + U.esc(c.periodo || "—") + "<br><small>" + U.esc(c.regime || "") + "</small></td>" +
         "<td class='text-right num'>" + U.moeda(c.valorMensalidade) + "</td>" +
-        "<td class='text-right num'><strong>" + U.moeda(c.valorTotal) + "</strong></td>" +
+        "<td class='text-right num'><strong>" + U.moeda(D.totalCurso(c)) + "</strong></td>" +
         "<td>" + C.estadoBadge(c.estado) + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-curso-edit="' + c.id + '">Editar</button>' +
@@ -613,7 +613,7 @@
         f("valorEstagio", "Valor do estágio (Kz)", "number", c.valorEstagio) +
         f("valorDefesa", "Valor da defesa (Kz)", "number", c.valorDefesa) +
         f("valorCertificado", "Valor do certificado (Kz)", "number", c.valorCertificado) +
-        f("valorTotal", "Valor total do curso (Kz)", "number", c.valorTotal) +
+        f("valorTotal", "Valor total do curso (Kz)", "number", D.totalCurso(c) || c.valorTotal) +
         sel("unidade", "Unidade / Polo", db.unidades, c.unidade) +
         sel("estado", "Estado", ["ativo", "inativo"], c.estado || "ativo") +
         "</div>" + (id ? "<input type='hidden' name='id' value='" + id + "'>" : "") + "</form>",
@@ -861,7 +861,8 @@
           // valor fixo, usa a mensalidade do curso selecionado.
           var fill = function () {
             var emo = D.emolumentoById(selE.value);
-            var v = D.emolumentoValor(selE.value);
+            var hidE = document.getElementById("payEst");
+            var v = D.emolumentoValor(selE.value, hidE && hidE.value ? D.estudanteById(hidE.value) : null);
             if ((!v || v <= 0) && ehPropina(emo)) v = mensalidadeCurso();
             if (v > 0) valE.value = v;
             recalcTotal();
