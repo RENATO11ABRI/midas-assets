@@ -49,3 +49,13 @@ test("N-63: a unidade muda de nome; estudantes e filtros seguem, o pagamento gua
   assert.ok(D.referenciasUnidade("Viana Nova").total >= 2);
   D.db().unidades.push("Outra"); await assert.rejects(D.renomearUnidade("Outra", "viana"), /já existiu/);
 });
+
+test("presenças de aula seguem o nome da turma e a mesma linha não se repete", async () => {
+  const t = D.saveRegisto({ tipo: "turma", nome: "Turma Presenças", curso: "X", modulo: "1", estudantes: [] });
+  const g = (e) => D.gravarLinhaUnica({ tipo: "presenca", contexto: "aula", refId: "Turma Presenças", estudanteId: "eP", data: "2027-01-01", estado: e }, ["aula", "Turma Presenças", "eP", "2027-01-01"]);
+  g("falta"); g("presente");
+  assert.strictEqual(D.referenciasRegisto(t.id).registos, 1);
+  await D.renomearRegisto(t.id, "Turma Nova P");
+  const l = D.registos("presenca").filter((x) => x.estudanteId === "eP");
+  assert.strictEqual(l.length, 1); assert.strictEqual(l[0].refId, "Turma Nova P"); assert.strictEqual(l[0].estado, "presente");
+});

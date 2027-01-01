@@ -5,7 +5,7 @@ Para outra sessão retomar. Actualizado: 1 Jan 2027, 15h12 (Luanda), pela Frente
 ## Por onde começar
 
 1. Ler `MIDAS_CENTRAL.md`. Actualizar o ramo `claude/integracao-midas-os` e criar `fase6/<área>` a partir dele.
-2. Correr `node --test` (157 passam na v58, 164 na v59).
+2. Correr `node --test` (157 passam na v58, 170 na v59).
 3. Base de testes local: `supabase/staging/local/arrancar.sh`. Guiões em `qualidade/EVIDENCIAS.md`.
 
 ## Onde se parou

@@ -1016,7 +1016,7 @@
   D.confirmarNaBase = function (p) {
     if (!navigator.onLine || modoProtegido()) return Promise.reject(new Error("sem ligação à base, não há número de recibo"));
     return porLinha("pagamentos", p.id, null, function () { return sb.from("pagamentos").update({ dados: p, atualizado_em: new Date().toISOString() }).eq("id", p.id).select("dados"); }).then(function (res) {
-      if (res.error || !(res.data || []).length) { rehidratarQuentes(true, true); throw new Error(res.error ? res.error.message : "sem permissão"); }
+      if (res.error || !(res.data || []).length) { rehidratarQuentes(true, true); throw new Error(!res.error ? "sem permissão" : res.status >= 400 ? res.error.message : "a ligação falhou a meio. Veja na lista se o pagamento já tem recibo antes de repetir"); }
       var l = D.pagamentoById(p.id); return l ? D.acertarUnidade(Object.assign(l, res.data[0].dados)) : res.data[0].dados;
     });
   };
@@ -1266,6 +1266,13 @@
     var mh = document.getElementById("modalHost");
     return !!(mh && mh.classList.contains("open")) || !!document.querySelector('#formInst, #acadCfg, #formMatricula input[name="id"]');
   }
+  // O que se escreveu na página e ainda não se guardou: voltar a desenhar o ecrã apagava-o.
+  function paginaMexida() {
+    return [].some.call(document.querySelectorAll("#view form input, #view textarea, #view .acad-nota, #view .acad-check input"), function (i) {
+      if (i.type === "hidden" || i.type === "file" || i.disabled) return false;
+      return i.type === "radio" || i.type === "checkbox" ? i.checked !== i.defaultChecked : i.value !== i.defaultValue;
+    });
+  }
   var MORNAS = ["cursos", "emolumentos", "estagios", "leads", "mensagens"];
   function rehidratarQuentes(recarregar, forcar) {
     if (_aRehidratar && forcar) return _leitura.then(function () { return rehidratarQuentes(recarregar, true); });
@@ -1303,7 +1310,7 @@
         if (recarregar && window.App && App.refresh) {
           var mh = document.getElementById("modalHost");
           var appEl = document.getElementById("app");
-          if ((!mh || !mh.classList.contains("open")) && appEl && !appEl.hidden) {
+          if ((!mh || !mh.classList.contains("open")) && appEl && !appEl.hidden && !paginaMexida()) {
             try { App.refresh(); } catch (e) {}
           }
         }
