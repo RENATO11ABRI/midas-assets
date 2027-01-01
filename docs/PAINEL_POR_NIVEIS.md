@@ -1,63 +1,64 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v55 (`d10f15a`).
+Actualizado a 1 Jan 2027, pela Frente 01, sobre a v57 publicada.
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
-O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última validação completa: v55, com a migração 011, 300 verificações. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
-**Nenhuma funcionalidade está no nível 5 ou 6**: as alterações 006 a 009 e a 011 estão na base oficial desde 1 Jan 2027, e os ecrãs da v55 estão em `midas26.com` desde as 16h39, a 010 está na base oficial desde as 16h51, mas falta a validação operacional da Fase 7. Publicar não sobe o nível por si só.
+Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.
+**37 das 44 funções estão no nível 5 e 7 no nível 4.** Nenhuma está no nível 6: a v57 está publicada, mas ainda não trabalha com dados reais.
 
 | N.º | Funcionalidade | Nível | O que falta para subir |
 |---|---|---|---|
-| 1 | Matrículas e fichas | 4 | Publicação por autorizar |
-| 2 | Estudantes: pesquisa, ficha, histórico | 4 | Publicação por autorizar |
-| 3 | Cursos | 4 | Preços de sete cursos curtos |
-| 4 | Registo de pagamentos | 4 | Publicação por autorizar |
-| 5 | Confirmação pela Direcção | 4 | Publicação por autorizar |
-| 6 | Talão provisório e recibo definitivo | 4 | Publicação por autorizar |
-| 7 | Anulação com motivo | 4 | Publicação por autorizar |
-| 8 | Recusa de pagamentos repetidos | 4 | Publicação por autorizar |
-| 9 | Fecho de caixa por unidade | 4 | Publicação por autorizar |
-| 10 | Tabela de preços, bolsas e descontos | 4 | Publicação por autorizar |
-| 11 | Permissões por perfil e por unidade | 4 | Publicação por autorizar |
-| 12 | Entrada da equipa e gestão de contas | 4 | Publicação por autorizar |
-| 13 | Entrada do estudante com número e senha | 4 | Publicação por autorizar |
-| 14 | Passagem de módulo | 4 | Publicação por autorizar |
-| 15 | Transferência entre unidades | 4 | Publicação por autorizar |
-| 16 | Listas em PDF, Word e Excel, e resumo semanal | 4 | Publicação por autorizar |
-| 17 | Turmas e delegado | 4 | Publicação por autorizar |
-| 18 | Notas e publicação | 4 | Publicação por autorizar |
-| 19 | Presenças de aula | 4 | Publicação por autorizar |
-| 20 | Programa de indicação | 4 | Publicação por autorizar |
-| 21 | Inventário | 4 | Publicação por autorizar |
-| 22 | Conta do estudante com os oito valores | 4 | Publicação por autorizar |
-| 23 | Devedores e dívida vencida | 4 | Publicação por autorizar |
-| 24 | Devoluções e despesas | 4 | Publicação por autorizar |
-| 25 | Reimpressão numerada e comprovativos | 4 | Publicação por autorizar |
-| 26 | Portal do estudante (consulta) | 4 | Publicação por autorizar |
-| 27 | Estágios e escalas | 4 | Publicação por autorizar |
-| 28 | Aulas práticas mês a mês | 4 | A Direcção define os meses por módulo |
-| 29 | Suspensão automática aos dois meses | 4 | Publicação por autorizar |
-| 30 | Documentos e avisos | 4 | Publicação por autorizar |
-| 31 | Importação de estudantes e pagamentos | 4 | Ficheiros reais, só com autorização |
-| 32 | Cópia interna e reposição | 4 | Publicação por autorizar |
-| 33 | Fim de sessão aos 15 minutos e histórico de acessos | 4 | Publicação por autorizar |
-| 34 | Relatórios financeiros por período | 4 | Publicação por autorizar. A Frente 02 ensaiou cinco relatórios nos três formatos; os restantes só a Frente 01 |
-| 35 | Alertas para a Direcção | 4 | Publicação por autorizar. «Transferência por decidir» e «fecho em falta» só têm teste automático |
-| 36 | Contactos e mensagens WhatsApp (CRM) | 4 | Publicação por autorizar. Falta abrir uma conversa no WhatsApp verdadeiro |
-| 37 | Cópia externa cifrada | 4 | Observar a primeira execução automática, às 03h40. Os comprovativos ainda não entram |
-| 38 | Numeração anual por documento | 4 | Contabilista antes da produção |
-| 39 | Importação das outras oito categorias | 4 | Ficheiros reais, só com autorização |
-| 40 | Professores e funcionários | 4 | Publicação por autorizar |
-| 41 | Horários | 4 | Publicação por autorizar |
-| 42 | Calendário académico | 4 | Publicação por autorizar |
-| 43 | Disciplinas (cadastro próprio) | 4 | Publicação por autorizar |
-| 44 | Identidade visual com o logótipo original | 4 | Aspecto aprovado pelo Director a 1 Jan 2027, 15h30; publicação por autorizar |
+| 1 | Matrículas e fichas | 5 | Entrada em funcionamento com dados reais |
+| 2 | Estudantes: pesquisa, ficha, histórico | 5 | Entrada em funcionamento com dados reais |
+| 3 | Cursos | 4 | Preços de sete cursos curtos (Director) |
+| 4 | Registo de pagamentos | 5 | Entrada em funcionamento com dados reais |
+| 5 | Confirmação pela Direcção | 5 | Entrada em funcionamento com dados reais |
+| 6 | Talão provisório e recibo definitivo | 5 | Entrada em funcionamento com dados reais |
+| 7 | Anulação com motivo | 5 | Entrada em funcionamento com dados reais |
+| 8 | Recusa de pagamentos repetidos | 5 | Entrada em funcionamento com dados reais |
+| 9 | Fecho de caixa por unidade | 5 | Entrada em funcionamento com dados reais |
+| 10 | Tabela de preços, bolsas e descontos | 5 | Entrada em funcionamento com dados reais |
+| 11 | Permissões por perfil e por unidade | 5 | Entrada em funcionamento com dados reais |
+| 12 | Entrada da equipa e gestão de contas | 5 | Entrada em funcionamento com dados reais |
+| 13 | Entrada do estudante com número e senha | 5 | Entrada em funcionamento com dados reais |
+| 14 | Passagem de módulo | 5 | Entrada em funcionamento com dados reais |
+| 15 | Transferência entre unidades | 5 | Entrada em funcionamento com dados reais |
+| 16 | Listas em PDF, Word e Excel, e resumo semanal | 5 | Entrada em funcionamento com dados reais |
+| 17 | Turmas e delegado | 5 | Entrada em funcionamento com dados reais |
+| 18 | Notas e publicação | 5 | Entrada em funcionamento com dados reais |
+| 19 | Presenças de aula | 5 | Entrada em funcionamento com dados reais |
+| 20 | Programa de indicação | 5 | Entrada em funcionamento com dados reais |
+| 21 | Inventário | 5 | Entrada em funcionamento com dados reais |
+| 22 | Conta do estudante com os oito valores | 5 | Entrada em funcionamento com dados reais |
+| 23 | Devedores e dívida vencida | 5 | Entrada em funcionamento com dados reais |
+| 24 | Devoluções e despesas | 5 | Entrada em funcionamento com dados reais |
+| 25 | Reimpressão numerada e comprovativos | 5 | Entrada em funcionamento com dados reais |
+| 26 | Portal do estudante (consulta) | 5 | Entrada em funcionamento com dados reais |
+| 27 | Estágios e escalas | 5 | Entrada em funcionamento com dados reais |
+| 28 | Aulas práticas mês a mês | 4 | Meses de práticas por módulo (Director) |
+| 29 | Suspensão automática aos dois meses | 5 | Entrada em funcionamento com dados reais |
+| 30 | Documentos e avisos | 5 | Entrada em funcionamento com dados reais |
+| 31 | Importação de estudantes e pagamentos | 4 | Ler um ficheiro verdadeiro, só com autorização |
+| 32 | Cópia interna e reposição | 5 | Entrada em funcionamento com dados reais |
+| 33 | Fim de sessão aos 15 minutos e histórico de acessos | 4 | Confirmar na internet a correcção da N-44 (v58) |
+| 34 | Relatórios financeiros por período | 5 | Entrada em funcionamento com dados reais |
+| 35 | Alertas para a Direcção | 5 | Entrada em funcionamento com dados reais |
+| 36 | Contactos e mensagens WhatsApp (CRM) | 4 | Abrir uma conversa no WhatsApp verdadeiro |
+| 37 | Cópia externa cifrada | 4 | Observar a primeira cópia automática |
+| 38 | Numeração anual por documento | 5 | Entrada em funcionamento com dados reais |
+| 39 | Importação das outras oito categorias | 4 | Ler ficheiros verdadeiros, só com autorização |
+| 40 | Professores e funcionários | 5 | Entrada em funcionamento com dados reais |
+| 41 | Horários | 5 | Entrada em funcionamento com dados reais |
+| 42 | Calendário académico | 5 | Entrada em funcionamento com dados reais |
+| 43 | Disciplinas (cadastro próprio) | 5 | Entrada em funcionamento com dados reais |
+| 44 | Identidade visual com o logótipo original | 5 | Entrada em funcionamento com dados reais |
 
 ## Contagem
 
 | Nível | Funcionalidades |
 |---|---|
-| 4 — validadas entre sessões e perfis | 44 |
+| 5 — validadas para produção | 37 |
+| 4 — validadas entre sessões e perfis | 7 |
 | 3 — ligadas à base de testes | 0 |
 | 2 — só na demonstração | 0 |
 | 1 — código incompleto | 0 |
