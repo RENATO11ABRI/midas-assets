@@ -43,6 +43,7 @@
 
   var D = window.MidasData;
   var U = window.U;
+  var _recuperar = /type=recovery|[?&]code=/.test(((window.location || {}).hash || "") + ((window.location || {}).search || ""));
   var _user = null;                 // utilizador Supabase autenticado
   var _perfil = { nome: "", perfil: "secretaria", ativo: true };
   var DOMINIO_INTERNO = "midas.local";   // contas internas (login por nome de utilizador)
@@ -58,6 +59,8 @@
 
   // Recuperação de senha (admin, por email): ao voltar do link de recuperação
   sb.auth.onAuthStateChange(function (event) {
+    // A sessão acabou noutro separador: este volta já à entrada, para ninguém escrever o que a base vai recusar.
+    if (event === "SIGNED_OUT" && _user) { _user = null; location.reload(); return; }
     if (event !== "PASSWORD_RECOVERY") return;
     var np = window.prompt("Recuperação de senha — escreva a NOVA palavra-passe (mín. 6 caracteres):");
     if (np === null) return;
@@ -79,7 +82,7 @@
   // Que perfis podem ESCREVER em cada tabela (espelha as políticas RLS)
   function podeEscrever(table) {
     var p = _perfil.perfil;
-    if (table === "cursos") return ["admin", "directora", "coordenador"].indexOf(p) >= 0;
+    if (table === "cursos") return ["admin", "directora"].indexOf(p) >= 0;
     if (table === "emolumentos" || table === "configuracoes") return ["admin", "directora"].indexOf(p) >= 0;
     if (table === "estudantes") return ["admin", "directora", "secretaria"].indexOf(p) >= 0;
     if (table === "pagamentos") return ["admin", "directora", "secretaria", "financeiro"].indexOf(p) >= 0;
@@ -942,6 +945,17 @@
     return D.auth();
   };
 
+  // Cada pessoa muda a sua senha; a actual é pedida para ninguém a mudar num computador deixado aberto.
+  D.mudarMinhaSenha = function (actual, nova) {
+    if (!_user) return Promise.reject(new Error("Sessão terminada. Entre de novo."));
+    return sb.auth.signInWithPassword({ email: _user.email, password: actual }).then(function (r) {
+      if (r.error) throw new Error(/invalid/i.test(r.error.message || "") ? "A senha actual não está certa." : "Não foi possível confirmar a senha actual. Tente de novo.");
+      return sb.auth.updateUser({ password: nova });
+    }).then(function (r) {
+      if (r.error) throw new Error(/different|same/i.test(r.error.message || "") ? "A senha nova tem de ser diferente da actual." : "Não foi possível mudar a senha. Escolha outra.");
+    });
+  };
+
   function loadPerfil() {
     return sb.from("perfis").select("nome,perfil,ativo,unidade").eq("id", _user.id).maybeSingle()
       .then(function (res) {
@@ -1056,6 +1070,11 @@
   window.Auth.gate = function (onReady) {
     sb.auth.getSession().then(function (res) {
       var session = res.data && res.data.session;
+      // O link de recuperação de senha traz uma sessão acabada de criar: essa abre sempre.
+      if (session && !_recuperar && window.MidasPerfil && window.MidasPerfil.sessaoCaducou()) {
+        window.Auth.logout().then(null, function () {}).then(function () { showSupaLogin(onReady, "A sessão terminou por falta de actividade. Entre de novo."); });
+        return;
+      }
       if (session) afterAuth(session, onReady);
       else showSupaLogin(onReady);
     });
@@ -1099,9 +1118,9 @@
     remove: function (userId) { return chamarAdmin({ action: "remove", userId: userId }); }
   };
 
-  /* ---- Auditoria (leitura; só admin/directora pela RLS) -------------- */
+  /* ---- Auditoria (leitura; só o Director-Geral, pela RLS) -------------- */
   window.MidasAudit = {
-    podeVer: function () { return ["admin", "directora"].indexOf(_perfil.perfil) >= 0; },
+    podeVer: function () { return _perfil.perfil === "admin"; },
     list: function (filtros) {
       filtros = filtros || {};
       var q = sb.from("auditoria")

@@ -111,7 +111,7 @@
   function abrirForm(spec, id) {
     var atual = id ? D.registoById(id) : Object.assign({}, spec.defaults || {});
     C.modal({
-      title: (id ? "Editar " : "Novo ") + spec.titulo,
+      title: (id ? "Editar " : /^(aula|colocação|escala|excepção|prova|turma)/.test(spec.titulo) ? "Nova " : "Novo ") + spec.titulo,
       body: '<form id="acadForm" class="form-grid">' + spec.campos.map(function (c) { return campoHTML(c, atual[c.k]); }).join("") +
         '</form><p id="acadErro" class="help" style="color:var(--danger);margin:10px 0 0"></p>',
       footer: '<button class="btn btn-light" id="acadCancel">Cancelar</button><button class="btn btn-primary" id="acadSave">Guardar</button>',
@@ -209,7 +209,7 @@
       campos: [
         { k: "nome", label: "Nome da turma", req: true, help: "Ex.: Enfermagem · Manhã I · Zango 2 · Geração 2026" },
         { k: "curso", label: "Curso", type: "select", req: true, options: function () { return D.cursosOrdenados().map(function (c) { return c.nome; }); } },
-        { k: "unidade", label: "Unidade", type: "select", req: true, options: function () { return (D.load().unidades || []).slice(); } },
+        { k: "unidade", label: "Unidade", type: "select", req: true, options: function () { return (D.load().unidades || []).filter(function (u) { return !window.MidasPerfil || window.MidasPerfil.daMinhaUnidade(u); }); } },
         { k: "periodo", label: "Horário", type: "select", req: true, options: function () { return (D.load().periodos || []).slice(); } },
         { k: "modulo", label: "Módulo actual", type: "select", req: true, options: function () { return ["1", "2", "3"]; } },
         { k: "geracao", label: "Geração", help: "Ex.: Midas27. Serve para os preços por geração." },
@@ -247,6 +247,8 @@
 
   function accoesLinha(tipo, r) {
     if (!pode(SPEC[tipo].pode)) return "";
+    // Guardar uma turma de outra unidade tirava-lhe os estudantes que a Secretaria não vê.
+    if (tipo === "turma" && window.MidasPerfil && !window.MidasPerfil.daMinhaUnidade(r.unidade)) return "";
     return btn("Editar", "editar:" + tipo, r.id) + " " + btn("Remover", "remover", r.id);
   }
 

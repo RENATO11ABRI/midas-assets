@@ -63,14 +63,19 @@
     },
 
     /* ---- Fim de sessão após 15 minutos sem actividade --------------------- */
-    _toque: function () { try { sessionStorage.setItem(CHAVE_ACT, String(Date.now())); } catch (e) {} },
+    _toque: function () { try { localStorage.setItem(CHAVE_ACT, String(Date.now())); } catch (e) {} },
     _parado: function () {
-      var t = 0; try { t = Number(sessionStorage.getItem(CHAVE_ACT)) || 0; } catch (e) {}
+      var t = 0; try { t = Number(localStorage.getItem(CHAVE_ACT)) || 0; } catch (e) {}
       return t ? (Date.now() - t) / 60000 : 0;
+    },
+    // Uma sessão guardada só abre sem senha se houve actividade nos últimos 15 minutos, também depois de fechar o navegador.
+    sessaoCaducou: function () {
+      var t = 0; try { t = Number(localStorage.getItem(CHAVE_ACT)) || 0; } catch (e) {}
+      return !t || Math.abs(Date.now() - t) >= MINUTOS_INACTIVIDADE * 60000;
     },
     sair: function (motivo) {
       P.registarAcesso(motivo || "saída");
-      try { sessionStorage.removeItem(CHAVE_ACT); sessionStorage.removeItem("midas_rascunho_matricula"); sessionStorage.setItem("midas_saida_motivo", motivo || ""); } catch (e) {}
+      try { localStorage.removeItem(CHAVE_ACT); sessionStorage.removeItem("midas_rascunho_matricula"); sessionStorage.setItem("midas_saida_motivo", motivo || ""); } catch (e) {}
       if (window.MidasDemo) { window.MidasDemo.sair(); return; }
       Promise.resolve(window.Auth && window.Auth.logout && window.Auth.logout()).then(function () { location.reload(); });
     },

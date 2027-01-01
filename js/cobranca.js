@@ -160,7 +160,8 @@
            linhas         [{ tipo: "mensalidade"|"multa"|"inscricao"|"anterior"|"falta"|"extra", valor, confirmado }]
            saldoAnterior, faltas   valores cobrados (antes de pagamentos)
            descontoFicha  desconto fixo em Kz escrito na ficha
-           devolucoes     dinheiro devolvido ao estudante }
+           devolucoes     dinheiro devolvido ao estudante
+           devolvidoExtra parte devolvida de emolumentos adicionais: deixa de ser cobrada }
      Regra que tem de bater certo ao kwanza:
        saldo = base - naoGerado + emolumentosAdicionais + multas + faltas + saldoAnterior
                - descontos - bolsas - (pagos - devolucoes - porImputar)
@@ -198,10 +199,12 @@
       var a = Math.min(valor, r.conf), b = comPendente ? Math.min(valor - a, r.pend) : 0;
       c.porImputar += r.conf - a; c.aConfirmar += b; c.vencida += valor - a - b;
     }
+    var dx = Math.min(n(o.devolvidoExtra), de("extra").conf, c.devolucoes);
+    c.emolumentosAdicionais -= dx;
     parcela(n(ins.valor), de("inscricao"), true);
     parcela(c.saldoAnterior, de("anterior"), false);
     parcela(c.faltas, de("falta"), false);
-    c.porImputar += de("mensalidade").conf - pagas + de("multa").conf - p.multasPagas - c.devolucoes;
+    c.porImputar += de("mensalidade").conf - pagas + de("multa").conf - p.multasPagas - (c.devolucoes - dx);
     // O desconto da ficha abate primeiro ao vencido e depois às prestações futuras.
     var d = n(o.descontoFicha), a = Math.min(d, c.vencida), b = Math.min(d - a, c.futuras);
     c.vencida -= a; c.futuras -= b; c.descontos += a + b;
