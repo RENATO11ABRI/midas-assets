@@ -19,10 +19,17 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 revoke all on function public.registo_da_minha_unidade(jsonb) from public, anon;
 grant execute on function public.registo_da_minha_unidade(jsonb) to authenticated;
+-- Uma aula cuja turma já foi apagada não pertence a ninguém: a Secretaria pode limpá-la, mas não a pode alterar.
+create or replace function public.horario_sem_turma(p_dados jsonb)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(p_dados->>'tipo', '') = 'horario' and not exists (select 1 from public.registos t where t.dados->>'tipo' = 'turma' and t.dados->>'nome' = p_dados->>'turma')
+$$;
+revoke all on function public.horario_sem_turma(jsonb) from public, anon;
+grant execute on function public.horario_sem_turma(jsonb) to authenticated;
 drop policy if exists p_registos_turma_ins on public.registos;
 drop policy if exists p_registos_turma_upd on public.registos;
 drop policy if exists p_registos_turma_del on public.registos;
 create policy p_registos_turma_ins on public.registos as restrictive for insert to authenticated with check (public.registo_da_minha_unidade(dados));
 create policy p_registos_turma_upd on public.registos as restrictive for update to authenticated using (public.registo_da_minha_unidade(dados)) with check (public.registo_da_minha_unidade(dados));
-create policy p_registos_turma_del on public.registos as restrictive for delete to authenticated using (public.registo_da_minha_unidade(dados));
+create policy p_registos_turma_del on public.registos as restrictive for delete to authenticated using (public.registo_da_minha_unidade(dados) or public.horario_sem_turma(dados));
 commit;
