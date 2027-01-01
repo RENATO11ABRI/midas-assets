@@ -127,6 +127,19 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-45 | P3 | No primeiro acesso ao portal, o botão continua activo enquanto o pedido corre: mais de dez pedidos em cerca de 15 segundos (1 Jan 2027, base oficial, ficha fictícia) | Corrigida na v59, confirmada pela Frente 02 na internet e por publicar: um pedido de cada vez; campo vazio e falta de rede têm mensagem própria |  |  |
 | N-46 | P3 | A confirmação do BI no primeiro acesso não tem limite de tentativas; já exige a senha provisória | Migração 015 (10 tentativas) confirmada no midas-staging, com a mensagem no portal da v59. Aplicar só depois da v59 publicada e com autorização |  |  |
 | N-47 | P3 | Em «Entrada dos estudantes», a senha provisória continuava no ecrã ao procurar outro estudante e só mostrava o número: podia ser entregue à pessoa errada | Corrigida na v59, confirmada pela Frente 02 na internet; por publicar: o cartão mostra o nome e sai ao procurar outro estudante |  |  |
+| N-48 | P1 | Mudar o nome de um curso perde a ligação aos estudantes, às turmas e às dívidas: o ecrã grava ficha a ficha, a base recusa alterar os pagamentos e os registos académicos não mudam (auditoria operacional de 1 Jan 2027) | Por corrigir na v59: mudança numa só transacção na base (016), sem tocar nos pagamentos |  |  |
+| N-49 | P1 | Um curso com estudantes matriculados pode ser eliminado (auditoria operacional de 1 Jan 2027) | Por corrigir na v59: recusa no ecrã e na base; passa a inactivo |  |  |
+| N-50 | P1 | Uma unidade com estudantes pode ser retirada das listas (auditoria operacional de 1 Jan 2027) | Por corrigir na v59: recusa no ecrã e na base |  |  |
+| N-51 | P1 | Um pagamento com data antiga deixa o caixa desse dia por fechar e bloqueia a Secretaria (auditoria operacional de 1 Jan 2027) | Por corrigir na v59: o pagamento retroactivo avisa a Direcção e não bloqueia |  |  |
+| N-52 | P1 | O valor de um artigo pode ser mudado no acto do pagamento, fora da tabela oficial (auditoria operacional de 1 Jan 2027) | Por corrigir na v59 |  |  |
+| N-53 | P1 | O mesmo BI pode ser matriculado mais de uma vez, também em Secretarias diferentes: o sistema só avisa (auditoria operacional de 1 Jan 2027) | Por corrigir na v59: recusa no ecrã e na base |  |  |
+| N-54 | P2 | Aceita BI com formato inválido (auditoria operacional de 1 Jan 2027) | Por corrigir na v59: 9 dígitos, 2 letras e 3 dígitos; outro documento só quando declarado |  |  |
+| N-55 | P2 | Aceita matrícula com data futura (auditoria operacional de 1 Jan 2027) | Por corrigir na v59 |  |  |
+| N-56 | P2 | Há dois menus de estágios, com dados separados (auditoria operacional de 1 Jan 2027) | Por corrigir na v59: uma só fonte, as colocações |  |  |
+| N-57 | P1 | No menu antigo, um estudante é colocado em estágio sem pagamento nem situação regular (auditoria operacional de 1 Jan 2027) | Por corrigir na v59 |  |  |
+| N-58 | P1 | A importação antiga, nas Configurações, não segue as regras financeiras da nova (auditoria operacional de 1 Jan 2027) | Por corrigir na v59: fica uma só importação |  |  |
+| N-59 | P2 | Aceita palavras-passe de 6 caracteres sem outra exigência (auditoria operacional de 1 Jan 2027) | Por corrigir na v59: 8 caracteres, com letras e números, no ecrã e na base |  |  |
+| N-60 | P2 | Faltam seis tipos de pagamento na tabela: Estágio de Observação, Actualização de módulo, Exame de recurso, Segunda chamada, Falta no estágio e Multa por atraso (auditoria operacional de 1 Jan 2027) | Por corrigir na v59, com os preços oficiais de 31/12/2026 |  |  |
 
 ## Melhoria P4
 
