@@ -1,6 +1,6 @@
 # Numeração dos documentos
 
-Ordem da Direcção de 1 Jan 2027. Migração `010_numeracao_anual.sql` (MIDAS-BD-005). **Por aplicar na base oficial.**
+Ordem da Direcção de 1 Jan 2027. Migração `010_numeracao_anual.sql` (MIDAS-BD-005). **Por aplicar na base oficial**: só na janela de publicação da v55, porque o site publicado ainda usa `proximo_contador`.
 
 | Documento | Modelo | Campo | Quando recebe o número |
 |---|---|---|---|

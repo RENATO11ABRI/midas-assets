@@ -4,7 +4,7 @@ Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v55 (`d10f15a`).
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última validação completa: v55, com a migração 011, 300 verificações. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
-**Nenhuma funcionalidade está no nível 5 ou 6**: as alterações 006 a 009 estão na base oficial desde 1 Jan 2027, 16h18, mas os ecrãs novos não estão publicados.
+**Nenhuma funcionalidade está no nível 5 ou 6**: as alterações 006 a 009 e a 011 estão na base oficial desde 1 Jan 2027, mas os ecrãs novos não estão publicados.
 
 | N.º | Funcionalidade | Nível | O que falta para subir |
 |---|---|---|---|
@@ -26,7 +26,7 @@ O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última val
 | 16 | Listas em PDF, Word e Excel, e resumo semanal | 4 | Publicação por autorizar |
 | 17 | Turmas e delegado | 4 | Publicação por autorizar |
 | 18 | Notas e publicação | 4 | Publicação por autorizar |
-| 19 | Presenças de aula | 4 | Migração 011 na base oficial e publicação, por autorizar |
+| 19 | Presenças de aula | 4 | Publicação por autorizar |
 | 20 | Programa de indicação | 4 | Publicação por autorizar |
 | 21 | Inventário | 4 | Publicação por autorizar |
 | 22 | Conta do estudante com os oito valores | 4 | Publicação por autorizar |
@@ -37,7 +37,7 @@ O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última val
 | 27 | Estágios e escalas | 4 | Publicação por autorizar |
 | 28 | Aulas práticas mês a mês | 4 | A Direcção define os meses por módulo |
 | 29 | Suspensão automática aos dois meses | 4 | Publicação por autorizar |
-| 30 | Documentos e avisos | 4 | Migração 011 na base oficial e publicação, por autorizar |
+| 30 | Documentos e avisos | 4 | Publicação por autorizar |
 | 31 | Importação de estudantes e pagamentos | 4 | Ficheiros reais, só com autorização |
 | 32 | Cópia interna e reposição | 4 | Publicação por autorizar |
 | 33 | Fim de sessão aos 15 minutos e histórico de acessos | 4 | Publicação por autorizar |

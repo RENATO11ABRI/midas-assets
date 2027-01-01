@@ -25,6 +25,9 @@
 | 15h06 | Aplicar as alterações 006 a 009 na base oficial, depois da primeira cópia externa |
 | 15h21 | Corrigir os 14 registos de preços na base oficial, depois da primeira cópia externa |
 | 15h30 | Aspecto do sistema aprovado, como está na v55. Não autoriza a publicação |
+| 16h24 | Preparar a base oficial para a v55, sem publicar o site |
+| 16h26 | Condição: nada que pare o site publicado; a alteração incompatível espera pela janela de publicação. Depois do fecho da Fase 6, abre a Fase 7, validação operacional |
+| 16h28 | Primeiro a Fase 6, depois avançar |
 
 ## Por decidir
 

@@ -4,14 +4,14 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 
 | Campo | Estado |
 |---|---|
-| Última actualização | 1 Jan 2027, 14h40 (Luanda), pela Frente 01 |
-| Fase oficial | **Fase 6 — Consolidação e sincronização integral**, em execução. Ninguém inicia a Fase 7 |
+| Última actualização | 1 Jan 2027, 16h35 (Luanda), pela Frente 01 |
+| Fase oficial | **Fase 6 encerrada** a 1 Jan 2027: `FASE_6_ENCERRAMENTO.md`, etiqueta `fase6-v55`. Segue-se a Fase 7, validação operacional |
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
 | Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
 | **Versão comum de trabalho** | **integração v55** (valor de `CACHE` em `sw.js`), commit `d10f15a`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. A aptidão para a defesa deixou de pedir certificados e declaração pagos. Não muda preços nem regras de cobrança |
 | Última versão validada pela Frente 02 | integração v55, código `d10f15a`, inteira e com a 011: 300 verificações em base nova, nenhuma falha em aberto (`qualidade/TESTES.md`) |
-| Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Tem as alterações 001 a 009 (006 a 009 desde 1 Jan 2027, 16h18) |
+| Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Tem as alterações 001 a 009 e a 011 (006 a 009 desde 1 Jan 2027, 16h18; 011 desde as 16h26) |
 | Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 011 aplicadas. 15 de 15 testes pela internet com a v55 |
 | Bases de testes locais | `supabase/staging/local/arrancar.sh` (Frente 02) e a réplica PostgreSQL + PostgREST (Frente 01) |
 | Demonstração privada | `https://midas-assets-git-claude-inte-761172-renato-de-almeidas-projects.vercel.app`, sempre com a última versão do ramo. Pede a conta Vercel do Director. Com `/?demo` no fim abre a demonstração por perfis, sem senha; sem isso pede uma conta fictícia do `midas-staging` |
@@ -27,9 +27,9 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | 008 | `008_tabela_de_precos.sql` | Aplicada a 1 Jan 2027, 16h18 | Aplicada | Validada |
 | 009 | `009_fecho_por_unidade.sql` | Aplicada a 1 Jan 2027, 16h18 | Aplicada | Validada |
 | 010 | `010_numeracao_anual.sql`: numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Aplicada | Validada (ficheiro de `919676c`) |
-| 011 | `011_delegado_e_documentos.sql`: o delegado sabe quem pode assistir, sem valores; documentos, colocações, excepções e notas por unidade na Secretaria | Por aplicar | Aplicada | Validada (ficheiro de `6884a37`) |
+| 011 | `011_delegado_e_documentos.sql`: o delegado sabe quem pode assistir, sem valores; documentos, colocações, excepções e notas por unidade na Secretaria | Aplicada a 1 Jan 2027, 16h26 | Aplicada | Validada (ficheiro de `6884a37`) |
 
-Ordem: 006 → 007 → 008 → 009 → 010 → 011; reverte-se pela ordem contrária. A 010 só se aplica com os ecrãs da v45 ou posterior: desliga o contador antigo.
+Ordem: 006 → 007 → 008 → 009 → 010 → 011; reverte-se pela ordem contrária. A 010 só se aplica na janela de publicação, logo a seguir aos ecrãs novos: desliga o contador que o site publicado usa, e sem ela a v55 não numera declarações, estágios, talões, matrículas nem fechos.
 Nenhuma se aplica na base oficial sem autorização expressa do Director.
 
 **Efeito das 006 a 009 no site publicado** (`main`, `670fc18`), ensaiado em réplica só com o perfil da Direcção: 12 de 12 situações passam antes e 11 de 12 depois. A que muda é a eliminação de um recibo: o site antigo diz que o eliminou, mas a base recusa e o recibo volta ao reabrir. O site antigo não tem anulação; ela vem com a publicação da versão nova.
@@ -47,7 +47,7 @@ Nenhuma se aplica na base oficial sem autorização expressa do Director.
 - Só dados fictícios nos testes. Nada de estudantes reais nem de publicação sem autorização expressa. Nenhum ramo se apaga. Nenhum serviço pago sem autorização.
 - Repositório privado: autorizada a preparação; a mudança só depois de apresentada a verificação.
 
-**Por decidir:** aplicar a 010 e a 011 na base oficial; meses de aulas práticas por módulo; valores de Junho de 2026 ainda sem confirmação (Termo de Frequência, Mesa do Júri, Sala da Defesa, Emolumentos da Defesa, Exame Prático); 
+**Por decidir:** aplicar a 010 na janela de publicação; meses de aulas práticas por módulo; valores de Junho de 2026 ainda sem confirmação (Termo de Frequência, Mesa do Júri, Sala da Defesa, Emolumentos da Defesa, Exame Prático); 
 preços de sete cursos curtos; se a renovação anual dá novo número de matrícula.
 
 ## Frentes e tarefas
@@ -158,8 +158,8 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Último commit consultado | `d10f15a`; `70a6a7c` (F03) | `6884a37` | `9e93cc2` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
 | Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 aprovada pelo Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 (com a primeira cópia oficial) a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 ligada: primeira cópia externa feita e reposta; 006 a 009 e 14 preços na base oficial |
-| Dependências | Decisões do Director | Nenhuma | Director: decidir a 010 e a 011 na base oficial |
-| Próxima actividade | Preparar o fecho da Fase 6 | Validar a próxima versão que a Frente 01 publicar | Acompanhar a cópia diária e preparar a 010 e a 011 |
+| Dependências | Decisões do Director | Nenhuma | Director: janela de publicação, com a 010 |
+| Próxima actividade | Preparar o fecho da Fase 6 | Validar a próxima versão que a Frente 01 publicar | Cópias com ficheiros e recuperação completa |
 
 ## Como se trabalha
 
