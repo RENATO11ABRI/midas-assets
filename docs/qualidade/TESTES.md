@@ -14,12 +14,10 @@ Versão testada: **integração v55**, código `d10f15a` (cabeça `6884a37`), co
 | Numeração anual, pelos ecrãs, nos sete documentos | v55 | 8 de 8 |
 | Numeração anual, na base; e com muitos documentos e reenvios | v46 | 20 de 20; 3 de 3 |
 | Automáticos (`node --test`) | v55 | 154 de 154 |
-| `midas-staging`, pela internet, com as migrações 001 a 009 | v55 | 13 de 13 |
+| `midas-staging`, pela internet, com as migrações 001 a 011 | v55 | 15 de 15 |
 | Migração 011: aplicar, reverter e reaplicar; teste SQL dos acessos | ficheiro de `6884a37` | Estrutura igual no fim; teste SQL sem falhas |
 | Migração 010: aplicar, reverter e reaplicar em PostgreSQL 17 | ficheiro de `919676c` | Estrutura igual no fim |
-| `midas-staging`, pela internet, com as migrações 001 a 009 | v46 | 13 de 13 |
-| Migração 010: aplicar, reverter e reaplicar em PostgreSQL 17 | ficheiro de `919676c` | Estrutura igual no fim |
-| Cópia externa (`supabase/copia-externa`), base local PostgreSQL 17 | v41 | Reposta num projecto novo: 19 tabelas e 361 linhas iguais à origem |
+| Cópia externa: primeira cópia da base oficial, e recuperação num projecto novo | programa `3dfa4b5` do `midas-copias` | 9 de 9 (COP-01 a COP-09) |
 
 O número de verificações da base varia entre 136 e 138: duas delas só existem quando, em duas decisões ao mesmo tempo sobre a mesma transferência, ganha a que aceita.
 
@@ -69,5 +67,5 @@ Nível 4 exige integração, persistência, funcionamento e permissões provados
 | Inventário | 4 | INV-01 a 03 | — |
 | Professores, disciplinas, horários e calendário | 4 | OPE-01 a 07, entre Direcção, Coordenador e duas Secretarias | — |
 | Importação Excel | 4 | IMP-01, IMP-02, IMP-10 a 21: as dez categorias em .xlsx, com reversão | Ficheiros reais, só com autorização |
-| Cópias de segurança | 3 | Reposição num projecto novo; REP-01 corrigida | Cópia fora do Supabase por ligar (segredos do Director) |
+| Cópias de segurança | 4 | COP-01 a COP-09; REP-01 corrigida | Ver a primeira execução automática (03h40); os ficheiros enviados não entram na cópia |
 | Design institucional | 3 | TEL, NOI-01 (contraste no modo noite), revisão visual de 16 ecrãs | Aprovação do Director |
