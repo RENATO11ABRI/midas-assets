@@ -327,6 +327,8 @@
       pronto.then(function () { btn.disabled = false; gravarFecho(); });
     };
     function gravarFecho() {
+      // A pessoa mudou de página enquanto se actualizavam os pagamentos: não fecha nada.
+      if (!document.getElementById("fcData")) { C.toast("O fecho não foi gravado: a página mudou. Volte a Fecho de Caixa.", "err"); return; }
       var data = document.getElementById("fcData").value || hoje;
       var func = document.getElementById("fcFunc").value || "";
       var resumo = V._resumoCaixa(data, func);
