@@ -44,6 +44,7 @@ Nunca escrever estas duas informações numa conversa.
 ### Ensaiado numa réplica (PostgreSQL 16, dados fictícios, 1 Jan 2027)
 - 18 tabelas e 7.686 linhas repostas iguais, com escritas a decorrer durante a cópia.
 - Os testes SQL 006 a 009 passam na base reposta: as permissões voltam como estavam.
+- Repetido com a migração 010: 19 tabelas iguais, contagem dos documentos incluída.
 - São recusados: palavra-passe errada, ficheiro estragado, base que já tem tabelas, permissões a mais e contador atrasado.
 
 ### O que não está provado nem incluído

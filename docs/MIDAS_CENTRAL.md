@@ -23,8 +23,10 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | 006 | `006_seguranca_perfis_financas.sql` — **é a «quinta alteração» unificada**; substitui as duas versões antigas | **Por aplicar** | Frente 03 |
 | 007 | `007_fase5_operacao.sql` | Por aplicar | Frente 02 entregou; Frente 03 mantém |
 | 008 | `008_tabela_de_precos.sql` | Por aplicar | Frente 03 |
+| 009 | `009_fecho_por_unidade.sql` | Por aplicar | Frente 03 |
+| 010 | `010_numeracao_anual.sql` — numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Frente 03 |
 
-Ordem: 006 → 007 → 008. Só se pede a autorização ao Director com reversão escrita e testada e com a validação da Frente 02.
+Ordem: 006 → 007 → 008 → 009 → 010; reverte-se pela ordem contrária. Só se pede a autorização ao Director com reversão escrita e testada e com a validação da Frente 02.
 
 ## Decisões da Direcção
 
@@ -55,6 +57,7 @@ Uma tarefa tem um só responsável. Estados: por fazer · em curso · entregue �
 | MIDAS-BD-002 | Desligar a criação livre de contas no painel do Supabase | 03 prepara, Director executa | 02 | P0 | passos escritos em `SUPABASE.md` | Director |
 | MIDAS-BD-003 | Cópia de segurança fora da base | 03 | 02 | P1 | pronta e ensaiada em réplica, por ligar | repositório privado e credenciais do Director |
 | MIDAS-BD-004 | Repor cópias sem perder recibos anulados | 03 (base), 01 (ecrã) | 02 | P1 | lado da base entregue | migrações 006 e 009 por aplicar |
+| MIDAS-BD-005 | Numeração anual por tipo de documento | 03 (base), 01 (ecrãs) | 02 | P0 | lado da base entregue, ensaiado em réplica | ecrãs; contabilista antes da produção |
 | MIDAS-INF-001 | Repositório privado: dependências e reversão | 02 | 01 | P0 | em curso | — |
 | MIDAS-INF-002 | `midas-crm`: dependências e pausa | 02 | 01 | P1 | em curso | — |
 | MIDAS-POR-001 | Entrada do estudante com número e senha | 01 | 02 | P1 | entregue na v35, por testar | 006, 007 |
