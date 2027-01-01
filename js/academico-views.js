@@ -13,26 +13,28 @@
 
   /* ---- Permissões -------------------------------------------------------- */
   // Em modo local (sem contas online) quem entra é a Direcção.
-  function perfil() { return window.MidasUsers ? ((D.auth() || {}).perfil || "secretaria") : "admin"; }
+  function perfil() { return window.MidasPerfil ? window.MidasPerfil.atual() : (window.MidasUsers ? ((D.auth() || {}).perfil || "secretaria") : "admin"); }
   var DIRECCAO = ["admin", "directora"];
   var PODE = {
     confirmar: DIRECCAO, colocar: DIRECCAO, escalas: DIRECCAO, avisos: DIRECCAO, excepcoes: DIRECCAO,
     publicarNotas: DIRECCAO, config: DIRECCAO, hospitais: DIRECCAO,
-    presencaEstagio: DIRECCAO.concat(["coordenador"]),
+    presencaEstagio: DIRECCAO.concat(["coordenador", "coordenador_estagios"]),
     presencaAula: DIRECCAO.concat(["delegado"]),
-    praticas: DIRECCAO.concat(["coordenador"]),
+    praticas: DIRECCAO.concat(["coordenador", "coordenador_estagios"]),
     lancarNotas: DIRECCAO.concat(["professor"]),
     documentos: DIRECCAO.concat(["secretaria"]),
-    verValores: DIRECCAO.concat(["secretaria", "financeiro"])
+    verValores: DIRECCAO.concat(["secretaria", "financeiro"]),
+    turmas: DIRECCAO.concat(["secretaria", "coordenador"])
   };
   function pode(a) { return (PODE[a] || []).indexOf(perfil()) >= 0; }
   var TABS = [
     ["confirmar", "Confirmar pagamentos", ["admin", "directora", "secretaria", "financeiro"]],
-    ["situacao", "Situação", ["admin", "directora", "secretaria", "financeiro", "coordenador", "professor", "delegado"]],
-    ["estagios", "Estágios", ["admin", "directora", "secretaria", "coordenador"]],
-    ["escalas", "Escalas", ["admin", "directora", "secretaria", "coordenador"]],
-    ["presencas", "Presenças", ["admin", "directora", "coordenador", "delegado"]],
-    ["praticas", "Aulas práticas", ["admin", "directora", "coordenador"]],
+    ["turmas", "Turmas", ["admin", "directora", "secretaria", "coordenador", "professor"]],
+    ["situacao", "Situação", ["admin", "directora", "secretaria", "financeiro", "coordenador", "coordenador_estagios", "professor", "delegado"]],
+    ["estagios", "Estágios", ["admin", "directora", "secretaria", "coordenador", "coordenador_estagios"]],
+    ["escalas", "Escalas", ["admin", "directora", "secretaria", "coordenador", "coordenador_estagios"]],
+    ["presencas", "Presenças", ["admin", "directora", "coordenador", "coordenador_estagios", "delegado"]],
+    ["praticas", "Aulas práticas", ["admin", "directora", "coordenador", "coordenador_estagios"]],
     ["notas", "Notas e provas", ["admin", "directora", "professor"]],
     ["documentos", "Documentos", ["admin", "directora", "secretaria"]],
     ["avisos", "Avisos", ["admin", "directora"]],
@@ -189,6 +191,34 @@
         { k: "ate", label: "Válida até", type: "date" }
       ],
       antes: function (o) { o.autorizadoPor = (D.auth() && (D.auth().nome || D.auth().user)) || "Direcção"; o.activa = true; if (!o.data) o.data = D.now(); } },
+    turma: { tipo: "turma", titulo: "turma", pode: "turmas", defaults: { modulo: "1" },
+      campos: [
+        { k: "nome", label: "Nome da turma", req: true, help: "Ex.: Enfermagem · Manhã I · Zango 2 · Geração 2026" },
+        { k: "curso", label: "Curso", type: "select", req: true, options: function () { return D.cursosOrdenados().map(function (c) { return c.nome; }); } },
+        { k: "unidade", label: "Unidade", type: "select", req: true, options: function () { return (D.load().unidades || []).slice(); } },
+        { k: "periodo", label: "Horário", type: "select", req: true, options: function () { return (D.load().periodos || []).slice(); } },
+        { k: "modulo", label: "Módulo actual", type: "select", req: true, options: function () { return ["1", "2", "3"]; } },
+        { k: "inicioAulas", label: "Início das aulas", type: "date", req: true, help: "A primeira mensalidade vence no dia 10 do mês seguinte." },
+        { k: "professor", label: "Professor(es)" },
+        { k: "estudantes", label: "Estudantes desta turma", type: "checks",
+          options: function () { return estudantesOrdenados().filter(function (e) { return !window.MidasPerfil || window.MidasPerfil.daMinhaUnidade(e.unidade); }).map(function (e) { return [e.id, e.nome + " · " + (e.curso || "") + " · " + (e.unidade || "")]; }); } },
+        { k: "delegadoId", label: "Delegado da turma", type: "estudante" }
+      ],
+      validar: function (o, atual) {
+        var outra = D.registos("turma").filter(function (x) { return x.nome === o.nome && x.id !== (atual || {}).id; })[0];
+        if (outra) return "Já existe uma turma com este nome.";
+        if (o.delegadoId && (o.estudantes || []).indexOf(o.delegadoId) < 0) return "O delegado tem de ser um estudante desta turma.";
+        return "";
+      },
+      // A turma passa para a ficha de cada estudante: nome, início das aulas, módulo e delegado.
+      antes: function (o) {
+        var ids = o.estudantes || [];
+        D.estudantes().forEach(function (e) {
+          var dentro = ids.indexOf(e.id) >= 0;
+          if (dentro) { e.turma = o.nome; e.inicioAulas = o.inicioAulas; e.modulo = o.modulo; e.delegado = e.id === o.delegadoId; D.saveEstudante(e); }
+          else if (e.turma === o.nome) { e.turma = ""; e.delegado = false; D.saveEstudante(e); }
+        });
+      } },
     provas: { tipo: "provas", titulo: "prova no calendário", pode: "publicarNotas",
       campos: [
         { k: "turma", label: "Turma (vazio = todas)", type: "select", options: function () { return D.turmasAcademicas().map(function (t) { return t.nome; }); } },
@@ -207,6 +237,16 @@
 
   /* ======================= ABAS ======================= */
   var ABA = {};
+
+  ABA.turmas = function () {
+    var linhas = D.registos("turma").sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome)); }).map(function (r) {
+      var del = r.delegadoId ? nomeEst(r.delegadoId) : "—";
+      return [U.esc(r.nome), U.esc(r.curso || ""), U.esc(r.unidade || ""), U.esc(r.periodo || ""), "Módulo " + U.esc(r.modulo || "1"),
+        U.esc(U.dataPT ? U.dataPT(r.inicioAulas) : r.inicioAulas), (r.estudantes || []).length + " estudantes", U.esc(r.professor || "—"), U.esc(del), accoesLinha("turma", r)];
+    });
+    return cartao("Turmas", tabela(["Turma", "Curso", "Unidade", "Horário", "Módulo", "Início", "Estudantes", "Professor", "Delegado", ""], linhas, "Ainda não há turmas criadas."),
+      pode("turmas") ? btn("Criar turma", "novo:turma", "", "btn-primary") : "");
+  };
 
   ABA.confirmar = function () {
     var cfg = D.cfgAcademico();

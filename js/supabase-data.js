@@ -574,6 +574,7 @@
       user: _user ? _user.email : "",
       nome: _perfil.nome || (_user ? _user.email : ""),
       perfil: _perfil.perfil,
+      unidade: _perfil.unidade || "",
       precisaTrocar: false
     };
   };
@@ -593,13 +594,14 @@
   };
 
   function loadPerfil() {
-    return sb.from("perfis").select("nome,perfil,ativo").eq("id", _user.id).maybeSingle()
+    return sb.from("perfis").select("nome,perfil,ativo,unidade").eq("id", _user.id).maybeSingle()
       .then(function (res) {
         _perfil.id = _user.id; // necessário p/ as guardas (rehidratarQuentes, etc.)
         if (res.data) {
           _perfil.nome = res.data.nome || _user.email;
           _perfil.perfil = res.data.perfil || "secretaria";
           _perfil.ativo = res.data.ativo !== false;
+          _perfil.unidade = res.data.unidade || "";
         } else {
           _perfil.nome = _user.email;
         }

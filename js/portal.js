@@ -12,6 +12,8 @@
   var params = new URLSearchParams(location.search);
   var DEMO = params.get("demo") === "1";
   var VER = params.get("ver") || "";
+  // Na demonstração, o estudante escolhido vem da sessão (o endereço não leva parâmetros).
+  if (!VER && (window.MIDAS_CONFIG || {}).demo) { try { VER = sessionStorage.getItem("midas_demo_portal") || ""; } catch (e) {} }
   var estado = { modelo: null, vista: "inicio", origem: "" };
 
   /* ---- Utilitários -------------------------------------------------------- */
@@ -98,17 +100,51 @@
   }
 
   /* ---- Origem: servidor ---------------------------------------------------- */
+  // Entrada real: o estudante entra com o seu número e a sua senha; a base de dados
+  // devolve só a ficha dele (função portal_dados, migração 005). Nada fica guardado no telemóvel.
+  var DOMINIO_ESTUDANTES = "estudante.midas.local";
+  var sessao = null; // { token } só em memória
+  function pedir(caminho, corpo, token, metodo) {
+    var cfg = window.MIDAS_CONFIG || {};
+    return fetch(cfg.supabaseUrl + caminho, {
+      method: metodo || "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.supabaseAnonKey, Authorization: "Bearer " + (token || cfg.supabaseAnonKey) },
+      body: JSON.stringify(corpo || {})
+    }).then(function (r) { return r.text().then(function (x) { var j = null; try { j = x ? JSON.parse(x) : null; } catch (e) {} return { ok: r.ok, status: r.status, j: j }; }); });
+  }
+  function modeloDoServidor(d) {
+    // Os cálculos são os mesmos da equipa, feitos sobre a ficha recebida; nada é gravado neste aparelho.
+    D.save = function () {};
+    var db = D.load();
+    db.estudantes = [d.estudante]; db.pagamentos = d.pagamentos || []; db.registos = d.registos || [];
+    db.cursos = d.curso ? [d.curso] : [];
+    db.settings.academico = d.academico || {};
+    return local(d.estudante.id);
+  }
   function servidor(numero, senha) {
     var cfg = window.MIDAS_CONFIG || {};
     if (!cfg.supabaseUrl) return Promise.reject(new Error("O portal ainda não está ligado."));
-    return fetch(cfg.supabaseUrl + "/functions/v1/portal", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: cfg.supabaseAnonKey, Authorization: "Bearer " + cfg.supabaseAnonKey },
-      body: JSON.stringify({ numero: numero, senha: senha })
-    }).then(function (r) {
-      if (r.status === 404) throw new Error("A entrada dos estudantes ainda não está ligada. Fale com a Secretaria.");
-      return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.erro ? j.erro : "Não foi possível entrar."); return j; });
+    var email = String(numero).trim().toLowerCase().replace(/\s+/g, "") + "@" + DOMINIO_ESTUDANTES;
+    return pedir("/auth/v1/token?grant_type=password", { email: email, password: senha }).then(function (r) {
+      if (!r.ok || !r.j || !r.j.access_token) throw new Error("Número de estudante ou senha incorrectos.");
+      sessao = { token: r.j.access_token };
+      return carregarDoServidor();
     });
+  }
+  function carregarDoServidor() {
+    return pedir("/rest/v1/rpc/portal_dados", {}, sessao.token).then(function (r) {
+      if (r.status === 404) throw new Error("A entrada dos estudantes ainda não está ligada. Fale com a Secretaria.");
+      if (!r.ok || !r.j) throw new Error("Não foi possível abrir a sua ficha. Fale com a Secretaria.");
+      estado.trocarSenha = !!r.j.trocarSenha;
+      return modeloDoServidor(r.j);
+    });
+  }
+  function trocarSenha(nova) {
+    if (!nova || nova.length < 8) return Promise.reject(new Error("A senha nova tem de ter pelo menos 8 caracteres."));
+    return pedir("/auth/v1/user", { password: nova }, sessao.token, "PUT").then(function (r) {
+      if (!r.ok) throw new Error("Não foi possível mudar a senha. Escolha outra senha.");
+      return pedir("/rest/v1/rpc/portal_senha_trocada", {}, sessao.token);
+    }).then(function () { estado.trocarSenha = false; });
   }
 
   /* ---- Ecrãs ---------------------------------------------------------------- */
@@ -266,9 +302,31 @@
       abrir(m, "demo", function () { return demo(num); }); return;
     }
     erro.textContent = "A entrar…";
-    servidor(num, senha).then(function (m) { abrir(m, "servidor"); }, function (e) { erro.textContent = e.message || "Não foi possível entrar."; });
+    servidor(num, senha).then(function (m) {
+      if (!estado.trocarSenha) { abrir(m, "servidor", null); return; }
+      // Primeira activação: a senha entregue pela Secretaria tem de ser trocada antes de ver a ficha.
+      app.innerHTML = "<h1>Escolha a sua senha</h1><p class='p-sub'>É o seu primeiro acesso. Escolha uma senha só sua, com pelo menos 8 caracteres.</p>" +
+        "<div class='p-card'><div class='p-campo'><label for='pNova'>Senha nova</label><input id='pNova' type='password' autocomplete='new-password'></div>" +
+        "<div class='p-campo'><label for='pNova2'>Repita a senha</label><input id='pNova2' type='password' autocomplete='new-password'></div>" +
+        "<div id='pErro2' class='p-erro' role='alert'></div><button class='p-btn' id='pGuardarSenha' type='button'>Guardar e entrar</button></div>";
+      document.getElementById("pGuardarSenha").onclick = function () {
+        var a1 = document.getElementById("pNova").value, a2 = document.getElementById("pNova2").value, e2 = document.getElementById("pErro2");
+        if (a1 !== a2) { e2.textContent = "As duas senhas não são iguais."; return; }
+        trocarSenha(a1).then(function () { abrir(m, "servidor", null); }, function (x) { e2.textContent = x.message; });
+      };
+    }, function (e) { erro.textContent = e.message || "Não foi possível entrar."; });
   });
-  document.getElementById("pSair").addEventListener("click", function () { estado.modelo = null; entrar(); });
+  function sair() {
+    sessao = null; estado.modelo = null;
+    if (VER && (window.MIDAS_CONFIG || {}).demo) { location.href = "index.html"; return; } // demonstração: volta à escolha do perfil
+    if (estado.origem === "servidor") { location.reload(); return; }
+    entrar();
+  }
+  document.getElementById("pSair").addEventListener("click", sair);
+  // Fecha sozinho ao fim de 15 minutos sem actividade.
+  var ultimo = Date.now();
+  ["click", "keydown", "touchstart", "scroll"].forEach(function (ev) { window.addEventListener(ev, function () { ultimo = Date.now(); }, { passive: true, capture: true }); });
+  setInterval(function () { if (estado.modelo && Date.now() - ultimo > 15 * 60000) sair(); }, 20000);
 
   /* ---- Arranque ---------------------------------------------------------------- */
   if (VER) {

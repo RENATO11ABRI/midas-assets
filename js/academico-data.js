@@ -13,7 +13,8 @@
   if (!D) return;
 
   var TIPOS = ["hospital", "colocacao", "escala", "presenca", "pratica", "nota",
-    "documento", "aviso", "excepcao", "provas"];
+    "documento", "aviso", "excepcao", "provas",
+    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal"];
 
   function lista() { var db = D.load(); if (!Array.isArray(db.registos)) db.registos = []; return db.registos; }
 
@@ -121,7 +122,14 @@
   D.situacao = function (est, hoje) {
     var cfg = D.cfgAcademico();
     var curso = est && est.curso ? D.cursoByNome(est.curso) : null;
-    var valor = (curso && Number(curso.valorMensalidade)) || cfg.valorMensalidade;
+    // Curso do catálogo sem mensalidade definida: "Preço por configurar" — não se cobra nem se inventa valor.
+    var preco = window.MidasFinancas ? window.MidasFinancas.precoDoCurso(curso, cfg.valorMensalidade)
+      : { valor: (curso && Number(curso.valorMensalidade)) || cfg.valorMensalidade, porConfigurar: false };
+    var valor = preco.valor;
+    if (preco.porConfigurar) {
+      var vazio = Cob.plano({ inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje, nMeses: 0, valor: 1 });
+      return { plano: vazio, bloqueios: R.bloqueios(0, true), excepcao: null, bloqueado: false, suspenso: false, divida: 0, precoPorConfigurar: true };
+    }
     var pags = [];
     var multasPagas = 0;
     D.pagamentosDeEstudante(est.id).forEach(function (p) {
@@ -148,7 +156,7 @@
       plano: plano, bloqueios: bloq, excepcao: excepcao,
       bloqueado: !excepcao && plano.bloqueado,
       suspenso: !excepcao && plano.suspenso,
-      divida: plano.total
+      divida: plano.total, precoPorConfigurar: false
     };
   };
 

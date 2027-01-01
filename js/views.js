@@ -19,10 +19,14 @@
     var turmasAbertas = D.turmas().filter(function (tm) { return tm.total > 0; }).length;
 
     var hoje = U.hoje(), mes = U.ym(U.agoraISO()), ano = (U.agoraISO() || "").slice(0, 4);
-    var pagsHoje = db.pagamentos.filter(function (p) { return U.ymd(p.data) === hoje; });
+    // Só conta como recebido o que a Direcção já confirmou; o resto aparece à parte.
+    var confirmados = db.pagamentos.filter(function (p) { return p.confirmado !== false && !p.anulado; });
+    var porConfirmar = U.sum(db.pagamentos.filter(function (p) { return p.confirmado === false && !p.anulado; }), function (p) { return p.valorPago; });
+    var pagsHoje = confirmados.filter(function (p) { return U.ymd(p.data) === hoje; });
     var recHoje = U.sum(pagsHoje, function (p) { return p.valorPago; });
-    var recMes = U.sum(db.pagamentos.filter(function (p) { return U.ym(p.data) === mes; }), function (p) { return p.valorPago; });
-    var recAno = U.sum(db.pagamentos.filter(function (p) { return (p.data || "").slice(0, 4) === ano; }), function (p) { return p.valorPago; });
+    var recMes = U.sum(confirmados.filter(function (p) { return U.ym(p.data) === mes; }), function (p) { return p.valorPago; });
+    var recAno = U.sum(confirmados.filter(function (p) { return (p.data || "").slice(0, 4) === ano; }), function (p) { return p.valorPago; });
+    totalRec = U.sum(confirmados, function (p) { return p.valorPago; });
 
     var ativos = estudantes.filter(function (e) { return e.estado === "ativo"; }).length;
     var concluidos = estudantes.filter(function (e) { return e.estado === "concluído" || e.estado === "concluido"; }).length;
@@ -30,6 +34,8 @@
     // por estudante — evita O(estudantes × pagamentos) no dashboard).
     var idxPg = D._totalPagoIndex();
     var comDivida = estudantes.filter(function (e) { return D.saldoDevedor(e, idxPg) > 0; }).length;
+    // Com o plano de mensalidades activo, o indicador passa a ser "valores em atraso" (o que já venceu).
+    var emAtraso = D.situacao ? estudantes.filter(function (e) { return e.estado === "ativo" && D.situacao(e).divida > 0; }).length : null;
 
     var recentes = estudantes.slice().sort(U.by("dataMatricula")).slice(0, 6);
     var ultPag = db.pagamentos.slice().sort(U.by("data")).slice(0, 6);
@@ -64,7 +70,8 @@
         V._stat("Estudantes matriculados", estudantes.length, { icon: "users", accent: "green" }) +
         V._stat("Estudantes ativos", ativos, { icon: "userCheck", accent: "green" }) +
         V._stat("Estudantes concluídos", concluidos, { icon: "cap", accent: "info" }) +
-        V._stat("Estudantes com dívida", comDivida, { icon: "alert", accent: "danger", go: "devedores" }) +
+        (emAtraso == null ? V._stat("Estudantes com dívida", comDivida, { icon: "alert", accent: "danger", go: "devedores" })
+          : V._stat("Com valores em atraso", emAtraso, { icon: "alert", accent: "danger", go: "academico" })) +
       "</div>" +
 
       '<div class="grid stats mt">' +
@@ -72,6 +79,7 @@
         V._stat("Recebido no mês", U.moeda(recMes), { icon: "trend", accent: "green" }) +
         V._stat("Recebido no ano", U.moeda(recAno), { icon: "calendar", accent: "green" }) +
         V._stat("Total recebido", U.moeda(totalRec), { icon: "wallet", accent: "gold" }) +
+        (porConfirmar > 0 ? V._stat("Por confirmar", U.moeda(porConfirmar), { icon: "alert", accent: "danger", go: "academico" }) : "") +
       "</div>" +
 
       '<div class="grid stats mt">' +
@@ -908,10 +916,12 @@
               mesReferencia: fd.get("mesReferencia"),
               formaPagamento: fd.get("formaPagamento"), funcionario: fd.get("funcionario"),
               data: fd.get("data") ? fd.get("data") + "T" + new Date().toTimeString().slice(0, 8) : U.agoraISO(),
-              referencia: fd.get("referencia"), observacoes: fd.get("observacoes")
+              referencia: fd.get("referencia"), observacoes: fd.get("observacoes"),
+              // Uma chave por janela aberta: duplo clique ou reenvio não lança o pagamento duas vezes.
+              chaveOperacao: btn ? (btn.dataset.op = btn.dataset.op || D.uid("op")) : ""
             }).then(function (pag) {
               C.closeModal();
-              C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + " — recibo " + pag.recibo, "ok");
+              C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + (pag.confirmado === false ? " — talão provisório " : " — recibo ") + pag.recibo, "ok");
               C.viewReceipt(pag);
               App.refresh();
             }).catch(function (e) {

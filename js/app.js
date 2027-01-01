@@ -156,6 +156,8 @@
     recibos: { title: "Recibos", render: V.recibos, after: afterRecibos },
     midas: { title: "MIDAS 2026", render: V.midas, after: afterMidas },
     crm: { title: "CRM WhatsApp", render: V.crm, after: afterCrm },
+    importar: { title: "Importar do Excel", render: function () { return V.importar(); }, after: function () { V.afterImportar(); } },
+    financas: { title: "Finanças e Stock", render: function () { return V.financas(); }, after: function () { V.afterFinancas(); } },
     academico: { title: "Académico e Estágios", render: function () { return V.academico(); }, after: function () { V.afterAcademico(); } },
     relatorios: { title: "Relatórios", render: V.relatorios, after: afterRelatorios },
     config: { title: "Configurações", render: V.config, after: afterConfig }
@@ -322,6 +324,9 @@
       var func = document.getElementById("fcFunc").value || "";
       var resumo = V._resumoCaixa(data, func);
       if (!resumo.recibos.length) { C.toast("Não há recibos para esta data/funcionário.", "err"); return; }
+      // Sequência: confirmação → recibo → fecho. Não se fecha um dia com talões por confirmar.
+      var porConf = resumo.recibos.filter(function (p) { return p.confirmado === false && !p.anulado; });
+      if (porConf.length) { C.toast("Há " + porConf.length + " pagamento(s) deste dia por confirmar. A Direcção tem de confirmar ou anular antes do fecho.", "err"); return; }
       var a = D.auth();
       var fecho = {
         data: data, funcionario: func || "Todos",
@@ -1253,6 +1258,10 @@
 
   function startApp() {
     applyAparencia();
+    // Menus por perfil, fim de sessão aos 15 minutos e histórico de acessos.
+    if (window.MidasPerfil && !window.MidasDemo) {
+      window.MidasPerfil.aplicarMenu(); window.MidasPerfil.vigiar(); window.MidasPerfil.registarAcesso("entrada");
+    }
     // user chip + logout
     var a = D.auth();
     var chip = document.getElementById("userChip");

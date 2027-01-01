@@ -204,12 +204,24 @@
       "<thead><tr><th style='text-align:left'>Emolumento</th><th style='text-align:right'>Valor</th></tr></thead>" +
       "<tbody>" + linhas + "</tbody></table>";
   };
+  // Faixa que distingue o talão provisório e o recibo anulado do recibo definitivo.
+  C._avisoEstadoRecibo = function (pag) {
+    var e = window.MidasFinancas ? window.MidasFinancas.estadoPagamento(pag) : "confirmado";
+    var st = "border:2px solid #172033;padding:6px 10px;margin:6px 0;font-weight:700;text-align:center;font-size:12px";
+    if (e === "provisorio") return '<div class="doc-estado" style="' + st + '">TALÃO PROVISÓRIO — aguarda confirmação da Direcção. Não é recibo.</div>';
+    if (e === "anulado") return '<div class="doc-estado" style="' + st + '">ANULADO em ' + U.esc(String(pag.anuladoEm || "").slice(0, 10)) + " por " + U.esc(pag.anuladoPor || "") +
+      ". Motivo: " + U.esc(pag.motivoAnulacao || "") + ". Valor original: " + U.moeda(pag.valorOriginal) + "</div>";
+    var extra = pag.confirmadoPor ? "Confirmado por " + U.esc(pag.confirmadoPor) + " em " + U.esc(String(pag.confirmadoEm || "").slice(0, 10)) : "";
+    var re = pag.impressoes > 1 ? "Reimpressão n.º " + (pag.impressoes - 1) : "";
+    return (extra || re) ? '<div class="doc-estado" style="font-size:11px;margin:4px 0;color:#445">' + [extra, re].filter(Boolean).join(" · ") + "</div>" : "";
+  };
   C._receiptVia = function (pag, label) {
     var s = D.db().settings;
     var obs = pag.observacoes || pag.referencia;
     return '<div class="via">' +
       '<span class="via-label">Via: ' + U.esc(label) + "</span>" +
-      C._docHead("Recibo de Pagamento", pag.recibo, pag.data) +
+      C._docHead(window.MidasFinancas ? window.MidasFinancas.tituloDocumento(pag) : "Recibo de Pagamento", pag.recibo, pag.data) +
+      C._avisoEstadoRecibo(pag) +
       '<div class="doc-grid">' +
         C._docItem("Via", label) +
         C._docItem("Recebido por", pag.funcionario) +
