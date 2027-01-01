@@ -1,11 +1,11 @@
 # Ponto de continuidade
 
 Para outra sessão retomar sem repetir trabalho nem contrariar decisões.
-Actualizado: 1 Jan 2027, 13h30 (Luanda).
+Actualizado: 1 Jan 2027, 14h00 (Luanda).
 
 ## Onde está cada coisa
 - Repositório: `RENATO11ABRI/midas-assets`.
-  - `main`: versão em uso, publicada em `renato11abri.github.io/midas-assets`.
+  - `main`: versão em uso. Endereço oficial: `midas26.com` (Vercel). Cópia redundante: `renato11abri.github.io/midas-assets` (GitHub Pages).
   - `claude/integracao-midas-os`: TODO o trabalho novo (inclui `claude/estagios-portal`). Não foi fundido no `main` (decisão: tudo junto no fim).
   - `claude/loving-bohr-gV34q`: ramo antigo, ainda marcado como principal no GitHub. Tem `escola.html`.
 - Base de dados: Supabase, projecto `escola-gestao` (`cfwntrkztoeiugbtcesh`), plano gratuito.
@@ -14,21 +14,21 @@ Actualizado: 1 Jan 2027, 13h30 (Luanda).
   sem pedir autorização e o que precisa dela.
 - Acompanhamento: `docs/MIDAS_MASTER_IMPLEMENTATION.md`.
 
-## Estado exacto no momento da paragem (1 Jan 2027, 13h30)
-1. Ramo de trabalho: `claude/integracao-midas-os`. Só o ficheiro de testes mudou no `main` (dados fictícios em vez dos da candidata).
-2. Base: migrações 001–004 aplicadas; a 005 NÃO (ver `REGISTO_DE_ERROS.md`, E-02). Voltar a pedir só quando o Director disser que está disponível.
-3. BLOQUEIO PRINCIPAL (E-01): não há contas de teste reais. Sem elas não se faz o teste de persistência nem o teste entre unidades.
-   Não criar contas por SQL directo. Via aprovada: o Director cria-as em Configurações → Utilizadores (perfil + unidade), na versão privada.
-4. Versão privada ligada ao Supabase: pré-visualização do Vercel do ramo de integração, protegida por login do Vercel
-   (`midas-assets-git-claude-integracao-midas-os-renato-de-almeidas-projects.vercel.app`). Cada envio para o ramo actualiza-a.
-5. Guião do teste de persistência quando houver contas: criar registo fictício → ver na base → recarregar → sair → entrar → outro navegador →
-   outro perfil → editar → confirmar sincronização → ver `auditoria`. Percurso: Secretaria Zango 2 inscreve e regista → Directora confirma →
-   estudante vê no portal (precisa da 005) → Director vê nos indicadores. No fim apagar os dados fictícios e repor os contadores.
-6. Fase 3 feita neste ramo: importador com 10 categorias, modelos .xlsx em `modelos/` (`tools/gerar-modelos.py`), unidade por conta e perfis
-   novos na gestão de contas, saldo inicial de dívida, fim de sessão testado. 94 testes passam.
-7. Painel: `PAINEL_POR_NIVEIS.md`. Riscos: `RISCOS.md`. Histórico: `LIMPEZA_DO_HISTORICO.md`.
-8. A seguir, por ordem: contas de teste → teste de persistência e entre unidades → corrigir o que reprovar → 005 → portal real →
-   reimpressão numerada, anexar comprovativos, disciplinas, resumo de segunda-feira, PDF/Word/.xlsx.
+## Estado exacto no momento da paragem (1 Jan 2027, 14h00)
+1. Ambientes (`js/config.js`, ramo `claude/integracao-midas-os`): PRODUCTION = endereços oficiais → base oficial; STAGING = outros endereços
+   quando `TESTES` estiver preenchido; DEVELOPMENT = outros endereços sem base de testes → demonstração com dados fictícios.
+   As pré-visualizações do Vercel deixaram de tocar na base oficial.
+2. BLOQUEIO PRINCIPAL (E-08): a base de testes não existe — limite de 2 projectos gratuitos. Sem ela não há contas fictícias, teste de
+   persistência nem simulação institucional. Não criar contas privilegiadas na base oficial. Passos prontos em `supabase/staging/README.md`;
+   a função `supabase/functions/staging-contas` cria as 16 contas pela API oficial de administração.
+3. Base oficial: migrações 001–004 aplicadas; a 005 NÃO (E-02). Pedir de novo só quando o Director disser que está disponível.
+4. Guião do teste de persistência: criar registo fictício → ver na base → recarregar → sair → entrar → outro navegador → outro perfil →
+   editar → confirmar sincronização → ver `auditoria`. Percurso: Secretaria Zango 2 → Directora → estudante (portal) → Director.
+5. Feito até aqui neste ramo: finanças, perfis, turmas, importador (10 categorias, modelos .xlsx), demonstração, cores. 94 testes passam.
+6. Por desenvolver (nenhum começado): anexar comprovativos, disciplinas, gestão de professores em ecrã, resumo de segunda-feira,
+   PDF/Word/.xlsx, alertas, reimpressão numerada, transferências com histórico, cópia externa, testes de impressão.
+   As "seis falhas da auditoria anterior" não estão identificadas nos documentos deste ramo: pedir a lista ao Director.
+7. Painel: `PAINEL_POR_NIVEIS.md`. Erros: `REGISTO_DE_ERROS.md`. Riscos: `RISCOS.md`.
 
 ## O que a plataforma não deixou fazer
 - Mudar o ramo principal do repositório para `main` (definição do repositório). Faz-se à mão no GitHub.
