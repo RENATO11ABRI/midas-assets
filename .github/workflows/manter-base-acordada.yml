@@ -1,0 +1,36 @@
+# Mantém a base de dados (Supabase, plano gratuito) acordada.
+# O plano gratuito pausa os projectos com pouca actividade durante 7 dias.
+# Esta tarefa faz uma leitura pequena todos os dias, para haver sempre actividade.
+# Não altera nenhum dado. Usa o endereço e a chave pública que já estão em js/config.js.
+name: Manter a base de dados acordada
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # todos os dias às 05:17 UTC (06:17 em Luanda)
+    - cron: "43 17 * * *"  # e às 17:43 UTC (18:43 em Luanda)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ler a base de dados
+        run: |
+          URL=$(sed -n 's/.*supabaseUrl: "\([^"]*\)".*/\1/p' js/config.js | head -1)
+          KEY=$(sed -n 's/.*supabaseAnonKey: "\([^"]*\)".*/\1/p' js/config.js | head -1)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "Endereço ou chave em falta em js/config.js"; exit 1; fi
+          for tentativa in 1 2 3 4 5; do
+            CODIGO=$(curl -s -o /tmp/resposta.txt -w "%{http_code}" --max-time 60 \
+              -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+              "$URL/rest/v1/cursos?select=id&limit=1" || echo "000")
+            echo "Tentativa $tentativa: resposta $CODIGO"
+            if [ "$CODIGO" = "200" ]; then echo "Base de dados acordada."; exit 0; fi
+            sleep $((tentativa * 20))
+          done
+          echo "A base de dados não respondeu. Pode estar pausada: abra o painel do Supabase e carregue em Resume project."
+          exit 1
