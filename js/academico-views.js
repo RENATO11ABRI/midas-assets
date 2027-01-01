@@ -303,7 +303,7 @@
 
   ABA.estagios = function () {
     var hosp = D.registos("hospital");
-    var hospHTML = tabela(["Hospital", "Localização", "Contacto", "Estagiários", ""], hosp.map(function (h) {
+    var hospHTML = tabela(["Hospital", "Localização", "Contacto", perfil() === "secretaria" ? "Estagiários da sua unidade" : "Estagiários", ""], hosp.map(function (h) {
       var n = D.registos("colocacao").filter(function (c) { return c.hospitalId === h.id && c.estado !== "Concluído" && c.estado !== "Desistiu"; }).length;
       return [U.esc(h.nome), U.esc(h.local || ""), U.esc(h.contacto || ""), String(n), accoesLinha("hospital", h)];
     }), "Ainda não há hospitais. Acrescente o primeiro.");
@@ -376,7 +376,7 @@
     var turma = p.contexto === "aula" ? p.ref : ((D.registoById(p.ref) || {}).turma || "");
     var t = D.turmasAcademicas().filter(function (x) { return x.nome === turma; })[0];
     var dia = p.contexto === "pratica" ? String((D.registoById(p.ref) || {}).data || p.data).slice(0, 10) : p.data;
-    var acesso = D.acessoAulas ? D.acessoAulas(dia, function () { if (document.getElementById("acadPresData")) V.acadRefresh(); }) : undefined;
+    var acesso = D.acessoAulas ? D.acessoAulas(dia, turma, function () { if (document.getElementById("acadPresData")) V.acadRefresh(); }) : undefined;
     (t ? t.estudantes : []).forEach(function (e) {
       if (acesso !== undefined) {
         // Sem resposta da base não se marca ninguém como presente às cegas.

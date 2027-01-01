@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v51 (`5aa7efa`).
+Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v52 (`05527bf`).
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última validação completa: v47. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
@@ -26,10 +26,10 @@ O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última val
 | 16 | Listas em PDF, Word e Excel, e resumo semanal | 4 | Aplicação autorizada |
 | 17 | Turmas e delegado | 4 | Aplicação autorizada |
 | 18 | Notas e publicação | 4 | Aplicação autorizada |
-| 19 | Presenças de aula | 3 | Função `acesso_aulas` na base (migração 011, Frente 03) e validação: o delegado não sabia quem está suspenso |
+| 19 | Presenças de aula | 3 | Validação da Frente 02 com a migração 011, e aplicação da 011 na base de testes |
 | 20 | Programa de indicação | 4 | Aplicação autorizada |
 | 21 | Inventário | 4 | Aplicação autorizada |
-| 22 | Conta do estudante com os oito valores | 4 | Aplicação autorizada; multa nos cursos de 6 meses por decidir |
+| 22 | Conta do estudante com os oito valores | 4 | Aplicação autorizada |
 | 23 | Devedores e dívida vencida | 4 | Aplicação autorizada |
 | 24 | Devoluções e despesas | 3 | Validação da Frente 02 |
 | 25 | Reimpressão numerada e comprovativos | 4 | Aplicação autorizada |

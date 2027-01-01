@@ -77,7 +77,7 @@ Todos os perfis autenticados **leem** tudo; a coluna indica quem pode **gravar**
 - A palavra-passe inicial do admin (`Admin2026!`) deve ser alterada no 1.º acesso.
 
 ## Fechar o registo livre de contas (MIDAS-BD-002)
-Só o Director o faz, no painel. Não mexe em dados e pode voltar atrás.
+**Feito na base oficial a 1 Jan 2027, 15h03**, com autorização do Director, e confirmado pelo trabalho «Registo livre de contas» do `midas-copias`. Não mexe em dados e pode voltar atrás. Passos, para repetir noutro projecto:
 
 1. Abrir o projecto `escola-gestao` › Authentication › Sign In / Providers.
 2. Desligar «Allow new users to sign up» e guardar.

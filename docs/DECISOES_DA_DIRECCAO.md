@@ -20,7 +20,7 @@
 | 13h33 | Numeração anual e independente por documento, com o ano de Luanda; primeiro no ambiente de testes |
 | 13h33 | Base de testes `midas-staging` autorizada, sem custos |
 | 13h36 | Logótipo original entregue |
-| 15h00 | Multa de 2.000 Kz só nos cursos de 18 meses. Nos de 6 meses o atraso fica em dívida, sem multa nem bloqueio |
+| 15h00 | Multa de 2.000 Kz só nos cursos de 18 meses; nos de 6 meses, o atraso fica em dívida, sem multa nem bloqueio |
 
 ## Por decidir
 
