@@ -53,6 +53,6 @@ Lido na base `escola-gestao` a 1 Jan 2027. Nada foi alterado. Não há estudante
 | Declaração | 10.000 Kz, inactiva | 0 e inactiva |
 | Inscrição, Preliminar, Túnica, Aula Prática, Fascículo, Cartão (segunda via) | 0 | 17.500, 35.000, 20.000, 10.000, 18.000 e 2.500 Kz |
 
-Correcção pronta em `supabase/correccoes/precos_oficiais.sql`: 14 registos (12 preços, mais certificados e declaração sem emolumento), ensaiada em réplica (aplicar, repetir, reverter, valor inesperado, base com pagamentos). **Por aplicar: falta a autorização do Director.**
+Correcção pronta em `supabase/correccoes/precos_oficiais.sql`: 14 registos (12 preços, mais certificados e declaração sem emolumento), ensaiada em réplica (aplicar, repetir, reverter, valor inesperado, base com pagamentos). **Autorizada pelo Director a 1 Jan 2027, 15h21. Por aplicar: só depois da 1.ª cópia externa feita e reposta com sucesso.**
 
 **Por confirmar pelo Director:** vêm de Junho de 2026 e não estão na tabela acertada Termo de Frequência 49.997, Mesa do Júri 19.999, Sala da Defesa 10.998, Emolumentos da Defesa 150.000 e Exame Prático 16.000. A correcção não lhes mexe.

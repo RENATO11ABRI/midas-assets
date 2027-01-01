@@ -1,5 +1,5 @@
 -- Correcção de valores na base oficial, para ficarem iguais a docs/financeiro/PRECOS_OFICIAIS.md (MIDAS-FIN-002).
--- ESTADO: POR APLICAR. Exige autorização própria do Director: a das migrações 006 a 009 não a cobre.
+-- ESTADO: POR APLICAR. Autorizada pelo Director a 1 Jan 2027, 15h21, só depois da 1.ª cópia externa feita e reposta com sucesso.
 -- Muda 12 preços em 11 registos e põe certificados e declaração sem emolumento (decisão de 31 Dez 2026, 14:47).
 -- Só mexe se cada registo tiver o valor lido a 1 Jan 2027; se algum for outro, pára sem mudar nada.
 -- No site antigo, a aptidão para a defesa ainda pede o certificado pago: desligar lá esse critério se ele continuar em uso.
