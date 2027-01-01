@@ -769,7 +769,7 @@
     D.saveRegisto = function (o) {
       var r = quiet(_baseSaveRegisto, [o]); if (!_registosTabela) return r;
       // O histórico de acessos só entra: quem o escreve não o pode ler nem alterar.
-      if (r.tipo === "acesso") sb.from("registos").insert({ id: r.id, dados: r }).then(function (res) { if (res.error) console.error("acesso", res.error); }, function () {});
+      if (r.tipo === "acesso") D.acessoGravado = sb.from("registos").insert({ id: r.id, dados: r }).then(function (res) { if (res.error) console.error("acesso", res.error); }, function () {});
       else upsertRow("registos", r);
       return r;
     };

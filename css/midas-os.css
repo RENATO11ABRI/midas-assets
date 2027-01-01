@@ -151,7 +151,8 @@ textarea, #view input[type="file"] { background-color: var(--panel); color: var(
 .field .acad-check input { width: auto; height: auto; padding: 0; flex: none; }
 @media (max-width: 640px) {
   table.data .acad-check { display: flex; margin: 0; padding: 7px 0; white-space: nowrap; }
-  table.data:has(.acad-check) th, table.data:has(.acad-check) td { padding-left: 8px; padding-right: 8px; letter-spacing: 0; }
+  table.data:has(.acad-check) th, table.data:has(.acad-check) td { padding-left: 6px; padding-right: 6px; letter-spacing: 0; }
+  table.data .acad-check { font-size: 13px; gap: 5px; }
 }
 #senhaBtn { color: #fff; margin-bottom: 8px; }
 #senhaBtn:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); }
