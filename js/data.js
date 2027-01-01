@@ -852,7 +852,7 @@
       var ja = (this.load().fechos || []).filter(function (f) {
         return diaLocal(f.data) === ymd && (!f.funcionario || f.funcionario === "Todos") && (todas || !f.unidade || f.unidade === "Todas" || f.unidade === unidade);
       })[0];
-      return ja ? "O dia " + ymd + " já tem fecho (" + (ja.unidade || "Todas") + "). Elimine-o primeiro se precisar de fechar de novo." : "";
+      return ja ? "O dia " + ymd + " já tem fecho (" + (ja.unidade || "Todas") + "). " + (!window.MidasPerfil || window.MidasPerfil.e("admin") ? "Elimine-o primeiro se precisar de fechar de novo." : "Se precisar de fechar de novo, peça ao Director-Geral que o elimine.") : "";
     },
     // Dia e unidade MAIS ANTIGOS (antes de hoje) com movimentos por fechar, ou null.
     // Com a unidade indicada, as outras unidades não bloqueiam.

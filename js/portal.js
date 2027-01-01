@@ -146,9 +146,12 @@
     });
   }
   function trocarSenha(nova, bi) {
+    if (!String(bi || "").trim()) return Promise.reject(new Error("Escreva o número do seu BI."));
     if (!nova || nova.length < 8) return Promise.reject(new Error("A senha nova tem de ter pelo menos 8 caracteres."));
     return pedir("/rest/v1/rpc/portal_activar", { p_bi: bi }, sessao.token).then(function (r) {
-      if (!r.ok || r.j !== true) throw new Error("O número do BI não coincide com a sua ficha. Confirme-o na Secretaria.");
+      if (r.j && r.j.code === "PT429") throw new Error(r.j.message); // demasiadas tentativas: a base diz o que fazer
+      if (!r.ok) throw new Error("Não foi possível confirmar o BI agora. Tente de novo dentro de momentos.");
+      if (r.j !== true) throw new Error("O número do BI não coincide com a sua ficha. Confirme-o na Secretaria.");
       return pedir("/auth/v1/user", { password: nova }, sessao.token, "PUT");
     }).then(function (r) {
       if (!r.ok) throw new Error("Não foi possível mudar a senha. Escolha outra senha.");
@@ -320,6 +323,9 @@
       if (!m) { erro.textContent = "Na demonstração use DEMO-001, DEMO-002 ou DEMO-003."; return; }
       abrir(m, "demo", function () { return demo(num); }); return;
     }
+    var entra = ev.target.querySelector("button[type=submit]");
+    if (entra.disabled) return;
+    entra.disabled = true;
     erro.textContent = "A entrar…";
     servidor(num, senha).then(function (m) {
       if (!estado.trocarSenha) { abrir(m, "servidor", null); return; }
@@ -332,9 +338,19 @@
       document.getElementById("pGuardarSenha").onclick = function () {
         var a1 = document.getElementById("pNova").value, a2 = document.getElementById("pNova2").value, e2 = document.getElementById("pErro2");
         if (a1 !== a2) { e2.textContent = "As duas senhas não são iguais."; return; }
-        trocarSenha(a1, document.getElementById("pBI").value).then(function (m2) { abrir(m2, "servidor", null); }, function (x) { e2.textContent = x.message; });
+        var botao = this;
+        if (botao.disabled) return;
+        botao.disabled = true; // um pedido de cada vez: cada BI errado conta como tentativa
+        e2.textContent = "A guardar…";
+        trocarSenha(a1, document.getElementById("pBI").value).then(function (m2) { abrir(m2, "servidor", null); }, function (x) {
+          botao.disabled = false;
+          e2.textContent = x instanceof TypeError ? "Sem ligação à internet. Tente de novo." : x.message;
+        });
       };
-    }, function (e) { erro.textContent = e.message || "Não foi possível entrar."; });
+    }, function (e) {
+      entra.disabled = false;
+      erro.textContent = e instanceof TypeError ? "Sem ligação à internet. Tente de novo." : e.message || "Não foi possível entrar.";
+    });
   });
   function sair() {
     sessao = null; estado.modelo = null;
