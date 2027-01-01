@@ -336,7 +336,7 @@
   };
 
   D._situacaoBase = function (est, hoje) {
-    // Multas e bloqueios são regra dos cursos de 18 meses. Nos outros, a dívida é a mesma da conta e dos Devedores.
+    // Provisório, por confirmar pela Direcção: sem multas nem bloqueios fora dos cursos de 18 meses. A dívida é a mesma da conta e dos Devedores.
     var cur = est && est.curso ? D.cursoByNome(est.curso) : null;
     if (cur && D._mesesDuracao(cur.duracao) !== Number(D.cfgAcademico().nMensalidades)) {
       return { plano: Cob.plano({}), bloqueios: R.bloqueios(0, D.praticasDe(est, hoje).livre), excepcao: null, bloqueado: false, suspenso: false,

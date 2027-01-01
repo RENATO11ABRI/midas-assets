@@ -36,4 +36,4 @@ A contagem lê-se em `numeracao` (`serie`, `ano`, `valor`). `proximo_contador` p
 - Aplicar, reverter e voltar a aplicar. A reversão recusa enquanto houver talões por confirmar.
 - Numa base com 800 estudantes e 3.000 pagamentos, a aplicação não mudou nenhum documento.
 - A cópia externa inclui a contagem e repõe-na igual.
-- Falta: sessões reais de cada perfil no Supabase local (Frente 02) e os ecrãs (Frente 01).
+- Validado pela Frente 02 com sessões reais em PostgreSQL 17: 20 de 20 (`supabase/staging/local/testes-numeracao.mjs`). Faltam os ecrãs (Frente 01).
