@@ -301,6 +301,22 @@
     });
   }
 
+  // Reposição de uma cópia: em lotes de 500. Se a base recusar um lote, tenta linha a linha,
+  // para uma linha errada não levar as outras, e junta as recusadas em `recusadas`.
+  function reporTabela(table, arr, recusadas) {
+    var rows = arr.map(function (o) { return { id: o.id, dados: o }; }), lotes = [];
+    for (var i = 0; i < rows.length; i += 500) lotes.push(rows.slice(i, i + 500));
+    function enviar(l) { return Promise.resolve(sb.from(table).upsert(l)).catch(function (e) { return { error: e }; }); }
+    return lotes.reduce(function (p, l) {
+      return p.then(function () { return enviar(l); }).then(function (res) {
+        if (!res.error) return;
+        return l.reduce(function (q, r) {
+          return q.then(function () { return enviar([r]); }).then(function (x) { if (x.error) recusadas.push({ tabela: table, id: r.id, motivo: x.error.message || "sem resposta" }); });
+        }, Promise.resolve());
+      });
+    }, Promise.resolve());
+  }
+
   // Verdadeiro quando a tabela própria `lixo` existe (depois de correr lixo.sql).
   // Mantém compatibilidade: enquanto não existir, a reciclagem viaja na config.
   var _lixoTabela = false;
@@ -632,7 +648,13 @@
     var ordem = [["cursos", db.cursos], ["emolumentos", db.emolumentos], ["estudantes", db.estudantes],
       ["pagamentos", db.pagamentos], ["fechos", db.fechos], ["estagios", db.estagios],
       ["leads", db.leads], ["mensagens", db.mensagens]].concat(_registosTabela ? [["registos", db.registos]] : []);
-    ordem.reduce(function (p, x) { return p.then(function () { return bulkUpsert(x[0], x[1] || []); }); }, Promise.resolve()).then(function () { toast("Dados sincronizados (mesclados) com o servidor.", "ok"); })
+    var recusadas = [];
+    ordem.reduce(function (p, x) { return p.then(function () { return reporTabela(x[0], x[1] || [], recusadas); }); }, Promise.resolve()).then(function () {
+      D._recusadasNaReposicao = recusadas;
+      if (!recusadas.length) { toast("Dados sincronizados (mesclados) com o servidor.", "ok"); return; }
+      console.error("Linhas recusadas na reposição", recusadas);
+      toast("Reposição incompleta: a base recusou " + recusadas.length + " linha(s). A primeira é de «" + recusadas[0].tabela + "»: " + recusadas[0].motivo, "err");
+    })
       .catch(function (e) { fail("Falha ao sincronizar online.", e); });
   }
 
@@ -800,7 +822,10 @@
 
   /* ---- Substitui o portão de autenticação da app -------------------- */
   window.Auth.isLoggedIn = function () { return !!_user; };
-  window.Auth.logout = function () { return sb.auth.signOut({ scope: "local" }); };
+  window.Auth.logout = function () {
+    try { sessionStorage.removeItem("midas_rascunho_matricula"); } catch (e) {} // o rascunho tem dados pessoais
+    return sb.auth.signOut({ scope: "local" });
+  };
   window.Auth.showLogin = function (onReady) { showSupaLogin(onReady); };
   window.Auth.gate = function (onReady) {
     sb.auth.getSession().then(function (res) {
