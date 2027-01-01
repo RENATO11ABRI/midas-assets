@@ -54,7 +54,7 @@ As faltas no estágio (250 Kz cada) passaram a contar na dívida do estudante ta
 ## Fecho de caixa por unidade
 - Cada unidade fecha o seu dia. Fechar o Zango 2 não fecha nem bloqueia Viana e Cazenga.
 - «Todas as unidades» fecha o dia inteiro e não pode juntar-se a um fecho de unidade do mesmo dia.
-- A base recusa o fecho com pagamentos por confirmar ou com diferença de 1 Kz que seja (`009_fecho_por_unidade.sql`, por aplicar).
+- A base recusa o fecho com pagamentos por confirmar ou com diferença de 1 Kz que seja (`009_fecho_por_unidade.sql`).
 
 ## Cursos fora dos 18 meses
 **Decisão da Direcção (1 Jan 2027, 15h00):** a multa de 2.000 Kz aplica-se só nos cursos de 18 meses. Nos cursos de 6 meses, a mensalidade em atraso fica em dívida, sem multa e sem bloqueio.

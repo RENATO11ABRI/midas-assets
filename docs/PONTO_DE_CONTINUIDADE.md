@@ -11,19 +11,18 @@ Para outra sessão retomar. Actualizado: 1 Jan 2027, 15h12 (Luanda), pela Frente
 ## Onde se parou
 
 - As correcções da auditoria, a operação, os preços, o fecho por unidade e a conta do estudante estão no ramo central.
-- As alterações 006 a 009 estão testadas em réplica, com reversão. **Nenhuma está na base oficial.**
+- As alterações 006 a 009 e os 14 preços corrigidos estão na **base oficial** desde 1 Jan 2027, 16h18, depois da primeira cópia externa. No site publicado, eliminar um recibo deixou de funcionar. A 010 e a 011 não estão lá.
 - O site publicado (`main`) não mudou.
 
 ## O que falta para fechar a Fase 6
 
-1. Resta uma função no nível 3: a cópia externa (segredos do Director). 43 funções no nível 4 (`PAINEL_POR_NIVEIS.md`); aspecto aprovado pelo Director a 1 Jan 2027, 15h30.
+1. Nenhuma função no nível 3: 44 funções no nível 4 (`PAINEL_POR_NIVEIS.md`); aspecto aprovado pelo Director a 1 Jan 2027, 15h30.
 2. Migrações 010 e 011: aplicadas no `midas-staging` a 1 Jan 2027, 15h35; por autorizar na base oficial.
-3. Cópia fora do Supabase: pronta, à espera dos dois segredos no repositório `midas-copias`.
+3. Cópia fora do Supabase: ligada, diária às 03h40. Falta incluir os comprovativos.
 
 ## O que só o Director pode fazer
 
-- Pôr os segredos `LIGACAO_BASE` e `PALAVRA_PASSE` em `midas-copias`.
-- Autorizar a publicação. As alterações 006 a 009 já têm autorização, para depois da primeira cópia externa.
+- Autorizar a publicação. As alterações 006 a 009 já estão na base oficial; a 010 e a 011 estão por autorizar.
 - Mudar o ramo principal do GitHub para `main` e a visibilidade do repositório (`infraestrutura/REPOSITORIO_PRIVADO.md`).
 - Entregar: Excel do Zango 2, datas de início das turmas, dados bancários, disciplinas dos módulos 2 e 3, meses de práticas, contactos das unidades, feriados de 2027.
 

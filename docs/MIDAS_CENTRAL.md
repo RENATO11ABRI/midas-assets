@@ -8,7 +8,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | Fase oficial | **Fase 6 — Consolidação e sincronização integral**, em execução. Ninguém inicia a Fase 7 |
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
-| Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem aplicada na base oficial a 1 Jan 2027, 16h18 |
+| Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
 | **Versão comum de trabalho** | **integração v55** (valor de `CACHE` em `sw.js`), commit `d10f15a`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. A aptidão para a defesa deixou de pedir certificados e declaração pagos. Não muda preços nem regras de cobrança |
 | Última versão validada pela Frente 02 | integração v55, código `d10f15a`, inteira e com a 011: 300 verificações em base nova, nenhuma falha em aberto (`qualidade/TESTES.md`) |
 | Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Tem as alterações 001 a 009 (006 a 009 desde 1 Jan 2027, 16h18) |
@@ -88,28 +88,28 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 
 | Módulo | Resp. | Nível | O que falta |
 |---|---|---|---|
-| Segurança | 03 | 4 | Autorização para aplicar |
+| Segurança | 03 | 4 | Publicação por autorizar |
 | Base de dados (006–010) | 03 | 4; 006 a 009 na base oficial | Autorização e contabilista para a 010 e a 011 |
 | Autenticação | 03 | 4 | Registo livre desligado na base oficial |
-| Matrículas | 01 | 4 | Autorização para aplicar |
-| Gestão financeira: pagamentos, recibos, fecho, preços | 03 | 4 | Autorização para aplicar |
-| Conta do estudante e dívida | 03 e 01 | 4 | Autorização para aplicar |
-| Gestão académica: módulos, transferências, notas, turmas | 01 | 4 | Autorização para aplicar |
+| Matrículas | 01 | 4 | Publicação por autorizar |
+| Gestão financeira: pagamentos, recibos, fecho, preços | 03 | 4 | Publicação por autorizar |
+| Conta do estudante e dívida | 03 e 01 | 4 | Publicação por autorizar |
+| Gestão académica: módulos, transferências, notas, turmas | 01 | 4 | Publicação por autorizar |
 | Professores (notas e delegado) | 01 | 4 | Aplicar a migração 011 |
 | Assiduidade | 01 | 4 | — |
 | Programa de indicação | 03 | 4 | — |
 | Inventário | 03 | 4 | — |
-| Relatórios | 01 | 4 | Autorização para aplicar |
-| Portal do estudante | 01 | 4 | Autorização para aplicar |
+| Relatórios | 01 | 4 | Publicação por autorizar |
+| Portal do estudante | 01 | 4 | Publicação por autorizar |
 | Estágios e práticas | 01 | 4 | Meses de práticas por módulo (Director) |
 | Importação Excel | 01 | 4 | Ficheiros reais, só com autorização |
-| Cópias de segurança | 03 | 4 | Diária, às 03h40; comprovativos ainda não entram |
+| Cópias de segurança | 03 | 4 | Observar a primeira execução automática, às 03h40; comprovativos ainda não entram |
 | Design institucional | 01 | 4 | Autorização para publicar |
 
 ## Problemas críticos em aberto
 
 1. As regras que protegem pagamentos (006 a 009) estão na base oficial desde 1 Jan 2027, 16h18, com a autorização do Director e depois da primeira cópia externa reposta. No site publicado, eliminar um recibo deixa de funcionar. Dados reais continuam a exigir autorização.
-2. Não há cópia de segurança fora do Supabase. Falta o Director pôr os dois segredos no repositório `midas-copias`.
+2. Resolvido a 1 Jan 2027, 16h11: há cópia fora do Supabase, reposta igual. Os comprovativos ainda não entram nela.
 3. O repositório é público.
 
 ## Testes
