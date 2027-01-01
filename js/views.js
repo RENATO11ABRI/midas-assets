@@ -426,7 +426,7 @@
       V._stat("A vencer", U.moeda(totFut), { icon: "calendar" });
     var host = document.getElementById("devTable");
     if (!host) return;
-    if (!list.length) { host.innerHTML = C.empty("", "Sem devedores com os filtros atuais. 🎉"); return; }
+    if (!list.length) { host.innerHTML = C.empty("", "Sem devedores com os filtros atuais."); return; }
     var hojeMs = Date.now();
     var rows = list.map(function (x) {
       var e = x.e, temWa = !!U.whatsappURL(e.whatsapp || e.contacto);
@@ -497,9 +497,9 @@
       title: "Ficha do Estudante",
       body:
         '<div id="fichaDoc">' +
-        '<div class="print-only" style="text-align:center;margin-bottom:14px"><h2 style="color:#103d2d;margin:0">' +
+        '<div class="print-only" style="text-align:center;margin-bottom:14px"><h2 style="color:#053565;margin:0">' +
           U.esc(D.db().settings.razaoSocial || D.db().settings.instituicao) + "</h2><div>Ficha do Estudante — " + U.esc(D.db().settings.anoLetivo) + "</div></div>" +
-        '<h3 style="color:#103d2d">' + U.esc(e.nome) + " · " + U.esc(e.matricula) + " " + C.estadoBadge(e.estado) + "</h3>" +
+        '<h3 style="color:#053565">' + U.esc(e.nome) + " · " + U.esc(e.matricula) + " " + C.estadoBadge(e.estado) + "</h3>" +
         (cursoEmFalta ? '<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fdecee;color:#842029;font-weight:600">⚠️ Curso removido ou não encontrado — não é possível calcular o saldo em falta.</div>' : "") +
         '<div class="dl mb">' +
           dl("BI", e.bi) + dl("Nascimento", U.dataPT(e.dataNascimento)) +
@@ -573,8 +573,10 @@
         '<td><span class="badge gold">' + U.esc(c.tipo) + "</span></td>" +
         "<td>" + U.esc(c.duracao || "—") + "</td>" +
         "<td>" + U.esc(c.periodo || "—") + "<br><small>" + U.esc(c.regime || "") + "</small></td>" +
-        "<td class='text-right num'>" + U.moeda(c.valorMensalidade) + "</td>" +
-        "<td class='text-right num'><strong>" + U.moeda(D.totalCurso(c)) + "</strong></td>" +
+        (window.MidasFinancas.precoDoCurso(c).porConfigurar
+          ? "<td colspan='2' class='text-right'><span class='badge warn'>Preço por configurar</span></td>"
+          : "<td class='text-right num'>" + U.moeda(c.valorMensalidade) + "</td>" +
+            "<td class='text-right num'><strong>" + U.moeda(D.totalCurso(c)) + "</strong></td>") +
         "<td>" + C.estadoBadge(c.estado) + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-curso-edit="' + c.id + '">Editar</button>' +
@@ -1444,31 +1446,15 @@
   };
   // ---- Aparência do sistema ----
   V.cfgAparencia = function () {
-    var s = D.db().settings;
-    var temas = ["Verde Midas", "Azul Executivo", "Verde Escuro Institucional", "Preto Premium"];
-    var sw = { "Verde Midas": "#0f4d3a", "Azul Executivo": "#155e8c", "Verde Escuro Institucional": "#0c5a3f", "Preto Premium": "#16181c" };
-    var cards = temas.map(function (t) {
-      return '<div class="tema-card' + (s.tema === t ? " sel" : "") + '" data-tema="' + U.esc(t) + '">' +
-        '<span class="tema-swatch" style="background:' + sw[t] + '"></span><strong>' + U.esc(t) + "</strong></div>";
-    }).join("");
-    var cor = function (n, l, v) {
-      return '<div class="field"><label>' + l + '</label><input type="color" name="' + n + '" value="' + (v || "#0f4d3a") + '"></div>';
+    var noite = document.documentElement.getAttribute("data-theme") === "dark";
+    var cor = function (c, n) {
+      return '<div class="marca-cor"><i style="background:' + c + '"></i><strong>' + n + "</strong><small>" + c + "</small></div>";
     };
-    return '<form id="formAparencia" class="card"><div class="card-head"><h3>Aparência do sistema</h3>' +
-      '<button type="button" class="btn btn-light" id="apModo">Modo: ' + (s.modo === "noite" ? "Noite" : "Dia") + "</button></div>" +
-      '<div class="fieldset-title" style="margin-top:0">Temas pré-definidos</div>' +
-      '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:8px" id="temaCards">' + cards + "</div>" +
-      '<input type="hidden" name="tema" id="temaInput" value="' + U.esc(s.tema) + '">' +
-      '<div class="fieldset-title">Cores personalizadas (substituem o tema)</div>' +
-      '<label class="flex" style="font-size:13px;font-weight:600;margin-bottom:10px">' +
-        '<input type="checkbox" name="usarCores" id="apUsarCores" ' + (s.corPrincipal ? "checked" : "") + "> Usar cores personalizadas</label>" +
-      '<div class="form-grid">' +
-        cor("corPrincipal", "Cor principal", s.corPrincipal) +
-        cor("corSecundaria", "Cor secundária", s.corSecundaria) +
-        cor("corBotao", "Cor dos botões", s.corBotao) +
-      "</div>" +
-      '<div class="form-actions"><button type="button" class="btn btn-light" id="apPrever">Pré-visualizar</button>' +
-        '<button type="submit" class="btn btn-primary">Guardar aparência</button></div></form>';
+    return '<div class="card"><div class="card-head"><h3>Aparência do sistema</h3>' +
+      '<button type="button" class="btn btn-light" id="apModo">Modo: ' + (noite ? "Noite" : "Dia") + "</button></div>" +
+      '<p class="help">As cores e a letra são as da marca e são iguais em todos os computadores. O logótipo muda-se no separador Instituição.</p>' +
+      '<div class="marca-cores">' + cor("#008F00", "Verde") + cor("#053565", "Azul-marinho") + cor("#FFFFFF", "Branco") +
+        cor("#F5F7FA", "Fundo") + cor("#172033", "Texto") + "</div></div>";
   };
   // ---- Emolumentos e Valores (cadastro completo) ----
   V.cfgEmolumentos = function () {

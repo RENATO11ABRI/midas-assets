@@ -90,31 +90,23 @@
   })();
 
   /* ---- Aparência (temas, cores, modo dia/noite) ------------------------- */
-  var TEMAS = {
-    "Verde Midas":              { brandTop: "#072720", brandBottom: "#082e37", primary: "#0f4d3a", primaryHover: "#146449", heroMid: "#0b3f4c", heroEnd: "#12647a", accent: "#c9a24b", accentHover: "#a07f2f" },
-    "Azul Executivo":           { brandTop: "#0a2a43", brandBottom: "#0c1f33", primary: "#155e8c", primaryHover: "#1c75ad", heroMid: "#0f4a73", heroEnd: "#2a83b8", accent: "#cf9b3f", accentHover: "#a87d2c" },
-    "Verde Escuro Institucional": { brandTop: "#04231a", brandBottom: "#062b22", primary: "#0c5a3f", primaryHover: "#11744f", heroMid: "#063a2c", heroEnd: "#0c7a57", accent: "#c9a24b", accentHover: "#9c7a2c" },
-    "Preto Premium":            { brandTop: "#0c0d0f", brandBottom: "#16181c", primary: "#23262c", primaryHover: "#33373f", heroMid: "#1a1c20", heroEnd: "#2a2e35", accent: "#caa44c", accentHover: "#a8853a" }
-  };
-  // Aparência (sistema de design premium): paleta/tema/sidebar/densidade via
+  // Aparência: as cores são as da marca e não se trocam; só o modo dia/noite, a barra lateral e a densidade, via
   // atributos em <html>, persistidos em localStorage (+ settings p/ sincronizar).
-  var APARENCIA_DEF = { palette: "slate", theme: "light", sidebar: "executive", density: "comfortable" };
+  var APARENCIA_DEF = { theme: "light", sidebar: "executive", density: "comfortable" };
   function lerAparencia() {
     var s = (D.db && D.db().settings) || {};
     return {
-      palette: localStorage.getItem("midas_palette") || s.paleta || APARENCIA_DEF.palette,
       theme: localStorage.getItem("midas_theme") || (s.modo === "noite" ? "dark" : APARENCIA_DEF.theme),
       sidebar: localStorage.getItem("midas_sidebar") || APARENCIA_DEF.sidebar,
       density: localStorage.getItem("midas_density") || APARENCIA_DEF.density
     };
   }
   function marcarAparencia(a) {
-    // O CSS do design system usa .sel (paletas) e .on (segmentos), não .active.
+    // O CSS do design system usa .on nos segmentos, não .active.
     var mark = function (sel, attr, val, cls) {
       var els = document.querySelectorAll(sel);
       for (var i = 0; i < els.length; i++) els[i].classList.toggle(cls, els[i].getAttribute(attr) === val);
     };
-    mark(".pal-opt", "data-pal", a.palette, "sel");
     mark("#themeSeg [data-theme-set]", "data-theme-set", a.theme, "on");
     mark("#sideSeg [data-side-set]", "data-side-set", a.sidebar, "on");
     mark("#densSeg [data-dens-set]", "data-dens-set", a.density, "on");
@@ -122,7 +114,6 @@
   function applyAparencia() {
     var a = lerAparencia();
     var r = document.documentElement;
-    r.setAttribute("data-palette", a.palette);
     r.setAttribute("data-theme", a.theme);
     r.setAttribute("data-sidebar", a.sidebar);
     r.setAttribute("data-density", a.density);
@@ -134,10 +125,9 @@
   }
   // Define uma preferência de aparência e persiste (localStorage + settings).
   function setAparencia(chave, valor) {
-    var mapL = { palette: "midas_palette", theme: "midas_theme", sidebar: "midas_sidebar", density: "midas_density" };
+    var mapL = { theme: "midas_theme", sidebar: "midas_sidebar", density: "midas_density" };
     try { localStorage.setItem(mapL[chave], valor); } catch (e) {}
     var s = D.db().settings;
-    if (chave === "palette") s.paleta = valor;
     if (chave === "theme") s.modo = (valor === "dark" ? "noite" : "dia");
     D.save();
     applyAparencia();
@@ -529,33 +519,10 @@
     });
   }
   function wireAparencia() {
-    var form = document.getElementById("formAparencia");
-    var s = D.db().settings;
-    document.getElementById("temaCards").addEventListener("click", function (e) {
-      var card = e.target.closest("[data-tema]"); if (!card) return;
-      var t = card.getAttribute("data-tema");
-      document.getElementById("temaInput").value = t;
-      var cards = this.querySelectorAll(".tema-card");
-      for (var i = 0; i < cards.length; i++) cards[i].classList.toggle("sel", cards[i] === card);
-    });
     document.getElementById("apModo").onclick = function () {
-      s.modo = s.modo === "noite" ? "dia" : "noite"; D.save(); applyAparencia();
-      this.textContent = "Modo: " + (s.modo === "noite" ? "Noite" : "Dia");
+      setAparencia("theme", lerAparencia().theme === "dark" ? "light" : "dark");
+      this.textContent = "Modo: " + (lerAparencia().theme === "dark" ? "Noite" : "Dia");
     };
-    var aplicar = function () {
-      var fd = new FormData(form);
-      s.tema = fd.get("tema") || s.tema;
-      if (fd.get("usarCores")) {
-        s.corPrincipal = fd.get("corPrincipal") || "";
-        s.corSecundaria = fd.get("corSecundaria") || "";
-        s.corBotao = fd.get("corBotao") || "";
-      } else {
-        s.corPrincipal = ""; s.corSecundaria = ""; s.corBotao = "";
-      }
-      D.save(); applyAparencia();
-    };
-    document.getElementById("apPrever").onclick = aplicar;
-    form.addEventListener("submit", function (ev) { ev.preventDefault(); aplicar(); C.toast("Aparência guardada.", "ok"); });
   }
   function wireEmolumentos() {
     V.renderEmolumentos();
@@ -1273,10 +1240,9 @@
         if (!pop.contains(e.target) && e.target !== btn && !btn.contains(e.target)) pop.classList.remove("open");
       });
       pop.addEventListener("click", function (e) {
-        var el = e.target.closest && e.target.closest("[data-pal],[data-theme-set],[data-side-set],[data-dens-set]");
+        var el = e.target.closest && e.target.closest("[data-theme-set],[data-side-set],[data-dens-set]");
         if (!el) return;
-        if (el.hasAttribute("data-pal")) setAparencia("palette", el.getAttribute("data-pal"));
-        else if (el.hasAttribute("data-theme-set")) setAparencia("theme", el.getAttribute("data-theme-set"));
+        if (el.hasAttribute("data-theme-set")) setAparencia("theme", el.getAttribute("data-theme-set"));
         else if (el.hasAttribute("data-side-set")) setAparencia("sidebar", el.getAttribute("data-side-set"));
         else if (el.hasAttribute("data-dens-set")) setAparencia("density", el.getAttribute("data-dens-set"));
       });

@@ -1,0 +1,92 @@
+# Auditoria geral — matriz única das falhas
+
+Actualizado a 1 Jan 2027 pela Frente 01. Versão testada: `integração v38`. Base: réplica isolada com as migrações 001 a 009 e dados marcados «TESTE».
+
+- **Resolvida no ramo central** quer dizer: corrigida e com todos os testes da linha a passar nesta versão. **Nada está publicado nem aplicado na base oficial.**
+- O nível 4 depende da validação independente da Frente 02.
+- Os ID das falhas (F-01 a F-38) são os números da auditoria de 1 Jan 2027. Os testes estão descritos em `TESTES.md`.
+
+## Resumo
+
+| Gravidade | Falhas | Resolvidas no ramo central | Por resolver |
+|---|---|---|---|
+| P0 — críticas | 11 | 11 | 0 |
+| P1 — muito graves | 15 | 14 | 1 |
+| P2 — graves | 10 | 10 | 0 |
+| P3 — moderadas | 2 | 1 | 1 |
+| **Total** | **38** | **36** | **2** |
+
+As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem marca. As 5 com (+) estavam por construir e foram construídas na Fase 6.
+
+## P0 — Críticas
+
+| ID | Problema | Consequência | Causa identificada | Correcção | Ficheiro alterado | Teste | Resultado |
+|---|---|---|---|---|---|---|---|
+| F-01 | Registo de contas aberto a qualquer pessoa | Intrusão; caixa bloqueado por um desconhecido | Cada conta nova nascia activa, como Secretaria | Conta nova nasce desactivada e sem dados visíveis | migração 005; 006 | SEG-04 | Resolvida |
+| F-02 | Secretaria altera o valor de um pagamento registado | Desvio de dinheiro | A política de escrita deixava actualizar qualquer campo | Um pagamento não muda: anula-se com motivo | 006 (valida_pagamento) | SEG-06 | Resolvida |
+| F-03 | Secretaria confirma pagamentos em nome do Director | Anula o controlo da Direcção | A base não verificava quem confirmava | Só a Direcção confirma; a base escreve o estado inicial | 006; js/academico-data.js | SEG-08, FL-02, FL-03 | Resolvida |
+| F-04 | A base aceita pagamentos negativos e fechos falsos | Contas adulteradas | Faltavam validações na base | Valor maior que zero; o fecho tem de coincidir com a soma dos pagamentos | 006; 009 | SEG-18, SEG-19 | Resolvida |
+| F-05 | Sem internet, o recibo sai com número repetido | Recibo indevido e pagamento perdido | O navegador inventava o número quando a base não respondia | Sem número da base não há recibo; o pagamento entra antes de se imprimir | js/supabase-data.js | INT-01, INT-02, INT-03, INT-04, INT-05, INT-07 | Resolvida |
+| F-06 | Subir a mensalidade reabre meses já pagos | Cobrança indevida e suspensão sem motivo | Os meses pagos eram contados ao preço de hoje | Cada pagamento vale pelo preço conhecido no dia em que foi feito | js/precos.js; js/cobranca.js; js/data.js; 008 | AN-10 | Resolvida |
+| F-07 | A dívida do curso sai 7.500 Kz abaixo | 7.500 Kz por cobrar em cada estudante | O total do curso estava escrito à mão no catálogo | A dívida soma 17.500 + 18 × 12.500 = 242.500 Kz. O total mostrado no catálogo ainda diz 235.000 (MIDAS-FIN-002) | js/academico-data.js | FIN-01 | Resolvida |
+| F-08 | O mesmo estudante tem dívidas diferentes conforme o ecrã | Não se sabe quanto cobrar | Dois cálculos de dívida em paralelo | Um só cálculo para Devedores, ficha, extracto e Situação | js/academico-data.js | FIN-12, FIN-13 | Resolvida |
+| F-09 | Matrícula paga sem recibo | Dinheiro sem rasto no caixa | O valor ficava só na ficha | A matrícula paga gera sempre pagamento e recibo | js/app.js | FIN-02 | Resolvida |
+| F-10 | Dados dos estudantes ficam no computador depois de sair | Exposição de dados pessoais | O navegador guardava toda a base | Com a base ligada, o navegador guarda só preferências e listas | js/data.js | PRV-01, PRV-02 | Resolvida |
+| F-11 | Duas pessoas editam a mesma ficha e uma alteração perde-se | Perda de informação | Gravava-se a ficha inteira | Enviam-se só os campos alterados | js/supabase-data.js; 006 (fundir_estudante) | SIM-03 | Resolvida |
+
+## P1 — Muito graves
+
+| ID | Problema | Consequência | Causa identificada | Correcção | Ficheiro alterado | Teste | Resultado |
+|---|---|---|---|---|---|---|---|
+| F-12 | A mesma mensalidade paga-se duas vezes | Cobrança em duplicado | Sem regra de mês único | Recusa no ecrã e índice único na base | js/data.js; 006 | FIN-04, SIM-05 | Resolvida |
+| F-13 | Aceita mensalidade parcial, valores absurdos e datas futuras | Contas erradas | Sem validação de valor e data | Só mensalidades inteiras, até ao que falta, e nunca com data futura | js/data.js; 006 | FIN-05, FIN-07, FIN-09, AN-07 | Resolvida |
+| F-14 | Matrícula depois do fecho fica a meio | Ficha sem recibo | O fecho só era verificado depois de criar a ficha | Verifica-se primeiro; nada se grava | js/app.js | CX-02, EST-FIN | Resolvida |
+| F-15 | Recibos apagam-se, mesmo de dias fechados | Fecho e base deixam de coincidir | Existia eliminação física | Só se anula, com motivo; fica na numeração | js/financas-app.js; 006 | CX-04, REC-05, FL-04, FL-05 | Resolvida |
+| F-16 | Recibo definitivo antes da confirmação | Contraria a decisão do talão provisório | O documento não olhava para o estado | Talão provisório até a Direcção confirmar | js/components.js; js/financas.js | REC-03 | Resolvida |
+| F-17 | Preços aprovados não estão no sistema | Valores cobrados ao lado do decidido | Catálogo incompleto | Valores de 31 Dez 2026 no sistema; lista com fonte em financeiro/PRECOS_OFICIAIS.md | js/data.js; 008 | FIN-10, FIN-11, AN-13 | Resolvida |
+| F-18 | Desistente continua a acumular dívida | Dívida falsa | A cobrança não conhecia a desistência | A cobrança pára na data da desistência | js/data.js; js/academico-data.js | AN-18 | Resolvida |
+| F-19 | O pagamento de um estágio serve para outro | Estágio sem pagamento | Procurava-se só a palavra «estágio» | O pagamento tem de ser do mesmo tipo de estágio | js/academico-data.js | AN-11 | Resolvida |
+| F-20 | Professor e delegado sem lista de estudantes | Não conseguem trabalhar | O ecrã não usava a função da turma | Lista da turma sem telefone, BI nem valores | js/supabase-data.js | AC-12, AC-13 | Resolvida |
+| F-21 (+) | Fecho de caixa por unidade não existe | Fechar uma unidade bloqueia as três | O fecho não guardava a unidade | Cada unidade fecha o seu caixa; diferença aceite: 0 Kz | 009; js/app.js; js/views.js | CX-03 | Resolvida |
+| F-22 (+) | O estudante não consegue entrar no portal | Portal sem uso | Faltava a entrada real | Entrada com número e senha; no primeiro acesso confirma o BI e troca a senha | js/portal.js; 006; 007; função midas-acesso | POR-01, POR-03 | Resolvida |
+| F-23 (+) | Não há ecrã para passar de módulo | Passagem feita fora do sistema | A regra existia sem ecrã | Operação → Passagem de módulo, com motivos de recusa, autor e data | js/operacao-app.js | AC-15, AN-21 | Resolvida |
+| F-24 (+) | Um mês de práticas pago liberta todos | Práticas por cobrar | Bastava existir um pagamento | Cada mês com aulas gasta um mês pago | js/academico-data.js | AN-20 | Resolvida |
+| F-25 | Entrada lenta com muitos estudantes | Secretaria parada à espera | A permissão era recalculada linha a linha | Permissão calculada uma vez por consulta; índice por estudante | 006; js/academico-data.js | PERF-100, PERF-500, PERF-1000, PERF-5000, PSEC-5000 | Por resolver: PERF-5000 |
+| F-26 | A sessão não fecha aos 15 minutos | Computador aberto a terceiros | Sem controlo de inactividade | Sai aos 15 minutos sem uso | js/perfis.js | SES-01 | Resolvida |
+
+## P2 — Graves
+
+| ID | Problema | Consequência | Causa identificada | Correcção | Ficheiro alterado | Teste | Resultado |
+|---|---|---|---|---|---|---|---|
+| F-27 | «Exportar backup» não repõe tudo | Recuperação incompleta | A reposição esquecia fechos, contactos e registos | Repõe tudo, por ordem | js/supabase-data.js | BK-01, BK-02 | Resolvida |
+| F-28 (+) | Sem bónus de indicação, despesas ou saldo líquido | Saldo real desconhecido | Por construir | Registo de bónus, despesas e devoluções; saldo por período e unidade | js/financas.js; js/financas-app.js | RC-16 | Resolvida |
+| F-29 | Sem relatório de receitas por unidade | Direcção sem visão por unidade | Por construir | Relatório de receitas por unidade | js/views.js | RC-13 | Resolvida |
+| F-30 | Aceita telefone «92», nascimento em 2099 e nome com 3.000 letras | Fichas inúteis | Formulário sem limites | Telefone de 9 algarismos, datas plausíveis, limite de texto | js/app.js | UI-03, UI-05, UI-06 | Resolvida |
+| F-31 | O recibo sai em duas folhas | Papel e etiqueta sobre o título | Estilo de impressão | As duas vias numa folha | js/utils.js; js/components.js | REC-04 | Resolvida |
+| F-32 | Recibo sem hora, módulo e quem confirmou | Recibo incompleto | Campos inexistentes | Campos acrescentados | js/components.js | REC-02 | Resolvida |
+| F-33 | Notas acima de 20 | Notas erradas sem aviso | O valor era cortado em silêncio | Recusa com aviso | js/regras.js; js/academico-views.js | AN-17, AC-06 | Resolvida |
+| F-34 | A Directora Administrativa vê o histórico | Contraria a decisão | Política larga de mais | Só o Director lê a auditoria | 006 | SEG-12 | Resolvida |
+| F-35 | Todos os perfis vêem todas as páginas | Botões que a base recusa | Menu sem perfis | Menu e botões por perfil | js/perfis.js; js/views.js | PF-coord, PF-financeiro, PF-sec1, BT-coord, BT-financeiro, BT-sec1, UI-99 | Resolvida |
+| F-36 | Ecrã em branco enquanto a base arranca | Parece avariado | Sem estado de espera | Mensagem «A abrir o sistema…» | js/supabase-data.js | INT-09 | Resolvida |
+
+## P3 — Moderadas
+
+| ID | Problema | Consequência | Causa identificada | Correcção | Ficheiro alterado | Teste | Resultado |
+|---|---|---|---|---|---|---|---|
+| F-37 | Actualizar a página apaga a matrícula por gravar | Trabalho repetido | Sem rascunho | Rascunho do formulário | js/app.js | INT-06 | Resolvida |
+| F-38 | Erro ao mudar de página durante o fecho | Fecho não gravado, sem aviso | O ecrã antigo continuava a ser usado | Confirma-se a página antes de gravar | js/app.js | BT-director, BT-directora | Por resolver: BT-directora |
+
+## Falhas novas, encontradas ao juntar o trabalho das três frentes
+
+| ID | Gravidade | Problema | Correcção | Teste | Resultado |
+|---|---|---|---|---|---|
+| N-01 | P1 | Ao repor uma cópia, uma linha recusada fazia perder o lote inteiro e o ecrã dizia que correra bem | Repõe por lotes e anuncia as recusas (`js/supabase-data.js`) | BK-02, BK-03 | Resolvida |
+| N-02 | P1 | A base recusava repor recibos anulados | A Direcção repõe anulados completos (006, 009) | BK-04 | Resolvida |
+| N-03 | P2 | O rascunho da matrícula ficava no separador depois de terminar a sessão | Apaga-se ao sair (`js/supabase-data.js`, `js/perfis.js`) | Revisão do código; sem teste próprio | Corrigida, por testar |
+| N-04 | P2 | Faltas importadas não contavam para a suspensão do estágio | Mesmo estado em todo o sistema (`js/importar-app.js`) | Revisão do código; sem teste próprio | Corrigida, por testar |
+| N-05 | P2 | O Financeiro tinha botões que a base recusa | Botões por perfil (`js/views.js`) | BT-financeiro | Resolvida |
+| N-06 | P2 | Ler os pagamentos de um transferido calculava a permissão linha a linha | Uma vez por consulta (007) | PSEC-5000 | Resolvida |
+
+## Melhoria P4
+
+Com 10.000 estudantes, a lista Situação demora mais do que os 3 s definidos como limite (teste PERF-10000: —). Com 5.000 cumpre.
