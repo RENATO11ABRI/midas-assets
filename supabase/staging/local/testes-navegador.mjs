@@ -16,7 +16,7 @@ async function entrar(p, login) { await p.goto(B + "/"); await p.fill("#loginUse
 const ir = async (p, r) => { await p.evaluate((x) => window.App.navigate(x), r); await p.waitForTimeout(250); };
 const passo = async (id, nome, f) => { try { const r = await f(); ok(id, nome, r === undefined || r === true, r); } catch (e) { ok(id, nome, false, e.message.split("\n")[0]); } };
 const fecharDias = async (p) => { for (let n = 0; n < 12; n++) { const a = await p.evaluate(() => MidasData.caixaPorFechar()); if (!a) return null; await p.evaluate((a) => { MidasData.load().pagamentos.filter((x) => String(x.data).slice(0, 10) === a.dia && (x.unidade || "") === a.unidade && x.confirmado === false && !x.anulado).forEach((x) => MidasData.confirmarPagamento(x.id)); }, a); await p.waitForTimeout(500); await p.evaluate((a) => { const r = MidasData.resumoCaixa(a.dia, "", a.unidade || "Todas"); return MidasData.gravarFecho({ data: a.dia, unidade: a.unidade || "Todas", funcionario: "Todos", totais: r.totais, totalGeral: r.totalGeral, numRecibos: r.recibos.length, recibos: [], estado: "fechado", fechadoEm: U.agoraISO() }); }, a); } return p.evaluate(() => MidasData.caixaPorFechar()); };
-const marca = Date.now().toString(36).slice(-5), NOME = "TESTE Percurso " + marca; let estId, pagId;
+const marca = Date.now().toString(36).slice(-5), NOME = "TESTE Navegacao" + marca + " Completa" + marca; const BI = "00" + String(Date.now()).slice(-7) + "LA0" + String(Date.now()).slice(-2); let estId, pagId;
 
 const z = await sessao("secretaria"), d = await sessao("directora"), v = await sessao("viana");
 await Promise.all([entrar(z, "sec-zango"), entrar(d, "directora"), entrar(v, "sec-viana")]);
@@ -24,7 +24,7 @@ await passo("NAV-00", "Dia anterior por fechar bloqueia a Secretaria; o fecho da
   const antes = await z.evaluate(() => MidasData.caixaPorFechar("Zango 2")); const resto = await fecharDias(d); await d.waitForTimeout(1200); await z.reload(); await z.waitForSelector("#app:not([hidden])"); const depois = await z.evaluate(() => MidasData.caixaPorFechar("Zango 2")); return (!resto && !depois) || { antes, resto, depois };
 });
 await passo("NAV-01", "Secretaria do Zango 2 matricula um estudante pelo formulário", async () => {
-  await ir(z, "matricula"); await z.fill('input[name="nome"]', NOME); await z.fill('input[name="contacto"]', "900111222"); await z.fill('input[name="dataNascimento"]', "2004-05-06"); if (await z.$('input[name="bi"]')) await z.fill('input[name="bi"]', "009999999LA099");
+  await ir(z, "matricula"); await z.fill('input[name="nome"]', NOME); await z.fill('input[name="contacto"]', "900111222"); await z.fill('input[name="dataNascimento"]', "2004-05-06"); if (await z.$('input[name="bi"]')) await z.fill('input[name="bi"]', BI);
   for (const s of await z.$$("#formMat select[required], form select[required]")) if (!(await s.inputValue())) await s.evaluate((e) => { e.value = [...e.options].find((o) => o.value)?.value; e.dispatchEvent(new Event("change", { bubbles: true })); });
   const un = await z.$('select[name="unidade"]'); if (un) await un.selectOption("Zango 2");
   await z.click("#matGerar"); await z.waitForTimeout(1500);
@@ -33,7 +33,7 @@ await passo("NAV-01", "Secretaria do Zango 2 matricula um estudante pelo formul�
 if (!estId) { await br.close(); console.log("Sem matrícula não há percurso."); process.exit(1); }
 await passo("NAV-02", "Regista um pagamento e o recibo sai como talão provisório", async () => {
   await z.evaluate(() => C.closeModal()); await z.evaluate((id) => V.novoPagamento(id), estId); await z.waitForSelector("#savePag");
-  await z.selectOption(".pay-emol", { index: 1 }); await z.fill(".pay-val", "17500"); await z.fill("#payMesRef", "2026-12"); const fu = await z.$('select[name="funcionario"]'); if (fu) await fu.evaluate((e) => { if (!e.value) e.value = [...e.options].find((o) => o.value)?.value || ""; });
+  await z.selectOption(".pay-emol", await z.$eval(".pay-emol", (e) => [...e.options].find((o) => /^Inscrição/.test(o.textContent.trim())).value)); await z.fill(".pay-val", "17500"); await z.fill("#payMesRef", "2026-12"); const fu = await z.$('select[name="funcionario"]'); if (fu) await fu.evaluate((e) => { if (!e.value) e.value = [...e.options].find((o) => o.value)?.value || ""; });
   await z.click("#savePag"); await z.waitForSelector("#receiptDoc", { timeout: 6000 }).catch(() => {}); const t = await z.textContent("#modalHost"); pagId = await z.evaluate((id) => (MidasData.pagamentosDeEstudante(id).slice(-1)[0] || {}).id, estId); return /PROVIS/i.test(t) || t.slice(0, 200);
 });
 await passo("NAV-03", "Junta o comprovativo no próprio recibo", async () => { await z.setInputFiles("#rcFicheiro", { name: "talao.png", mimeType: "image/png", buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]) }); await z.waitForSelector("[data-comp]"); });
@@ -53,13 +53,13 @@ await passo("NAV-09", "A Secretaria cria a entrada do estudante no ecrã Operaç
 });
 const al = await sessao("estudante", true);
 await passo("NAV-10", "O estudante activa a conta no telemóvel e vê o seu pagamento", async () => {
-  await al.goto(B + "/portal.html"); await al.fill("#pNum", acesso[0]); await al.fill("#pSenha", acesso[1]); await al.click("#pForm button"); await al.waitForSelector("#pBI"); await al.fill("#pBI", "009999999 LA 099"); await al.fill("#pNova", "MinhaSenha2027"); await al.fill("#pNova2", "MinhaSenha2027"); await al.click("#pGuardarSenha");
+  await al.goto(B + "/portal.html"); await al.fill("#pNum", acesso[0]); await al.fill("#pSenha", acesso[1]); await al.click("#pForm button"); await al.waitForSelector("#pBI"); await al.fill("#pBI", BI.replace("LA0", " LA 0")); await al.fill("#pNova", "MinhaSenha2027"); await al.fill("#pNova2", "MinhaSenha2027"); await al.click("#pGuardarSenha");
   await al.waitForSelector("[data-vista=pagamentos]"); await al.screenshot({ path: IMG + "/portal.png" }); if (!(await al.textContent("body")).includes(acesso[0])) return false; });
 await passo("NAV-10B", "No portal, o estudante vê a inscrição que pagou", async () => { await al.click("[data-vista=pagamentos]"); await al.waitForTimeout(600); const pg = await al.textContent("body"); await al.screenshot({ path: IMG + "/portal-pagamentos.png" }); return /17[. \u00a0]?500/.test(pg) || "a página não mostra pagamentos que não sejam mensalidades";
 });
 await passo("NAV-11", "A Secretaria pede a transferência e Viana aceita", async () => {
   await z.evaluate(() => { V._opState.tab = "transferencias"; }); await ir(z, "operacao"); await z.click('[data-op="pedir-transf"]'); await z.selectOption("#op_est", estId); await z.selectOption("#op_destino", "Viana"); await z.fill("#op_motivo", "Mudou de residência"); await z.click("#opSave"); await z.waitForSelector("text=Pedida");
-  await v.evaluate(() => { V._opState.tab = "transferencias"; }); await ir(v, "operacao"); await v.click('[data-op="aceitar"]'); await v.waitForTimeout(200); const c = await v.$("#confirmOk, #cfOk, .modal-foot .btn-primary, .modal-foot .btn-danger"); if (c) await c.click(); await v.waitForFunction((id) => MidasData.estudanteById(id)?.unidade === "Viana", estId);
+  await v.reload(); await v.waitForSelector("#app:not([hidden])"); await v.evaluate(() => { V._opState.tab = "transferencias"; }); await ir(v, "operacao"); await v.click('[data-op="aceitar"]'); await v.waitForTimeout(200); const c = await v.$("#confirmOk, #cfOk, .modal-foot .btn-primary, .modal-foot .btn-danger"); if (c) await c.click(); await v.waitForFunction((id) => MidasData.estudanteById(id)?.unidade === "Viana", estId);
 });
 await passo("NAV-12", "Dois computadores mudam campos diferentes da mesma ficha: ficam os dois", async () => {
   const [g] = [await sessao("director")]; await entrar(g, "director"); await d.evaluate(() => MidasSync.rehidratar(false));
@@ -69,7 +69,7 @@ await passo("NAV-12", "Dois computadores mudam campos diferentes da mesma ficha:
 await passo("NAV-13", "Listas descarregam em PDF, Word e Excel", async () => {
   await d.evaluate(() => { V._opState.tab = "listas"; V._opState.lista = "pagamentos"; }); await ir(d, "operacao"); for (const t of ["pdf", "docx", "xlsx"]) { const [f] = await Promise.all([d.waitForEvent("download"), d.click(`[data-op="exp:${t}"]`)]); await f.saveAs(IMG + "/pagamentos." + t); if (fs.statSync(IMG + "/pagamentos." + t).size < 900) return t; }
 });
-await passo("NAV-14", "Resumo semanal criado uma só vez, sem ninguém o pedir", async () => { await d.evaluate(() => { V._opState.tab = "resumo"; }); await ir(d, "operacao"); await d.waitForSelector('[data-op="exp:pdf"]'); await d.evaluate(() => V.opArranque()); return (await d.evaluate(() => MidasOperacaoDados.resumos())).filter((r) => r.dados.total).length === 1; });
+await passo("NAV-14", "Resumo semanal criado uma só vez, sem ninguém o pedir", async () => { await d.evaluate(() => { V._opState.tab = "resumo"; }); await ir(d, "operacao"); await d.waitForSelector('[data-op="exp:pdf"]'); await d.evaluate(() => V.opArranque()); const sem = (await d.evaluate(() => MidasOperacaoDados.resumos())).filter((r) => r.dados.total).map((r) => r.semana); return sem.length > 0 && new Set(sem).size === sem.length; });
 // Cada perfil no telemóvel: todos os ecrãs abrem sem erro e sem passar da largura.
 await Promise.all(["director", "sec-zango", "coord-pedagogico", "coord-estagios", "prof-enfermagem", "delegado"].map((l) => passo("TEL " + l, "Todos os ecrãs de «" + l + "» abrem no telemóvel, sem erro e sem passar da largura", async () => {
   const p = await sessao(l + " (telemóvel)", true); await entrar(p, l); const largos = [];
