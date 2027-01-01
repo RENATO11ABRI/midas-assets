@@ -2,7 +2,7 @@
 
 | # | Risco | Gravidade | Estado | O que falta |
 |---|---|---|---|---|
-| 1 | Qualquer pessoa pode criar conta na base de dados e fica com perfil de Secretaria activo (sem unidade: não vê estudantes nem pagamentos, mas lê cursos, configurações, fechos e contactos do CRM) | Alta | Aberto | Desligar «Allow new users to sign up» no painel do Supabase. As contas novas já nascem desactivadas |
+| 1 | Qualquer pessoa pode criar conta na base de dados e fica com perfil de Secretaria activo (sem unidade: não vê estudantes nem pagamentos, mas lê cursos, configurações, fechos e contactos do CRM) | Alta | Fechado a 1 Jan 2027 | Registo livre desligado; as contas novas nascem desactivadas |
 | 2 | Não existe cópia de segurança fora do Supabase | Alta | Aberto | Cópia externa pronta em `supabase/copia-externa/`, por ligar: falta o destino privado |
 | 3 | Nome e telefone de uma candidata real num ficheiro de testes público (`test/data.test.js`) | Média | Retirado da versão actual de todos os ramos (incluindo `main`); continua em 2 commits do histórico | Decidir entre reescrever o histórico e passar o repositório a privado (`LIMPEZA_DO_HISTORICO.md`) |
 | 4 | Repositório público com código, regras de permissões e ramos de outros projectos | Média | Aberto | Passar os projectos NOV-A e fotos para repositório privado |

@@ -21,12 +21,13 @@
 | 13h33 | Base de testes `midas-staging` autorizada, sem custos |
 | 13h36 | Logótipo original entregue |
 | 15h00 | Multa de 2.000 Kz só nos cursos de 18 meses; nos de 6 meses, o atraso fica em dívida, sem multa nem bloqueio |
+| 15h00 | Desligar a criação livre de contas na base oficial |
+| 15h06 | Aplicar as alterações 006 a 009 na base oficial, depois da primeira cópia externa |
 
 ## Por decidir
 
 | Assunto | O que se faz entretanto |
 |---|---|
-| Aplicar as alterações 006 a 009 na base oficial | Nada se aplica |
 | Meses de aulas práticas por curso e módulo | O sistema controla os meses em que houve aulas |
 | Renovação anual com novo número de matrícula ou com o mesmo | Mantém-se o mesmo |
 | Preços de sete cursos curtos | «Preço por configurar»; não se cobra |
