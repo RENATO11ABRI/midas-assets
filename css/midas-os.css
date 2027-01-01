@@ -56,3 +56,8 @@ html.demo-sem-conta #app, html.demo-sem-conta #loginScreen { display: none !impo
 @media print { #demoFaixa, #demoEntrada { display: none !important; } }
 @media (max-width: 640px) { .fin-kpi-v { font-size: 19px; } #demoFaixa { font-size: 11px; } }
 .tab.active { color: #008F00; border-bottom-color: #008F00; }
+
+/* Botão principal em verde MIDAS e estado da ligação legível sobre o azul-marinho */
+.btn-primary { background: #007A00; border-color: #007A00; color: #fff; }
+.btn-primary:hover { background: #006400; border-color: #006400; }
+.sidebar .sync-pill.ok { color: #B8F0B8; background: rgba(255,255,255,.08); }

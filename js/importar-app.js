@@ -52,7 +52,7 @@
       } else if (res.categoria === "estagios") {
         var nomeH = String(o.hospital).trim(), h = D.registos("hospital").filter(function (x) { return String(x.nome).toLowerCase() === nomeH.toLowerCase(); })[0] || D.saveRegisto({ tipo: "hospital", nome: nomeH, activo: true, lote: lote.id });
         D.saveRegisto({ tipo: "colocacao", estudanteId: e.id, tipoEstagio: { observacao: "Observação", preliminar: "Preliminar", curricular: "Curricular" }[o.tipoEstagio], hospitalId: h.id,
-          estado: { "em curso": "Em curso", concluido: "Concluído", suspenso: "Suspenso" }[o.estadoEstagio || "em curso"], dataInicio: o.dataInicio, importado: true, lote: lote.id });
+          estado: { "em curso": "Em curso", concluido: "Concluído", suspenso: "Suspenso" }[o.estadoEstagio || "em curso"], inicio: o.dataInicio, dataInicio: o.dataInicio, importado: true, lote: lote.id });
       }
     });
     // Pagamentos antigos: os dias importados ficam com o caixa fechado, senão o sistema bloqueia o trabalho de hoje.
