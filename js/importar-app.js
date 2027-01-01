@@ -16,10 +16,18 @@
   function analisar() { st.res = st.tabela ? I.preparar(st.cat, st.tabela, existentes()) : null; }
 
   /* ---- Importar um lote ---- */
+  var CAMPOS_MAT = ["curso", "unidade", "periodo", "turma", "modulo", "inicioAulas", "estado"];
   D.importarLote = function (res, ficheiro) {
     if (!podeCat(res.categoria)) throw new Error("Só a Direcção importa esta categoria.");
-    var lote = D.saveRegisto({ tipo: "lote", categoria: res.categoria, ficheiro: ficheiro || "", linhas: res.validas.length, valor: res.totais.valor || 0, unidade: P.unidade(), estado: "Importado", recusadas: res.erros.length + res.duplicados.length });
-    var dias = {}, antes = [];
+    // Matrículas: o que estava antes fica guardado no lote logo à primeira gravação, para a reversão o encontrar sempre.
+    var antes = res.categoria === "matriculas" ? res.validas.map(function (v) {
+      var o = v.obj, est = D.estudanteById(o._est.id), ant = { id: est.id };
+      CAMPOS_MAT.forEach(function (k) { if (o[k] != null && o[k] !== "") ant[k] = est[k] == null ? "" : est[k]; });
+      if (o.estado === "trancado" && !est.trancadoEm) ant.trancadoEm = "";
+      return ant;
+    }) : null;
+    var lote = D.saveRegisto({ tipo: "lote", antes: antes || undefined, categoria: res.categoria, ficheiro: ficheiro || "", linhas: res.validas.length, valor: res.totais.valor || 0, unidade: P.unidade(), estado: "Importado", recusadas: res.erros.length + res.duplicados.length });
+    var dias = {};
     res.validas.forEach(function (v) {
       var o = v.obj, e = o._est;
       if (res.categoria === "estudantes") {
@@ -37,12 +45,11 @@
       } else if (res.categoria === "professores" || res.categoria === "funcionarios") {
         D.saveRegisto({ tipo: "pessoal", categoria: res.categoria === "professores" ? "Professor" : "Funcionário", nome: o.nome, funcao: o.funcao || "Professor", unidade: o.unidade || "", contacto: o.contacto || "", disciplinas: o.disciplinas || "", lote: lote.id });
       } else if (res.categoria === "matriculas") {
-        // Actualiza a matrícula de um estudante que já existe; guarda o que estava antes para se poder reverter.
-        var campos = ["curso", "unidade", "periodo", "turma", "modulo", "inicioAulas", "estado"], ant = { id: e.id };
+        // Actualiza a matrícula de um estudante que já existe.
         var est = D.estudanteById(e.id);
-        campos.forEach(function (k) { if (o[k] != null && o[k] !== "") { ant[k] = est[k] == null ? "" : est[k]; est[k] = k === "estado" ? (o[k] === "concluido" ? "concluído" : o[k]) : String(o[k]); } });
-        if (o.estado === "trancado" && !est.trancadoEm) { ant.trancadoEm = ""; est.trancadoEm = hoje(); }
-        D.saveEstudante(est); antes.push(ant);
+        CAMPOS_MAT.forEach(function (k) { if (o[k] != null && o[k] !== "") { est[k] = k === "estado" ? (o[k] === "concluido" ? "concluído" : o[k]) : String(o[k]); } });
+        if (o.estado === "trancado" && !est.trancadoEm) est.trancadoEm = hoje();
+        D.saveEstudante(est);
       } else if (res.categoria === "turmas") {
         var membros = D.estudantes().filter(function (x) { return x.turma === o.nome; });
         membros.forEach(function (x) { if (!x.inicioAulas) { x.inicioAulas = o.inicioAulas; D.saveEstudante(x); } });
@@ -66,13 +73,13 @@
         observacoes: "Fecho criado pela importação de pagamentos antigos.", importacao: true, lote: lote.id });
       });
     });
-    if (antes.length) { lote.antes = antes; D.saveRegisto(lote); }
     return lote;
   };
   D.reverterLote = function (id) {
     var lote = D.registoById(id); if (!lote || lote.estado !== "Importado") throw new Error("Este lote não pode ser revertido.");
     if (!P.direccao() && lote.criadoPor !== P.nome()) throw new Error("Só quem importou ou a Direcção reverte o lote.");
     if (D.apagarLote && !P.direccao()) throw new Error("Com a base ligada, só a Direcção reverte um lote.");
+    if (lote.categoria === "matriculas" && !(lote.antes || []).length) throw new Error("Este lote não guardou os dados anteriores. Nada foi alterado: corrija as matrículas uma a uma.");
     var db = D.load(), presos = 0, fora = { estudantes: [], pagamentos: [], fechos: [], registos: [] };
     function tirar(tabela, sai) { db[tabela] = (db[tabela] || []).filter(function (x) { if (!sai(x)) return true; fora[tabela].push(x.id); return false; }); }
     if (lote.categoria === "estudantes") {
