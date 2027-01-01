@@ -25,9 +25,9 @@ resumo: A sua tarefa no sistema é uma só: dizer quem esteve na aula. Faz-se no
 
 ## No telemóvel
 
-[del-telemovel|Escolha primeiro a aula, a turma e a data.|36]
+[del-telemovel|Escolha a aula, a turma e a data. Depois marque cada colega.|36]
 
-A tabela é larga. Arraste-a para a esquerda com o dedo, ou deite o telemóvel, para ver as três opções.
+As três opções aparecem umas por baixo das outras, ao lado de cada nome. Desça a lista até ao fim antes de guardar.
 
 # Quando um colega não pode assistir
 

@@ -62,7 +62,7 @@ O número vermelho ao lado de **Operação**, no menu, avisa que há alertas por
 5. Na lista, mais abaixo, escolha a **Unidade** da pessoa. A Secretaria só trabalha na unidade que aqui ficar.
 6. Entregue a senha em mão.
 
-> Só a Direcção tem o ecrã «Conta e segurança» para mudar a própria palavra-passe. Nos outros perfis, é o Director-Geral que a muda, em **Redefinir senha**. Dê a cada pessoa uma senha diferente.
+> Dê a cada pessoa uma senha diferente e peça que a troque no primeiro dia, em **Mudar a minha senha**, no fundo do menu.
 
 | Perfil no sistema | Para quem | O que vê |
 | admin | Director-Geral | Tudo |
@@ -78,7 +78,7 @@ O número vermelho ao lado de **Operação**, no menu, avisa que há alertas por
 
 **Quando alguém sai do Centro**, carregue em **Desativar** nesse mesmo dia. Não use **Eliminar**: a conta desactivada deixa de entrar e o histórico continua ligado ao nome.
 
-**Quando alguém esquece a senha**, carregue em **Redefinir senha** e entregue a nova em mão.
+**Quando alguém esquece a senha**, carregue em **Redefinir senha**, entregue a nova em mão e peça que a pessoa a troque.
 
 # Definir preços
 
@@ -122,10 +122,11 @@ Em **Finanças e Stock › Caixa**, escolha as datas e a unidade. A lista de mov
 [dg-devolucao-nova|A devolução sai do caixa na data que escrever.|62]
 
 1. Abra **Finanças e Stock › Devoluções** e carregue em **Autorizar devolução**.
-2. Escolha o estudante, o valor, a forma e o recibo de origem.
-3. Escreva o motivo e guarde.
+2. Escolha o estudante, o valor e a forma.
+3. Escreva o número do recibo de origem, por exemplo REC-2027-000123. É obrigatório.
+4. Escreva o motivo e guarde.
 
-O sistema recusa devolver mais do que o estudante pagou.
+O sistema recusa um recibo que não seja desse estudante ou não esteja confirmado, e não deixa devolver mais do que o valor desse recibo.
 
 # Regras de cobrança
 
@@ -151,7 +152,7 @@ O relatório sai em PDF, Word, Excel ou CSV. Os mais úteis para si são «Recei
 
 # O que ainda espera decisão sua
 
-- A entrada em vigor da numeração anual (talões, matrículas, declarações, estágios e fechos), depois do parecer do contabilista. **Até lá, não se registam estudantes nem pagamentos reais.**
+- A ordem para começar a registar estudantes e pagamentos reais. **Até lá, só se trabalha com dados de exemplo.**
 - O preço dos sete cursos curtos que aparecem como «Preço por configurar».
 - Quantos meses de práticas tem cada módulo.
 - O Termo de Frequência, a mesa do júri, a sala da defesa, o pagamento da defesa e o Exame Prático. O ecrã **MIDAS 2026 › Aptidão para Defesa** já os mostra como critérios, mas ainda não são regra oficial. Não cobre nada com base nesse ecrã.

@@ -6,7 +6,7 @@ resumo: O trabalho diário da Direcção no sistema, do primeiro pagamento por c
 
 **Faz:** confirma pagamentos, fecha o caixa de cada unidade, anula e devolve, define preços e bolsas, coloca estudantes nos estágios, publica notas e avisos, decide transferências.
 
-**Não faz:** criar contas da equipa, mudar perfis, redefinir palavras-passe da equipa e ver a auditoria. Isso é do Director-Geral.
+**Não faz:** criar contas da equipa, mudar perfis, redefinir palavras-passe da equipa e ver a auditoria, que não aparece no seu ecrã. Isso é do Director-Geral.
 
 # A sua rotina
 
@@ -87,7 +87,7 @@ Em **Finanças e Stock › Despesas**, carregue em **Registar despesa**. Escreva
 
 [da-indicacoes|A indicação fica «Por pagar» até a Direcção a marcar.]
 
-O bónus é de 10.000 Kz. Confirme que a pessoa indicada se inscreveu e pagou. Carregue em **Marcar como pago** só quando entregar o dinheiro: é nesse momento que sai do caixa.
+O bónus vem preenchido com 10.000 Kz, e só a Direcção o pode mudar. Confirme que a pessoa indicada se inscreveu e pagou. Carregue em **Marcar como pago** só quando entregar o dinheiro: é nesse momento que sai do caixa.
 
 ## Controlar o stock
 
@@ -101,7 +101,7 @@ Os passos são iguais aos do Director-Geral.
 
 1. **Preço:** Finanças e Stock › Preços › **Definir** ou **Novo preço**. Escreva a data em que começa a valer.
 2. **Bolsa ou desconto:** no mesmo ecrã, **Nova bolsa, desconto ou isenção**. O motivo é obrigatório.
-3. **Devolução:** Finanças e Stock › Devoluções › **Autorizar devolução**. Indique o recibo de origem.
+3. **Devolução:** Finanças e Stock › Devoluções › **Autorizar devolução**. O número do recibo de origem é obrigatório, e não se devolve mais do que o valor dele.
 
 ! Mude um preço só com decisão escrita do Director-Geral.
 
@@ -190,6 +190,7 @@ Em **Operação** estão as disciplinas, os professores, os horários e o calend
 
 # Cuidados
 
+- **Remover uma turma** remove também as aulas dela do horário. O sistema avisa antes: leia o aviso.
 - Não use **Desligar confirmação obrigatória**.
 - Não use **Repor dados de fábrica** nem **Importar backup**, em Configurações.
 - Não use o ecrã **Aptidão para Defesa** para cobrar. O Director ainda não aprovou esses emolumentos.
