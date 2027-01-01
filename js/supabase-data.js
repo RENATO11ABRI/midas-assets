@@ -62,9 +62,9 @@
     // A sessão acabou noutro separador: este volta já à entrada, para ninguém escrever o que a base vai recusar.
     if (event === "SIGNED_OUT" && _user) { _user = null; location.reload(); return; }
     if (event !== "PASSWORD_RECOVERY") return;
-    var np = window.prompt("Recuperação de senha — escreva a NOVA palavra-passe (mín. 6 caracteres):");
+    var np = window.prompt("Recuperação de senha — escreva a NOVA palavra-passe (8 ou mais caracteres, com letras e números):");
     if (np === null) return;
-    if (np.length < 6) { window.alert("Senha demasiado curta."); return; }
+    if (window.U.erroSenha(np)) { window.alert(window.U.erroSenha(np)); return; }
     sb.auth.updateUser({ password: np }).then(function (res) {
       if (res.error) { window.alert("Não foi possível alterar: " + res.error.message); return; }
       window.alert("Senha alterada. Inicie sessão com a nova senha.");
@@ -97,7 +97,8 @@
     var PAG = 1000;
     var acc = [];
     function pagina(de) {
-      return sb.from(table).select("dados").order("criado_em", { ascending: true }).range(de, de + PAG - 1)
+      // «id» desempata: linhas gravadas no mesmo lote têm a mesma hora, e sem desempate umas repetiam-se entre páginas e outras faltavam.
+      return sb.from(table).select("dados").order("criado_em", { ascending: true }).order("id", { ascending: true }).range(de, de + PAG - 1)
         .then(function (res) {
           if (res.error) { var e = new Error(res.error.message || "Falha ao carregar " + table); e.supa = res.error; throw e; }
           var lote = res.data || [];
@@ -312,6 +313,8 @@
     var op = { kind: "patch", table: "estudantes", id: est.id, obj: dif };
     if (!navigator.onLine) { enfileirar(op); return; }
     porLinha("estudantes", est.id, op, function () { return sb.rpc("fundir_estudante", { p_id: est.id, p_alteracoes: dif }).then(function (res) {
+      // Recusada por uma regra da base (documento repetido, desconto sem autorização): não se repete; o ecrã volta ao que está gravado.
+      if (res.error && res.status >= 400 && res.status < 500 && !ehErroAuth(res.error)) { op.recusada = true; registarFalha(op, res.error.message); fail("A alteração não foi gravada: " + res.error.message, res.error); rehidratarQuentes(true, true); return; }
       if (res.error) { enfileirar(op); if (ehErroAuth(res.error)) renovarSessao(); else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error); return; }
       // Com outra alteração a caminho, a resposta desta já não é a ficha mais recente.
       if (res.data && !haMaisDaLinha("estudantes", est.id)) { Object.assign(est, res.data); fotografarUm(est); }
@@ -333,6 +336,8 @@
     return porLinha(table, id, op, function () { return sb.from(table).delete().eq("id", id)
       .then(function (res) {
         if (!res.error) return;
+        // Recusada por uma regra da base (está em uso): não se repete, e o registo volta ao ecrã.
+        if (res.status >= 400 && res.status < 500 && !ehErroAuth(res.error)) { fail("Não foi eliminado: " + res.error.message, res.error); rehidratarQuentes(true, true); return; }
         enfileirar(op);
         if (ehErroAuth(res.error)) renovarSessao();
         else fail("Não foi possível eliminar online — guardado para nova tentativa.", res.error);
@@ -789,6 +794,17 @@
   D.deleteMensagem = function (id) { quiet(base.deleteMensagem, [id]); deleteRow("mensagens", id); };
 
   D.saveCurso = function (c) { var r = quiet(base.saveCurso, [c]); upsertRow("cursos", r); return r; };
+  // O nome muda na base numa só operação, ou não muda nada. Só depois muda no ecrã.
+  var _renomearLocal = D.renomearCurso.bind(D);
+  D.renomearCurso = function (id, novo) {
+    var erro = D.erroNomeCurso(id, novo);
+    if (erro) return Promise.reject(new Error(erro));
+    if (!navigator.onLine || modoProtegido()) return Promise.reject(new Error("Sem ligação à base, o nome do curso não pode mudar."));
+    return sb.rpc("renomear_curso", { p_id: id, p_novo: String(novo).trim() }).then(function (res) {
+      if (res.error) throw new Error(res.error.message || "A base não mudou o nome.");
+      return quiet(_renomearLocal, [id, novo]).then(function (r) { return rehidratarQuentes(false, true).then(function () { return Object.assign(r, res.data || {}); }, function () { return r; }); });
+    });
+  };
   D.deleteCurso = function (id) { quiet(base.deleteCurso, [id]); deleteRow("cursos", id); };
 
   D.saveEmolumento = function (e) { var r = quiet(base.saveEmolumento, [e]); if (r && r.emolumento) upsertRow("emolumentos", r.emolumento); return r; };
@@ -813,12 +829,10 @@
     else pushConfig();
   };
 
-  // Repor catálogo: substitui todos os cursos no Supabase (mantém estudantes/pagamentos).
+  // Repor catálogo: acrescenta os cursos oficiais que faltam.
   // base.reporCatalogo() grava localmente e faz pushConfig (catalogoVersao).
   D.reporCatalogo = function () {
-    var cs = base.reporCatalogo();
-    // SÓ UPSERT — adiciona/atualiza os cursos oficiais sem apagar os existentes
-    // (apagar todos órfanava as dívidas dos estudantes nesses cursos).
+    var cs = base.reporCatalogo(); // só os que faltavam
     bulkUpsert("cursos", cs);
     return cs;
   };
@@ -884,6 +898,8 @@
     if (!navigator.onLine) return Promise.reject(falha("Sem ligação à base não há número para este documento. Nada foi registado; tente de novo quando a ligação voltar."));
     return acompanhar(tabela, r, Promise.resolve(sb.from(tabela).insert({ id: r.id, dados: r }).select("dados").single()).catch(function (e) { return { error: e }; }).then(function (res) {
       if (!res.error) { Object.assign(r, res.data.dados); return FUNDE[tabela] ? marcar(tabela, r) : r; }
+      // Regra da base (documento repetido, data, desconto): diz só o motivo. A dúvida fica para quando não houve resposta.
+      if (res.status >= 400 && res.status < 500 && res.error.message) throw falha(res.error.message);
       throw falha("A base não gravou: " + (res.error.message || "sem resposta") + ". Confirme na lista antes de repetir.");
     }));
   }

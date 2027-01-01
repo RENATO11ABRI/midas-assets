@@ -292,6 +292,11 @@
     // small helpers
     by: function (key) { return function (a, b) { return a[key] < b[key] ? 1 : -1; }; },
     sum: function (arr, fn) { return arr.reduce(function (s, x) { return s + (Number(fn(x)) || 0); }, 0); },
+    // Uma só regra de senha para toda a equipa. Devolve a frase do erro, ou "".
+    erroSenha: function (s) {
+      s = String(s || "");
+      return s.length < 8 || !/[0-9]/.test(s) || !/[A-Za-zÀ-ÿ]/.test(s) ? "A senha precisa de 8 ou mais caracteres, com letras e números." : "";
+    },
     debounce: function (fn, ms) {
       var t; return function () { var a = arguments, c = this; clearTimeout(t); t = setTimeout(function () { fn.apply(c, a); }, ms || 200); };
     },

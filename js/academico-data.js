@@ -253,6 +253,49 @@
   function primeiroPagamento(est, chaves) {
     return D.pagamentosDeEstudante(est.id).filter(function (p) { return !p.anulado && linhas(p).some(function (l) { return tem(l.texto, chaves); }); }).map(function (p) { return String(p.data || ""); }).sort()[0] || "";
   }
+  /* O valor recebido confere-se com o preço oficial, para todos os perfis. Inscrição e estágios pagam-se uma vez e podem
+     pagar-se em partes; os outros artigos, em partes ou em quantidades certas; a aula prática, só meses inteiros.
+     Para cobrar outro preço, a Direcção cria a excepção em Finanças, Preços. Devolve a frase do erro, ou "". */
+  var UMA_VEZ = ["Observação", "Preliminar", "Curricular"];
+  function jaPago(est, chaves) {
+    var p = D.pagoPor(est.id, chaves), rec = {};
+    D.pagamentosDeEstudante(est.id).forEach(function (x) { if (!x.anulado && x.recibo && linhas(x).every(function (l) { return tem(l.texto, chaves); })) rec[String(x.recibo).toUpperCase()] = 1; });
+    return p.confirmado + p.porConfirmar - registosDe("devolucao", est.id).reduce(function (s, r) { return s + (rec[String(r.reciboOrigem || "").trim().toUpperCase()] ? Number(r.valor) || 0 : 0); }, 0);
+  }
+  D.erroValorArtigo = function (est, itens) {
+    var cfg = D.cfgAcademico(), curso = est.curso ? D.cursoByNome(est.curso) : null, soma = {}, erro = "", kz = function (v) { return Number(v).toLocaleString("pt-PT") + " Kz"; };
+    itens.forEach(function (it) {
+      var t = (it.categoria || "") + " " + (it.emolumento || ""), v = Number(it.valorPago) || 0, tipo = tipoDaLinha(t), nome = it.emolumento || it.categoria, preco, artigo;
+      if (erro || tipo === "mensalidade" || tipo === "anterior") return;
+      artigo = tipo === "inscricao" ? "Inscrição" : tipo === "extra" ? D.artigoDoEmolumento(t) : "";
+      if (artigo === "Inscrição" || UMA_VEZ.indexOf(artigo) >= 0) {
+        var ch = artigo === "Inscrição" ? ["inscri", "matricula"] : [D._normNome(artigo)], pago = est.id ? jaPago(est, ch) : 0;
+        preco = D.precoArtigo(artigo, est, { desde: primeiroPagamento(est, ch) || (artigo === "Inscrição" && est.dataMatricula ? String(est.dataMatricula).slice(0, 10) + "T23:59:59" : "") }).valor;
+        if (artigo === "Inscrição" && curso) { preco += Number(curso.valorMatricula) || 0; if (!comMensalidade(est)) preco = Math.max(preco, Number(curso.valorTotal) || 0); }
+        soma[artigo] = (soma[artigo] || 0) + v;
+        if (soma[artigo] + pago > preco + 0.005) erro = "O preço oficial de «" + nome + "» é " + kz(preco) + (pago > 0 ? ", dos quais já estão pagos " + kz(pago) : "") + ". Corrija o valor.";
+        return;
+      }
+      var emo = D.emolumentoById(it.emolumentoId) || (D.load().emolumentos || []).filter(function (x) { return x.nome === it.emolumento; })[0];
+      preco = tipo === "multa" ? Number(cfg.valorMulta) : tipo === "falta" ? Number(cfg.valorFalta) : artigo ? D.precoArtigo(artigo, est).valor : Number(emo && emo.valor) || 0;
+      if (!(preco > 0)) return;
+      var inteiro = Math.abs(v / preco - Math.round(v / preco)) < 1e-9;
+      if (!inteiro && (v > preco || artigo === "Aula prática")) erro = "O preço oficial de «" + nome + "» é " + kz(preco) + (artigo === "Aula prática" ? " por mês; só se paga por meses inteiros." : ". Corrija o valor.");
+    });
+    return erro;
+  };
+  // Frase do que fica por pagar quando o valor é menor do que o preço; "" se fica completo.
+  D.faltaNoArtigo = function (est, itens) {
+    var l = [];
+    itens.forEach(function (it) {
+      var t = (it.categoria || "") + " " + (it.emolumento || ""), artigo = D.artigoDoEmolumento(t), v = Number(it.valorPago) || 0;
+      if (tipoDaLinha(t) !== "extra" || !artigo) return;
+      var uma = UMA_VEZ.indexOf(artigo) >= 0, ch = [D._normNome(artigo)], preco = D.precoArtigo(artigo, est, { desde: uma ? primeiroPagamento(est, ch) : "" }).valor;
+      var falta = uma ? preco - jaPago(est, ch) - v : preco > 0 && v < preco ? preco - v : 0;
+      if (falta > 0) l.push("Faltam " + falta.toLocaleString("pt-PT") + " Kz para pagar «" + (it.emolumento || artigo) + "» por completo.");
+    });
+    return l.join(" ");
+  };
   // Total do curso: inscrição e matrícula mais as mensalidades. O campo escrito à mão só serve os cursos sem plano.
   D.totalCurso = function (c) {
     if (!c) return 0;
