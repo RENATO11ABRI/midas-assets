@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Repõe uma cópia numa base NOVA e compara com o original. Recusa-se a escrever numa base que já tenha tabelas.
+# JUNTOS (opcional): pasta onde deixar o índice dos ficheiros e a configuração que vieram na cópia.
 # Variáveis: DESTINO (ligação à base nova), PALAVRA_PASSE. Uso: ./repor.sh <ficheiro .tar.gpg>
 set -euo pipefail
 : "${DESTINO:?Falta DESTINO}" "${PALAVRA_PASSE:?Falta PALAVRA_PASSE}"
@@ -31,3 +32,4 @@ if ! diff <(grep -v '^sequencia|' manifesto.txt) <(grep -v '^sequencia|' reposto
 awk -F'|' '$1 != "sequencia" { next } NR == FNR { a[$2] = $3; next } { v[$2] = $3 }
   END { for (k in a) if (!(k in v) || (a[k] != "nova" && (v[k] == "nova" || v[k] + 0 < a[k] + 0))) { print "FALHOU: contador atrasado: " k; e = 1 } exit e }' manifesto.txt reposto.txt
 awk -F'|' '$1 == "tabela" { t++; l += $3 } END { printf "Reposição igual à original: %d tabelas, %d linhas.\n", t, l }' manifesto.txt
+if [ -n "${JUNTOS:-}" ] && [ -d juntos ]; then mkdir -p "$JUNTOS"; cp juntos/* "$JUNTOS/"; fi

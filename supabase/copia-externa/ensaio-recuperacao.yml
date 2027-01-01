@@ -1,0 +1,31 @@
+# Recuperação completa em ambiente isolado, só com dados fictícios: dois Supabase descartáveis dentro do GitHub, nada da base oficial.
+# Um faz de sistema em uso; o outro começa vazio e recebe a cópia. Corre à mão e no dia 1 de cada mês.
+name: Ensaio de recuperação completa
+on:
+  schedule:
+    - cron: "20 4 1 * *"
+  workflow_dispatch:
+    inputs:
+      ramo: { description: Ramo do código a ensaiar, default: claude/integracao-midas-os }
+permissions:
+  contents: write
+  id-token: write
+concurrency: ensaio
+jobs:
+  ensaio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar as ferramentas
+        env: { RAMO: "${{ inputs.ramo || 'claude/integracao-midas-os' }}" }
+        run: |
+          (sudo apt-get update -q && sudo apt-get install -yq postgresql-common && sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y && sudo apt-get install -yq postgresql-client-17) >/dev/null
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+          docker run -d --name descartavel -e POSTGRES_PASSWORD=ensaio -p 5599:5432 postgres:17 >/dev/null
+          git clone -q --single-branch -b "$RAMO" https://github.com/RENATO11ABRI/midas-assets.git codigo
+      - name: Ensaiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIXO: ensaio
+        run: ensaio/ensaio.sh

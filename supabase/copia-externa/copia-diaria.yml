@@ -6,12 +6,13 @@ on:
     - cron: "40 2 * * *"   # 03:40 em Luanda, depois da cópia interna das 03:15
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write   # guardar os ficheiros cifrados nas Releases deste repositório
+  id-token: write   # identidade assinada pelo GitHub, que a função copia-ficheiros confere
 concurrency: copia
 jobs:
   copiar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     services:
       ensaio:
         image: postgres:17
@@ -42,6 +43,29 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -yq postgresql-client-17
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Juntar as configurações necessárias à recuperação
+        id: configuracao
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PALAVRA_PASSE: ${{ secrets.PALAVRA_PASSE }}
+        run: |
+          # O código completo vai aos domingos, quando se corre à mão e sempre que ainda não houver nenhum guardado.
+          if [ "$(date -u +%u)" = 7 ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! gh release view ficheiros-codigo >/dev/null 2>&1; then export CODIGO=sim; fi
+          ./configuracao.sh juntar
+      - name: Copiar os ficheiros guardados (comprovativos, fotografias e documentos)
+        id: ficheiros
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGEM: ${{ secrets.LIGACAO_BASE }}
+          PALAVRA_PASSE: ${{ secrets.PALAVRA_PASSE }}
+          FICHEIROS_URL: https://cfwntrkztoeiugbtcesh.supabase.co/functions/v1/copia-ficheiros
+        run: |
+          ORIGEM="${ORIGEM//[][]/}"; echo "::add-mask::$ORIGEM"; export ORIGEM
+          mkdir -p juntar; python3 ficheiros.py copiar juntar/ficheiros.json
+          # Aos domingos, ou à mão, abre todos os pacotes e confere ficheiro a ficheiro.
+          if [ "$(date -u +%u)" = 7 ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then python3 ficheiros.py verificar; fi
       - name: Copiar, cifrar e ensaiar a reposição
         env:
           ORIGEM: ${{ secrets.LIGACAO_BASE }}
@@ -50,7 +74,8 @@ jobs:
           PGSSLMODE: prefer
         run: |
           ORIGEM="${ORIGEM//[][]/}"; echo "::add-mask::$ORIGEM" # parênteses do modelo «[YOUR-PASSWORD]» deixados à volta da senha
-          export ORIGEM; ./copiar.sh saida
+          export ORIGEM; mkdir -p juntar; [ -z "$(ls -A juntar)" ] || export JUNTAR=juntar
+          ./copiar.sh saida
       - uses: actions/upload-artifact@v4
         with:
           name: copia-${{ github.run_id }}
@@ -58,3 +83,9 @@ jobs:
           retention-days: 90
           if-no-files-found: error
           compression-level: 0
+      # A cópia da base guarda-se sempre; se os ficheiros ou a configuração falharem, o trabalho fica vermelho e o GitHub avisa.
+      - name: Confirmar que os ficheiros e a configuração também foram copiados
+        if: always()
+        run: |
+          [ "${{ steps.ficheiros.outcome }}" = success ] || { echo "::error::Os ficheiros (comprovativos, fotografias, documentos) NÃO foram copiados."; exit 1; }
+          [ "${{ steps.configuracao.outcome }}" = success ] || { echo "::error::A configuração NÃO foi copiada."; exit 1; }
