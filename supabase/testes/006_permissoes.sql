@@ -84,6 +84,9 @@ select teste.sou('00000000-0000-4000-8000-000000000009');  -- Estudante
 select teste.igual('Estudante: não lê tabelas', teste.conta('public.estudantes') || teste.conta('public.cursos') || teste.conta('public.registos') || teste.conta('public.pagamentos'), '0000');
 select teste.igual('Estudante: recebe só a sua ficha, sem BI', (select (d->'estudante'->>'nome') || coalesce(d->'estudante'->>'bi','') || jsonb_array_length(d->'registos') from public.portal_dados() d), 'TESTE A0');
 
+reset role; update public.perfis set trocar_senha = true where id = '00000000-0000-4000-8000-000000000009'; set local role authenticated;
+select teste.igual('Estudante por activar: não recebe dados', (select public.portal_dados()::text), '{"trocarSenha": true}');
+
 select teste.sou('00000000-0000-4000-8000-000000000002');  -- Directora
 select teste.igual('Directora: confirma', teste.tenta($$update public.pagamentos set dados = dados || '{"confirmado":true}' where id='t006_q'$$), '1');
 select teste.igual('Directora: nem ela muda o valor', teste.tenta($$update public.pagamentos set dados = dados || '{"valorPago":1}' where id='t006_q'$$), 'ERRO Um pagamento registado');

@@ -33,7 +33,7 @@
       } else if (res.categoria === "notas") {
         D.saveRegisto({ tipo: "nota", estudanteId: e.id, turma: e.turma || "", disciplina: o.disciplina, modulo: String(o.modulo), p1: o.p1, p2: o.p2, exame: o.exame, recurso: o.recurso, publicada: false, lote: lote.id });
       } else if (res.categoria === "faltas") {
-        D.saveRegisto({ tipo: "presenca", contexto: o.contexto, estudanteId: e.id, turma: e.turma || "", data: o.data, estado: o.estado === "presente" ? "Presente" : (o.estado === "falta" ? "Falta" : "Falta justificada"), lote: lote.id });
+        D.saveRegisto({ tipo: "presenca", contexto: o.contexto, estudanteId: e.id, turma: e.turma || "", data: o.data, estado: o.estado === "presente" || o.estado === "falta" ? o.estado : "falta justificada", lote: lote.id });
       } else if (res.categoria === "professores" || res.categoria === "funcionarios") {
         D.saveRegisto({ tipo: "pessoal", categoria: res.categoria === "professores" ? "Professor" : "Funcionário", nome: o.nome, funcao: o.funcao || "Professor", unidade: o.unidade || "", contacto: o.contacto || "", disciplinas: o.disciplinas || "", lote: lote.id });
       } else if (res.categoria === "matriculas") {

@@ -159,6 +159,7 @@
     importar: { title: "Importar do Excel", render: function () { return V.importar(); }, after: function () { V.afterImportar(); } },
     financas: { title: "Finanças e Stock", render: function () { return V.financas(); }, after: function () { V.afterFinancas(); } },
     academico: { title: "Académico e Estágios", render: function () { return V.academico(); }, after: function () { V.afterAcademico(); } },
+    operacao: { title: "Operação", render: function () { return V.operacao(); }, after: function () { V.afterOperacao(); } },
     relatorios: { title: "Relatórios", render: V.relatorios, after: afterRelatorios },
     config: { title: "Configurações", render: V.config, after: afterConfig }
   };
@@ -1312,6 +1313,7 @@
     if (window.MidasPerfil && !window.MidasDemo) {
       window.MidasPerfil.aplicarMenu(); window.MidasPerfil.vigiar(); window.MidasPerfil.registarAcesso("entrada");
     }
+    if (window.V.opArranque) window.V.opArranque();
     // user chip + logout
     var a = D.auth();
     var chip = document.getElementById("userChip");
