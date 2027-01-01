@@ -21,14 +21,14 @@ insert into public.estudantes (id, dados) values ('t012_a', '{"id":"t012_a","nom
 set local role authenticated;
 -- Auditoria: toda a alteração deixa rasto, com quem a fez, e ninguém o altera.
 select teste.sou(3);
-select teste.igual('Secretaria regista um pagamento', teste.tenta($$insert into public.pagamentos(id, dados) values ('t012_p', '{"id":"t012_p","recibo":"T012-1","estudanteId":"t012_a","unidade":"Zango 2","valorPago":1000,"data":"2027-01-01","confirmado":false}')$$), '1');
+select teste.igual('Secretaria regista um pagamento', teste.tenta($$insert into public.pagamentos(id, dados) values ('t012_p', '{"id":"t012_p","recibo":"T012-1","estudanteId":"t012_a","unidade":"Zango 2","valorPago":1000,"data":"2019-01-02","confirmado":false}')$$), '1');
 select teste.igual('Secretaria corrige a ficha', teste.tenta($$update public.estudantes set dados = dados || '{"contacto":"900000000"}' where id = 't012_a'$$), '1');
 select teste.sou(1);
 select teste.igual('Auditoria: pagamento com autor e valor', teste.le($$select count(*) from public.auditoria where tabela = 'pagamentos' and registo_id = 't012_p' and accao = 'INSERT' and utilizador = '00000000-0000-4000-8000-000000012013' and utilizador_nome = 'TESTE secretaria' and dados->'dados'->>'valorPago' = '1000'$$), '1');
 select teste.igual('Auditoria: correcção da ficha com autor', teste.le($$select count(*) from public.auditoria where tabela = 'estudantes' and registo_id = 't012_a' and accao = 'UPDATE' and utilizador = '00000000-0000-4000-8000-000000012013'$$), '1');
 do $$ declare n int; q text; begin foreach n in array array[1, 2, 3, 5] loop perform teste.sou(n);
   foreach q in array array['insert into public.auditoria(tabela, registo_id, accao) values (''x'', ''x'', ''INSERT'')', 'update public.auditoria set registo_id = ''falso''', 'delete from public.auditoria', 'truncate public.auditoria', 'truncate public.pagamentos'] loop
-    if teste.tenta(q) not like 'ERRO%' then raise exception 'FALHA: o perfil % conseguiu: %', n, q; end if; end loop;
+    if teste.tenta(q) not like 'ERRO%' then raise exception 'FALHA: o perfil % não foi recusado (as regras podem ter deixado 0 linhas): %', n, q; end if; end loop;
   raise notice 'ok  Perfil % não escreve, não altera, não apaga e não esvazia a auditoria', n; end loop; end $$;
 
 -- Isolamento entre unidades, comprovativos incluídos.

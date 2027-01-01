@@ -1,5 +1,5 @@
 -- 010 — Numeração anual por tipo de documento (MIDAS-BD-005).
--- ESTADO: POR APLICAR. Testada numa réplica isolada. Corre depois da 006 à 009.
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 16h51, depois da 011 (texto do commit 919676c). Corre depois da 006 à 009.
 -- Ordem da Direcção (1 Jan 2027): cada documento tem a sua contagem, que recomeça em 000001 em cada ano civil,
 -- pelo ano da emissão em Luanda, igual para todas as unidades. Nada do que já foi emitido muda.
 --
