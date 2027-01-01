@@ -1,0 +1,60 @@
+# Cópia diária da base oficial. Este ficheiro só funciona num repositório PRIVADO, em .github/workflows/copia-diaria.yml.
+# Segredos: LIGACAO_BASE (Supabase › Connect › Session pooler) e PALAVRA_PASSE (16 caracteres ou mais).
+name: Cópia de segurança diária
+on:
+  schedule:
+    - cron: "40 2 * * *"   # 03:40 em Luanda, depois da cópia interna das 03:15
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: copia
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      ensaio:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: ensaio }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - name: Confirmar que o repositório é privado e que as senhas existem
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGEM: ${{ secrets.LIGACAO_BASE }}
+          PALAVRA_PASSE: ${{ secrets.PALAVRA_PASSE }}
+        run: |
+          [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo "::error::Este repositório não é privado. Nada foi copiado."; exit 1; }
+          [ -n "$ORIGEM" ] || { echo "::error::Falta o segredo LIGACAO_BASE."; exit 1; }
+          # Erros comuns ao colar a ligação. Nunca mostra a ligação nem a senha.
+          case "$ORIGEM" in
+            *YOUR-PASSWORD*) echo "::error::LIGACAO_BASE ainda tem [YOUR-PASSWORD] em vez da senha."; exit 1;;
+            *[[:space:]]*) echo "::error::LIGACAO_BASE tem espaços ou mudanças de linha."; exit 1;;
+          esac
+          ORIGEM="${ORIGEM//[][]/}"; echo "::add-mask::$ORIGEM" # parênteses do modelo «[YOUR-PASSWORD]» deixados à volta da senha
+          [[ "$ORIGEM" =~ ^postgres(ql)?://postgres\.[a-z]{20}:[^:/@?#%]+@[a-z0-9.-]+\.pooler\.supabase\.com:5432/postgres(\?.*)?$ ]] || { echo "::error::LIGACAO_BASE não tem a forma da ligação Session pooler, ou a senha tem símbolos. Use só letras e números."; exit 1; }
+          [ "${#PALAVRA_PASSE}" -ge 16 ] || { echo "::error::Falta o segredo PALAVRA_PASSE ou tem menos de 16 caracteres."; exit 1; }
+      - uses: actions/checkout@v4
+      - name: Instalar as ferramentas do PostgreSQL 17
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -yq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Copiar, cifrar e ensaiar a reposição
+        env:
+          ORIGEM: ${{ secrets.LIGACAO_BASE }}
+          PALAVRA_PASSE: ${{ secrets.PALAVRA_PASSE }}
+          TESTE: postgresql://postgres:ensaio@localhost:5432/postgres
+          PGSSLMODE: prefer
+        run: |
+          ORIGEM="${ORIGEM//[][]/}"; echo "::add-mask::$ORIGEM" # parênteses do modelo «[YOUR-PASSWORD]» deixados à volta da senha
+          export ORIGEM; ./copiar.sh saida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copia-${{ github.run_id }}
+          path: saida/midas-*.tar.gpg*
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0

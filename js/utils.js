@@ -24,7 +24,8 @@
       if (paraImpressao && st.logoImpressao) return st.logoImpressao;
       if (st.logoPrincipal) return st.logoPrincipal;
       if (paraImpressao && st.logoPrincipal) return st.logoPrincipal;
-      return U.assetURL("assets/logo.svg");
+      // Documentos: logótipo completo. Ecrãs: o símbolo, pequeno, sobre base branca.
+      return U.assetURL(paraImpressao ? "assets/logo.png" : "assets/simbolo-192.png");
     },
     num: function (v) {
       var n = Number(v) || 0;
@@ -87,6 +88,7 @@
       return d.toLocaleDateString("pt-PT") + " " + d.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
     },
     mesAno: function (iso) {
+      if (/^-/.test(iso || "")) return "Sem data";
       var d = new Date(iso);
       if (isNaN(d)) return "";
       return d.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
@@ -127,7 +129,7 @@
       }
       return "<!DOCTYPE html><html lang='pt'><head><meta charset='utf-8'><title>" +
         U.esc(titulo || "Impressão") + "</title>" + styles +
-        "<style>@page{size:A4;margin:14mm}html,body{background:#fff;margin:0;padding:10px;}</style>" +
+        "<style>@page{size:A4;margin:14mm}html,body{background:#fff;margin:0;padding:0;}@media print{@page{size:A4;margin:8mm}#receiptDoc .via,#fichaMatDoc .via{padding:8px 12px!important;border-radius:4px}#receiptDoc .via{min-height:0;overflow:visible}#receiptDoc .doc-foot{clear:both;padding-top:4px!important;margin-top:4px!important}#receiptDoc .qr-block{float:left;width:38%}#receiptDoc .doc-sign{float:right;width:58%;margin-top:26px!important}#receiptDoc .doc-head{padding-bottom:6px!important}#receiptDoc .doc-amount{margin:4px 0!important;padding:5px 12px!important}.doc-grid{grid-template-columns:1fr 1fr!important;margin:6px 0 4px!important;gap:1px 18px!important}.doc-grid .di{padding:3px 0!important;font-size:11px!important}.doc-sign{margin-top:16px!important}.cut-line{margin:4px 0!important}.via-label{position:static!important;display:inline-block;margin-bottom:4px}.qr-block{margin:4px 0!important}.qr-block img{width:62px!important;height:62px!important}.doc-aviso{font-weight:700;border:1px solid #333;padding:4px 8px;margin:6px 0;font-size:12px}}</style>" +
         "</head><body>" + el.outerHTML + "</body></html>";
     },
 
@@ -261,8 +263,8 @@
 
     // Link "click-to-chat" do WhatsApp (Angola: 9 dígitos → prefixo 244)
     whatsappURL: function (numero, mensagem) {
-      var n = String(numero || "").replace(/\D/g, "");
-      if (!n) return "";
+      var n = String(numero || "").replace(/\D/g, "").replace(/^00/, "");
+      if (n.length < 9 || n.length > 15) return ""; // incompleto ou com dois números juntos
       if (n.length === 9) n = "244" + n;
       return "https://wa.me/" + n + (mensagem ? "?text=" + encodeURIComponent(mensagem) : "");
     },

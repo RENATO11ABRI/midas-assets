@@ -1,0 +1,148 @@
+/* ==========================================================================
+   MIDAS DESIGN SYSTEM — cores e componentes do MIDAS OS (Jan 2027)
+   Verde #008F00 · Azul-marinho #053565 · Branco · Fundo #F5F7FA ·
+   Texto #172033 · Bordas #E2E8F0 · Tipografia Inter.
+   Este ficheiro só redefine as cores e acrescenta componentes novos;
+   o comportamento dos ecrãs não muda. Não entra na impressão A4.
+   ========================================================================== */
+:root {
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #F5F7FA; --panel: #FFFFFF; --panel-2: #FAFBFD; --panel-3: #F1F4F8;
+  --ink: #172033; --ink-2: #33415C; --muted: #5B6B84; --soft: #8A97AB;
+  --line: #E2E8F0; --line-2: #EDF1F6; --line-strong: #CBD5E1;
+  --brand-800: #005C00; --brand-700: #006F00; --brand-600: #008F00; --brand-550: #0A9B0A; --brand-500: #1FA51F;
+  --brand-100: #CFEBCF; --brand-50: #E9F6E9;
+  --gold-600: #006F00; --gold-500: #008F00; --gold-50: #E9F6E9;
+  --blue-600: #053565; --blue-500: #0B4A8A; --blue-50: #E6EEF7;
+  --ok: #007A00; --ok-ink: #007A00; --ok-line: #CFEBCF; --ok-bg: #E9F6E9; --info: #053565; --info-bg: #E6EEF7;
+  --side-bg: #053565; --side-bg-2: #0A4177; --side-ink: #D6E2F0; --side-ink-dim: #93AACA; --side-line: rgba(255,255,255,.09);
+  --side-active-ico: #5FD35F; --tag-ink: #9FE89F; --tag-line: rgba(159,232,159,.4);
+  --doc-accent: #053565; --doc-strong: #053565; --doc-sub: #008F00; --doc-tint: #E9F6E9; --doc-tint-line: #CFEBCF;
+}
+/* Modo noite com as mesmas cores da marca, aclaradas para se lerem */
+[data-theme="dark"] {
+  --bg: #0B1626; --panel: #122036; --panel-2: #16263F; --panel-3: #1B2D49;
+  --ink: #EEF3FA; --ink-2: #C7D3E3; --muted: #9DB0C9; --soft: #7C90AC;
+  --line: #24374F; --line-2: #1C2D44; --line-strong: #35496A;
+  --brand-50: #10301A; --brand-100: #17431F; --accent-50: #10301A; --accent-100: #17431F; --accent-600: #4CC84C; --accent-500: #4CC84C;
+  --gold-600: #5FD35F; --gold-500: #4CC84C; --gold-50: #10301A;
+  --blue-600: #9CC2EC; --blue-500: #9CC2EC; --blue-50: #17304F;
+  --ok: #5FD35F; --ok-ink: #5FD35F; --ok-line: #17431F; --ok-bg: #10301A; --warn: #E8B34B; --warn-bg: #33270C; --danger: #F08A80; --danger-bg: #3A1A18; --info: #9CC2EC; --info-bg: #17304F;
+  --side-bg: #07203F; --side-bg-2: #0D2E57;
+}
+.nav-link.active { background: rgba(255,255,255,.12); box-shadow: inset 3px 0 0 #2FBF2F; }
+.sidebar .logo, .sidebar img { max-height: 34px; width: auto; }
+table.data th { color: var(--blue-600); letter-spacing: .02em; }
+.num { font-variant-numeric: tabular-nums; }
+td.num, td.text-right { white-space: nowrap; }
+.kpi .k-val { font-size: clamp(18px, 1.75vw, 25px); line-height: 1.15; white-space: nowrap; }
+.topbar { margin: -26px -32px 0; padding: 0 60px; }
+.toolbar { align-items: flex-end; }
+.nav-link.active::before { display: none; }
+.card-head h2, .card-head h3, .page-head h1 { color: var(--blue-600); }
+.btn-primary { background: var(--brand-600); border-color: var(--brand-600); color: #fff; }
+.btn-primary:hover { background: var(--brand-700); border-color: var(--brand-700); }
+:focus-visible { outline: 2px solid #2FBF2F; outline-offset: 2px; }
+/* Barra lateral: o estado da ligação lê-se sobre o azul-marinho e sobra espaço para o menu */
+.side-foot .sync-pill { margin: 0; }
+.side-foot .sync-pill.ok { color: #9FE89F; background: rgba(95,211,95,.14); }
+.side-foot .sync-pill.pend { color: #FFD98A; background: rgba(255,217,138,.14); }
+.side-foot .sync-pill.off { color: #FFC2BC; background: rgba(255,120,110,.18); }
+.user-chip .av, .user-chip .avatar { background: #008F00; color: #fff; }
+/* Campos fora dos formulários: pesquisa e filtros iguais aos restantes */
+.search-box input, .crm-sel, .crm-filtros select, .crm-filtros input, .toolbar > select, .toolbar > input {
+  height: 40px; border: 1px solid var(--line-strong); border-radius: var(--r); background-color: var(--panel); color: var(--ink);
+  font: inherit; font-size: 13.5px; padding: 0 12px; }
+.search-box input { width: 100%; padding-left: 38px; }
+.search-box { align-self: flex-end; }
+.search-box input:focus, .crm-sel:focus, .crm-filtros select:focus { outline: none; border-color: var(--brand-600); box-shadow: 0 0 0 3px var(--brand-50); }
+/* Cores da marca, em Configurações */
+.marca-cores { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 12px; }
+.marca-cor { display: flex; flex-direction: column; gap: 2px; font-size: 13px; } .marca-cor small { color: var(--muted); }
+.marca-cor i { height: 52px; border-radius: 10px; border: 1px solid var(--line-strong); margin-bottom: 4px; }
+
+/* Indicadores financeiros */
+.fin-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 14px; }
+.fin-kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; border-top: 3px solid var(--line-strong); }
+.fin-kpi.ok { border-top-color: #008F00; } .fin-kpi.warn { border-top-color: #C98A00; } .fin-kpi.navy { border-top-color: #053565; }
+.fin-kpi-k { font-size: 12px; color: var(--muted); font-weight: 600; }
+.fin-kpi-v { font-size: 22px; font-weight: 700; color: var(--ink); margin-top: 4px; letter-spacing: -.01em; }
+.fin-kpi-n { font-size: 11.5px; color: var(--soft); margin-top: 3px; }
+.fin-filtros { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; }
+.fin-filtros label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.fin-filtros input, .fin-filtros select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: var(--panel); color: var(--ink); }
+.fin-alerta { background: #FFF6E0; border: 1px solid #F0D48A; color: #6B4A00; border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: 13.5px; }
+.field.full { grid-column: 1 / -1; }
+.badge.err { background: #FBE9E7; color: #A3271C; }
+
+/* Demonstração privada */
+html.demo-sem-conta #app, html.demo-sem-conta #loginScreen { display: none !important; }
+#demoEntrada { position: fixed; inset: 0; z-index: 9999; background: #F5F7FA; overflow: auto; padding: 24px 16px; font-family: var(--font); color: #172033; }
+.demo-caixa { max-width: 860px; margin: 0 auto; }
+.demo-topo { display: flex; align-items: center; gap: 14px; padding: 18px 20px; background: #053565; color: #fff; border-radius: 14px; }
+.demo-topo h1 { font-size: 20px; margin: 0; color: #fff; } .demo-topo p { margin: 2px 0 0; color: #C9DAEE; font-size: 13px; }
+.demo-logo { height: 40px; width: auto; background: #fff; border-radius: 8px; padding: 4px; }
+#demoEntrada h2 { font-size: 15px; margin: 22px 0 10px; color: #053565; }
+.demo-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+.demo-conta { text-align: left; background: #fff; border: 1px solid #E2E8F0; border-left: 4px solid #008F00; border-radius: 10px; padding: 12px 14px; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 4px; }
+.demo-conta:hover, .demo-conta:focus-visible { border-color: #008F00; box-shadow: 0 2px 10px rgba(5,53,101,.10); outline: none; }
+.demo-conta strong { font-size: 14.5px; color: #053565; } .demo-conta span { font-size: 12.5px; color: #5B6B84; line-height: 1.4; }
+.demo-aviso { background: #FFF6E0; border: 1px solid #F0D48A; border-radius: 10px; padding: 10px 14px; margin: 14px 0 0; font-size: 13.5px; }
+.demo-rodape { font-size: 12.5px; color: #5B6B84; margin-top: 18px; } .demo-rodape a { color: #053565; }
+#demoFaixa { position: fixed; left: 50%; transform: translateX(-50%); bottom: 10px; z-index: 900; background: #172033; color: #fff; font-size: 12px; padding: 7px 12px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.25); white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis; }
+#demoFaixa button { margin-left: 8px; background: #008F00; color: #fff; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; cursor: pointer; }
+@media print { #demoFaixa, #demoEntrada { display: none !important; } }
+@media (max-width: 640px) { .fin-kpi-v { font-size: 19px; } #demoFaixa { font-size: 11px; } }
+.tab.active { color: var(--accent-600); border-bottom-color: var(--accent-600); }
+/* Operação */
+.op-n { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: #C62828; color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
+.op-n[hidden] { display: none; }
+.op-comp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.op-senha { border-left: 4px solid #008F00; padding: 14px 18px; }
+@media (max-width: 640px) { #opRoot .tabs { flex-wrap: nowrap; overflow-x: auto; } #opRoot .tab { white-space: nowrap; } }
+@media (max-width: 880px) { .content { padding: 0 0 48px; } .topbar { margin: 0; padding: 0 16px; } .page { padding: 18px 16px 40px; } }
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .kpi { padding: 12px; } .kpi .k-val { font-size: 16px; } .kpi .k-ico { display: none; } .tabs { flex-wrap: nowrap; overflow-x: auto; } .tab { white-space: nowrap; flex: 0 0 auto; } }
+
+/* Logótipo oficial (MIDAS 26): nunca se recolore nem se deforma; tem sempre base branca. */
+.logo, .demo-logo, .p-logo, #logoPrev, .org img { background: #fff; object-fit: contain; }
+.sidebar .logo { border-radius: 8px; box-shadow: none; }
+.doc-head .d-org .logo, .doc-org .logo { width: 62px; height: 62px; border-radius: 0; box-shadow: none; }
+.demo-logo { height: 76px; }
+.org img { height: 60px !important; }
+/* A etiqueta da via fica acima do título do documento, sem o tapar. */
+.via .via-label { position: static; display: table; margin: 0 0 8px auto; }
+
+/* Botões de cada linha: os dois mais usados à vista, os outros em «Mais». */
+table.data td .row-actions { gap: 6px; align-items: flex-start; }
+table.data td .row-actions .btn { white-space: nowrap; }
+.mais > summary { list-style: none; cursor: pointer; } .mais > summary::-webkit-details-marker { display: none; }
+.mais > div { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; } .mais > div .btn { width: 100%; }
+@media (min-width: 901px) { table.data td .row-actions { flex-wrap: nowrap; } table.data td > strong { white-space: nowrap; } }
+/* Ecrãs de 1280 px: menos margem, e a coluna dos botões fica sempre à vista quando a tabela desliza. */
+@media (min-width: 901px) {
+  table.data td:last-child:has(.btn) { position: sticky; right: 0; background: inherit; box-shadow: -8px 0 8px -8px rgba(5,53,101,.18); }
+  table.data tbody tr { background: var(--panel); }
+}
+@media (min-width: 901px) and (max-width: 1440px) {
+  table.data th, table.data td { padding-left: 8px; padding-right: 8px; }
+}
+@media (min-width: 901px) and (max-width: 1440px) { .content .page { padding-left: 24px; padding-right: 24px; max-width: none; } .content .page .card { padding-left: 16px; padding-right: 16px; } table.data { font-size: 13px; } }
+
+/* Revisão ecrã a ecrã (Jan 2027) */
+.fieldset-title, .modal-head h3, .tab:hover { color: var(--blue-600); }
+.crm-tab.on { color: var(--accent-600); border-bottom-color: var(--accent-600); }
+[data-theme="dark"] .fin-kpi.navy { border-top-color: var(--blue-600); }
+[data-theme="dark"] .badge.err { background: var(--danger-bg); color: var(--danger); }
+[data-theme="dark"] .fin-alerta { background: var(--warn-bg); border-color: #5C4714; color: var(--warn); }
+.empty .big { background: var(--brand-50); color: var(--accent-600); }
+.empty .big svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* O título do cartão alinha com o conteúdo do cartão. */
+.content .page .card > .card-head { padding-left: 0; padding-right: 0; padding-top: 0; }
+.form-grid + .grid, .form-grid + div > .grid { margin-top: 16px; }
+.grid > * { min-width: 0; }
+.fin-filtros label { max-width: 100%; }
+.fin-filtros select, .fin-filtros input, .field select, .field input, .toolbar > select, .crm-sel { max-width: 100%; }
+@media (min-width: 901px) { table.data tbody tr:hover { background: var(--panel-2); } }
+@media (max-width: 1180px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .crumbs span:first-child, .crumbs .sep { display: none; } .crumbs .here { white-space: nowrap; } }
+textarea, #view input[type="file"] { background-color: var(--panel); color: var(--ink); font-family: inherit; }

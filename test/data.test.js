@@ -30,17 +30,39 @@ test("uid gera identificadores únicos com prefixo", function () {
 test("_fmtNum formata com prefixo, ano letivo e dígitos", function () {
   const s = D.db().settings;
   s.anoLetivo = "2026";
+  const agora = D.now; D.now = () => "2026-05-04T10:00:00";
   assert.strictEqual(D._fmtNum("MIDAS", 7, 6), "MIDAS-2026-000007");
   assert.strictEqual(D._fmtNum("REC", 42, 4), "REC-2026-0042");
+  // O ano vem da data, mesmo que a configuração tenha ficado no ano anterior.
+  D.now = () => "2027-01-02T08:00:00";
+  assert.strictEqual(D._fmtNum("REC", 43, 4), "REC-2027-0043");
+  D.now = agora;
 });
 
-test("nextMatricula incrementa a sequência", function () {
-  const s = D.db().settings;
-  s.seqMatricula = 10;
-  const a = D.nextMatricula();
-  const b = D.nextMatricula();
-  assert.notStrictEqual(a, b);
-  assert.strictEqual(s.seqMatricula, 12);
+test("cada documento tem a sua sequência anual, que recomeça em Janeiro e não repete números", async function () {
+  const db = D.db(), agora = D.now, antes = [db.estudantes, db.pagamentos, db.settings.seqAnual];
+  db.estudantes = []; db.pagamentos = []; db.settings.seqAnual = undefined;
+  D.now = () => "2026-12-31T20:00:00";
+  assert.strictEqual(D.nextMatricula(), "MIDAS-2026-000001");
+  assert.strictEqual(D.nextRecibo(), "REC-2026-000001");
+  assert.strictEqual(D.nextRecibo(), "REC-2026-000002");
+  D.now = () => "2027-01-02T08:00:00";
+  assert.strictEqual(D.peekRecibo(), "REC-2027-000001");
+  assert.strictEqual(D.nextRecibo(), "REC-2027-000001");
+  assert.strictEqual(D.nextMatricula(), "MIDAS-2027-000001");
+  const nums = await Promise.all(["matricula", "talao", "declaracao", "caixa", "estagio"].map((t) => D.alocarNumero(t)));
+  assert.deepStrictEqual(Array.from(nums), ["MAT-2027-000001", "TAL-2027-000001", "DEC-2027-000001", "CX-2027-000001", "EST-2027-000001"]);
+  // Um número já usado num documento (mesmo anulado) não volta, ainda que o contador se perca.
+  db.pagamentos = [{ id: "x", recibo: "REC-2027-000007", anulado: true }]; db.settings.seqAnual = {};
+  assert.strictEqual(D.nextRecibo(), "REC-2027-000008");
+  db.pagamentos.push({ id: "y", recibo: "REC-2027-000009" });
+  assert.deepStrictEqual(Array.from(D.lacunasRecibos()).slice(-2), ["REC-2027-000006", "REC-2027-000008"]);
+  D.now = agora; db.estudantes = antes[0]; db.pagamentos = antes[1]; db.settings.seqAnual = antes[2];
+});
+
+test("à meia-noite o ano é o de Luanda, seja qual for o fuso do aparelho", function () {
+  assert.strictEqual(D._serie("recibo", "2026-12-31T22:59:00Z"), "REC-2026-");
+  assert.strictEqual(D._serie("recibo", "2026-12-31T23:30:00Z"), "REC-2027-");
 });
 
 test("totalPagoEstudante soma só os pagamentos do estudante", function () {
@@ -402,7 +424,8 @@ test("aptidaoDefesa respeita os critérios configurados", function () {
   assert.strictEqual(r.apto, false);
   delete db.settings.criteriosAptidao;                  // sem config -> todos
   r = D.aptidaoDefesa(db.estudantes[0]);
-  assert.ok(r.criterios.length >= 10);
+  assert.strictEqual(r.criterios.length, 10);
+  assert.ok(!r.motivos.some(function (m) { return /ertificado|eclara/.test(m); }));  // sem emolumento no sistema
 });
 
 test("aptidão: critérios reconhecem variações (júri/jurado, sala da defesa)", function () {
@@ -572,4 +595,53 @@ test("parsearLeads lê texto do WhatsApp com emojis, título e Modalidade", func
   assert.ok((l.observacoes || "").indexOf("Grupo Midas") < 0);
   // a modalidade fica registada nas observações
   assert.ok((l.observacoes || "").indexOf("Modalidade") >= 0);
+});
+
+test("fecho por unidade: fechar uma não fecha nem bloqueia as outras", function () {
+  const db = D.db(), antes = { p: db.pagamentos, f: db.fechos };
+  const ontem = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  db.pagamentos = [
+    { id: "z", unidade: "Zango 2", valorPago: 1000, data: ontem + "T10:00:00", formaPagamento: "Depósito" },
+    { id: "v", unidade: "Viana", valorPago: 700, data: ontem + "T11:00:00", formaPagamento: "Depósito" }];
+  db.fechos = [{ id: "f1", data: ontem, unidade: "Zango 2", funcionario: "Todos" }];
+  assert.strictEqual(D.diaFechadoPara(ontem, "Zango 2"), true);
+  assert.strictEqual(D.diaFechadoPara(ontem, "Viana"), false);
+  assert.strictEqual(D.caixaBloqueado("Zango 2"), null);
+  assert.deepStrictEqual(D.caixaPorFechar("Viana"), { dia: ontem, unidade: "Viana" });
+  assert.strictEqual(D.caixaDiaFechado(ontem), false);          // falta Viana
+  assert.match(D.erroFecho(ontem, "Zango 2"), /já tem fecho/);
+  assert.match(D.erroFecho(ontem, "Todas"), /já tem fecho/);    // o dinheiro do Zango não entra duas vezes
+  assert.strictEqual(D.erroFecho(ontem, "Viana"), "");
+  assert.strictEqual(D.resumoCaixa(ontem, "", "Viana").totalGeral, 700);
+  assert.strictEqual(D.resumoCaixa(ontem, "", "Todas").totalGeral, 1700);
+  db.fechos.push({ id: "f2", data: ontem, unidade: "Viana", funcionario: "Todos" });
+  assert.strictEqual(D.caixaBloqueado(), null);
+  assert.strictEqual(D.caixaDiaFechado(ontem), true);
+  db.pagamentos = antes.p; db.fechos = antes.f;
+});
+
+test("uma matrícula sem data aparece como «Sem data», não como um mês inventado", function () {
+  assert.strictEqual(U.mesAno("-01"), "Sem data"); assert.match(U.mesAno("2026-11-01"), /novembro/);
+});
+
+test("WhatsApp: indicativo de Angola, e números incompletos recusados", function () {
+  ["923 111 222", "+244 923111222", "00244923111222"].forEach(function (n) { assert.strictEqual(U.whatsappURL(n), "https://wa.me/244923111222"); });
+  ["", "12", "92311122", "923111222 / 924111222"].forEach(function (n) { assert.strictEqual(U.whatsappURL(n), ""); });
+});
+
+test("aptidão: só conta pagamentos confirmados, exame prático não é recurso, e vale o estágio do Académico", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "C", valorTotal: 0 }]; db.estudantes = [{ id: "e1", nome: "W", curso: "C" }]; db.estagios = [];
+  db.emolumentos = [{ id: "x", nome: "Exame Prático", categoria: "Exame Prático", valor: 16000, estado: "ativo" }];
+  const apto = function (id, pags, regs) { db.pagamentos = pags; db.registos = regs || []; db.settings.criteriosAptidao = [id]; return D.aptidaoDefesa(db.estudantes[0]).apto; };
+  const p = function (o) { return Object.assign({ id: "p", estudanteId: "e1", emolumento: "Exame Prático", categoria: "Exame Prático", valorPago: 16000 }, o); };
+  assert.ok(apto("exame", [p()]));
+  assert.ok(!apto("exame", [p({ confirmado: false })]));
+  assert.ok(!apto("exame", [p({ anulado: true })]));
+  assert.ok(!apto("exame", [p({ emolumento: "Exame de Recurso", categoria: "Exame de Recurso" })]));
+  const col = function (t, e) { return [{ id: "k", tipo: "colocacao", estudanteId: "e1", tipoEstagio: t, estado: e }]; };
+  assert.ok(apto("estagio_concl", [], col("Curricular", "Concluído")));
+  assert.ok(!apto("estagio_concl", [], col("Curricular", "Em curso")));
+  assert.ok(!apto("estagio_concl", [], col("Observação", "Concluído")));
+  delete db.settings.criteriosAptidao; db.registos = [];
 });

@@ -1,0 +1,21 @@
+# Confirma que ninguém de fora consegue criar conta na base oficial. Só lê a definição pública de entrada.
+# A chave abaixo é a pública, a mesma que está no site.
+name: Registo livre de contas
+on:
+  push:
+    paths: [".github/workflows/registo-livre.yml"]
+  schedule:
+    - cron: "10 3 * * 1"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ler a definição
+        run: |
+          r=$(curl -fsS -m 30 -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmd250cmt6dG9laXVnYnRjZXNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NTUyNzEsImV4cCI6MjA5NjMzMTI3MX0.dQcnYz89Eie0qRO1ujaXke-RFC-ORAjiqhItlxZp9Aw" https://cfwntrkztoeiugbtcesh.supabase.co/auth/v1/settings)
+          echo "$r" | jq '{disable_signup, mailer_autoconfirm}'
+          [ "$(echo "$r" | jq -r .disable_signup)" = true ] || { echo "::error::O registo livre está LIGADO."; exit 1; }
+          echo "Registo livre desligado."

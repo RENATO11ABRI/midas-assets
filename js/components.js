@@ -89,8 +89,9 @@
       (actionsHtml ? '<div class="page-actions">' + actionsHtml + "</div>" : "") + "</div>";
   };
 
+  var VAZIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg>';
   C.empty = function (icon, msg) {
-    return '<div class="empty"><div class="big">' + (icon || "") + "</div><p>" + U.esc(msg) + "</p></div>";
+    return '<div class="empty"><div class="big">' + (icon || VAZIO) + "</div><p>" + U.esc(msg) + "</p></div>";
   };
 
   C.estadoBadge = function (estado) {
@@ -204,18 +205,34 @@
       "<thead><tr><th style='text-align:left'>Emolumento</th><th style='text-align:right'>Valor</th></tr></thead>" +
       "<tbody>" + linhas + "</tbody></table>";
   };
+  // Faixa que distingue o talão provisório e o recibo anulado do recibo definitivo.
+  C._avisoEstadoRecibo = function (pag) {
+    var e = window.MidasFinancas ? window.MidasFinancas.estadoPagamento(pag) : "confirmado";
+    var st = "border:2px solid #172033;padding:6px 10px;margin:6px 0;font-weight:700;text-align:center;font-size:12px";
+    if (e === "provisorio") return '<div class="doc-estado" style="' + st + '">TALÃO PROVISÓRIO — aguarda confirmação da Direcção. Não é recibo.</div>';
+    if (e === "anulado") return '<div class="doc-estado" style="' + st + '">ANULADO em ' + U.esc(String(pag.anuladoEm || "").slice(0, 10)) + " por " + U.esc(pag.anuladoPor || "") +
+      ". Motivo: " + U.esc(pag.motivoAnulacao || "") + ". Valor original: " + U.moeda(pag.valorOriginal) + "</div>";
+    var extra = pag.confirmadoPor ? "Confirmado por " + U.esc(pag.confirmadoPor) + " em " + U.esc(String(pag.confirmadoEm || "").slice(0, 10)) : "";
+    var re = pag.impressoes > 1 ? "Reimpressão n.º " + (pag.impressoes - 1) : "";
+    return (extra || re) ? '<div class="doc-estado" style="font-size:11px;margin:4px 0;color:#445">' + [extra, re].filter(Boolean).join(" · ") + "</div>" : "";
+  };
   C._receiptVia = function (pag, label) {
     var s = D.db().settings;
     var obs = pag.observacoes || pag.referencia;
+    var provisorio = pag.confirmado === false;
     return '<div class="via">' +
       '<span class="via-label">Via: ' + U.esc(label) + "</span>" +
-      C._docHead("Recibo de Pagamento", pag.recibo, pag.data) +
+      C._docHead(window.MidasFinancas ? window.MidasFinancas.tituloDocumento(pag) : "Recibo de Pagamento", D.numeroDoc(pag) || "Número por atribuir", pag.data) +
+      C._avisoEstadoRecibo(pag) +
       '<div class="doc-grid">' +
-        C._docItem("Via", label) +
+        C._docItem("Data e hora", U.dataHoraPT(pag.data)) +
         C._docItem("Recebido por", pag.funcionario) +
+        C._docItem("Confirmado por", provisorio ? "por confirmar" : (pag.confirmadoPor || "—")) +
+        C._docItem("Módulo", pag.modulo || "—") +
         C._docItem("Estudante", pag.estudanteNome, true) +
         C._docItem("Contacto", pag.contacto) +
-        C._docItem("Nº de matrícula", pag.matricula) +
+        C._docItem("N.º de estudante", pag.matricula) +
+        (pag.recibo && pag.talao ? C._docItem("Talão provisório", pag.talao) : "") +
         C._docItem("Curso", pag.curso) +
         C._docItem("Período", pag.periodo) +
         C._docItem("Unidade / Polo", pag.unidade) +
@@ -227,7 +244,7 @@
       C._itensRecibo(pag) +
       '<div class="doc-amount"><span class="k">' + (pag.itens && pag.itens.length > 1 ? "Total pago" : "Valor pago") +
         '</span><span class="v num">' + U.moeda(pag.valorPago) + "</span></div>" +
-      C._qrBlock("recibo", pag.recibo) +
+      C._qrBlock("recibo", D.numeroDoc(pag)) +
       C._docSign() +
       '<div class="doc-foot">Documento emitido pelo sistema interno do ' + U.esc(C._org(s)) + ".</div>" +
       "</div>";
@@ -246,10 +263,11 @@
     var s = D.db().settings;
     return '<div class="via">' +
       '<span class="via-label">Via: ' + U.esc(label) + "</span>" +
-      C._docHead("Ficha de Matrícula", est.matricula, est.dataMatricula) +
+      C._docHead("Ficha de Matrícula", est.numMatricula || est.matricula, est.dataMatricula) +
       '<div class="doc-grid">' +
         C._docSection("Dados da matrícula") +
-        C._docItem("Nº de matrícula", est.matricula) +
+        C._docItem("N.º de estudante", est.matricula) +
+        C._docItem("N.º de matrícula", est.numMatricula || "—") +
         C._docItem("Data da matrícula", U.dataPT(est.dataMatricula)) +
         C._docItem("Via", label) +
         C._docItem("Estado", est.estado) +
@@ -311,21 +329,28 @@
       "<table><thead>" + thead + "</thead><tbody>" + (tbody || "") + "</tbody>" +
         (tfoot ? "<tfoot>" + tfoot + "</tfoot>" : "") + "</table>" +
       (rows.length === 0 ? '<p style="text-align:center;color:#888;margin-top:18px">Sem registos para os filtros aplicados.</p>' : "") +
-      '<div class="ps-foot"><span>' + U.esc(s.sistema) + " — Ano letivo " + U.esc(s.anoLetivo) +
+      '<div class="ps-foot"><span>' + U.esc(s.sistema) + " — Ano lectivo " + U.esc(s.anoLetivo) +
         "</span><span>Total de registos: " + rows.length + "</span></div></div>";
   };
 
   // ---- Extrato de conta do estudante (A4) ---------------------------------
+  // Os oito valores da conta (ficha e extracto). Cálculo único: D.contaCorrente.
+  C.contaHTML = function (c) {
+    return '<table class="conta"><tbody>' + window.MidasCobranca.linhasConta(c).map(function (l) {
+      return "<tr" + (l.forte ? ' class="forte"' : "") + "><td>" + U.esc(l.k) + (l.nota ? " <small>" + U.esc(l.nota) + "</small>" : "") + '</td><td class="num ' + (l.tom || "") + '">' +
+        (l.porConfigurar ? "Preço por configurar" : U.moeda(l.v)) + "</td></tr>";
+    }).join("") + "</tbody></table>" + (c.certo ? "" : '<p class="conta-aviso">Conta a conferir: há uma devolução ou um valor pago que não bate com o plano. Fale com a Direcção.</p>');
+  };
   C.extratoHTML = function (est) {
     var s = D.db().settings;
     var pags = D.pagamentosDeEstudante(est.id).slice().sort(function (a, b) { return (a.data || "") < (b.data || "") ? -1 : 1; });
     var pago = D.totalPagoEstudante(est.id);
     var curso = D.cursoByNome(est.curso);
-    var totalCurso = curso ? (Number(curso.valorTotal) || 0) : 0;
-    var saldo = totalCurso ? Math.max(0, totalCurso - pago) : 0;
-    var situacao = !totalCurso ? "—" : (saldo > 0 ? "Em dívida" : "Regularizado");
+    var totalCurso = D.totalCurso(curso);
+    var cc = curso && totalCurso ? D.contaCorrente(est) : null;
+    var situacao = !cc ? "—" : (cc.vencida > 0 ? "Com dívida vencida" : "Em dia");
     var linhas = pags.length ? pags.map(function (p) {
-      return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(p.recibo) + "</td><td>" + U.esc(p.emolumento) +
+      return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(D.numeroDoc(p)) + "</td><td>" + U.esc(p.emolumento) +
         "</td><td>" + U.esc(p.formaPagamento || "") + "</td><td style='text-align:right'>" + U.moeda(p.valorPago) + "</td></tr>";
     }).join("") : "<tr><td colspan='5' style='text-align:center;color:#888'>Sem pagamentos.</td></tr>";
     return '<div class="print-sheet" id="extratoDoc">' +
@@ -338,8 +363,7 @@
       "</div>" +
       "<table><thead><tr><th>Data</th><th>Recibo</th><th>Categoria</th><th>Forma</th><th style='text-align:right'>Valor</th></tr></thead><tbody>" +
         linhas + "</tbody></table>" +
-      '<div class="doc-amount"><span class="k">Total pago</span><span class="v num">' + U.moeda(pago) + "</span></div>" +
-      (totalCurso ? '<div class="doc-amount"><span class="k">Saldo em dívida</span><span class="v num">' + U.moeda(saldo) + "</span></div>" : "") +
+      (cc ? C.contaHTML(cc) : '<div class="doc-amount"><span class="k">Total pago</span><span class="v num">' + U.moeda(pago) + "</span></div>") +
       '<p style="margin:6px 0"><strong>Situação financeira:</strong> ' + U.esc(situacao) + "</p>" +
       C._docSign() + C._docFoot() + "</div>";
   };
@@ -377,7 +401,7 @@
       '<div class="ps-head"><div><h2>Mapa de Propinas</h2><div>' + U.esc(est.nome) + " · " + U.esc(est.matricula) + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       '<div class="doc-grid" style="margin-bottom:10px">' + C._docItem("Curso", est.curso) + C._docItem("Período", est.periodo) + "</div>" +
-      "<table><thead><tr><th>Descrição</th><th>Vencimento</th><th style='text-align:right'>Previsto</th><th style='text-align:right'>Pago</th><th style='text-align:right'>Em dívida</th><th>Estado</th></tr></thead><tbody>" +
+      "<table><thead><tr><th>Descrição</th><th>Vencimento</th><th style='text-align:right'>Previsto</th><th style='text-align:right'>Pago</th><th style='text-align:right'>Dívida vencida</th><th>Estado</th></tr></thead><tbody>" +
         linhas + "</tbody></table>" +
       '<div class="doc-amount"><span class="k">Total previsto</span><span class="v num">' + U.moeda(m.totalPrevisto) + "</span></div>" +
       '<div class="doc-amount"><span class="k">Total pago</span><span class="v num">' + U.moeda(m.totalPago) + "</span></div>" +
@@ -397,24 +421,24 @@
   // ---- Fecho de caixa (A4) ------------------------------------------------
   // ---- Lista de turma (A4) ------------------------------------------------
   C.turmaHTML = function (t, estudantes) {
-    var s = D.db().settings;
+    var s = D.db().settings, vp = !window.MidasPerfil || window.MidasPerfil.vePagamentos();
     var linhas = (estudantes && estudantes.length) ? estudantes.map(function (e, i) {
-      var saldo = D.saldoDevedor(e);
+      var saldo = D.dividaVencida(e);
       return "<tr><td>" + (i + 1) + "</td><td>" + U.esc(e.nome) + "</td><td>" + U.esc(e.matricula || "") +
         "</td><td>" + U.esc(e.contacto || "") + "</td><td>" + U.esc(e.estado || "") +
-        "</td><td style='text-align:right'>" + U.moeda(D.totalPagoEstudante(e.id)) +
-        "</td><td style='text-align:right'>" + (saldo > 0 ? U.moeda(saldo) : "—") + "</td></tr>";
+        (vp ? "</td><td style='text-align:right'>" + U.moeda(D.totalPagoEstudante(e.id)) +
+        "</td><td style='text-align:right'>" + (saldo > 0 ? U.moeda(saldo) : "—") : "") + "</td></tr>";
     }).join("") : "<tr><td colspan='7' style='text-align:center;color:#888'>Sem estudantes.</td></tr>";
     var n = (estudantes || []).length;
-    var comDiv = (estudantes || []).filter(function (e) { return D.saldoDevedor(e) > 0; }).length;
+    var comDiv = (estudantes || []).filter(function (e) { return D.dividaVencida(e) > 0; }).length;
     return '<div class="print-sheet" id="turmaDoc">' +
       '<div class="ps-head"><div><h2>Lista de Turma</h2><div>' + U.esc(t.curso) + " · " + U.esc(t.periodo) + " · " + U.esc(t.anoLectivo) + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong><br><small>" + U.esc(s.sistema) + "</small></div></div>" +
-      "<table><thead><tr><th>Nº</th><th>Nome</th><th>Matrícula</th><th>Contacto</th><th>Estado</th><th style='text-align:right'>Pago</th><th style='text-align:right'>Em dívida</th></tr></thead><tbody>" +
+      "<table><thead><tr><th>Nº</th><th>Nome</th><th>N.º de estudante</th><th>Contacto</th><th>Estado</th>" + (vp ? "<th style='text-align:right'>Pago</th><th style='text-align:right'>Em dívida</th>" : "") + "</tr></thead><tbody>" +
         linhas + "</tbody></table>" +
       '<div class="doc-amount"><span class="k">Total de estudantes</span><span class="v num">' + n + "</span></div>" +
-      '<div class="doc-amount"><span class="k">Regularizados</span><span class="v num">' + (n - comDiv) + "</span></div>" +
-      '<div class="doc-amount"><span class="k">Com dívida</span><span class="v num">' + comDiv + "</span></div>" +
+      (vp ? '<div class="doc-amount"><span class="k">Regularizados</span><span class="v num">' + (n - comDiv) + "</span></div>" +
+      '<div class="doc-amount"><span class="k">Com dívida vencida</span><span class="v num">' + comDiv + "</span></div>" : "") +
       C._docSign() + C._docFoot() + "</div>";
   };
 
@@ -434,7 +458,7 @@
       }).join("") + "</tbody></table>";
     };
     return '<div class="print-sheet" id="fechoDoc">' +
-      '<div class="ps-head"><div><h2>Fecho de Caixa</h2><div>' + U.dataPT(fc.data) + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
+      '<div class="ps-head"><div><h2>Fecho de Caixa' + (fc.numero ? " " + U.esc(fc.numero) : "") + '</h2><div>' + U.dataPT(fc.data) + " · Unidade: " + U.esc(fc.unidade || "Todas") + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       "<h4>Totais por forma de pagamento</h4>" +
       "<table><tbody>" +
@@ -456,7 +480,7 @@
   // View receipt in modal with print/pdf actions
   C.viewReceipt = function (pag) {
     C.modal({
-      title: "Recibo " + pag.recibo,
+      title: "Recibo " + D.numeroDoc(pag),
       body: C.receiptHTML(pag),
       footer:
         '<button class="btn btn-light" id="rcClose">Fechar</button>' +
@@ -464,11 +488,11 @@
         '<button class="btn btn-primary" id="rcPdf">Guardar PDF</button>',
       onOpen: function () {
         document.getElementById("rcClose").onclick = C.closeModal;
-        document.getElementById("rcPrint").onclick = function () { U.printElement("receiptDoc", "Recibo " + pag.recibo); };
+        document.getElementById("rcPrint").onclick = function () { U.printElement("receiptDoc", "Recibo " + D.numeroDoc(pag)); };
         document.getElementById("rcPdf").onclick = function () {
           var b = this; b.disabled = true; var txt = b.textContent; b.textContent = "A gerar…";
           C.toast("A gerar o PDF do recibo…", "ok");
-          U.baixarPDF("receiptDoc", "Recibo " + pag.recibo).then(function () { b.disabled = false; b.textContent = txt; });
+          U.baixarPDF("receiptDoc", "Recibo " + D.numeroDoc(pag)).then(function () { b.disabled = false; b.textContent = txt; });
         };
       }
     });

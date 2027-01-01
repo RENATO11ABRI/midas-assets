@@ -41,6 +41,9 @@ function json(body: unknown, _status = 200): Response {
 
 function loginParaEmail(login: string): string {
   login = (login || "").trim();
+  // Telefone angolano (com espaços ou +244) vale como nome de utilizador: fica só com os 9 algarismos.
+  const tel = login.replace(/[\s.\-()]/g, "").replace(/^(\+|00)?244(?=\d{9}$)/, "");
+  if (/^9\d{8}$/.test(tel)) login = tel;
   return login.includes("@") ? login.toLowerCase() : login.toLowerCase() + "@" + DOMINIO_INTERNO;
 }
 
@@ -68,8 +71,8 @@ Deno.serve(async (req: Request) => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const { data: perfil } = await admin
-    .from("perfis").select("perfil").eq("id", userData.user.id).maybeSingle();
-  if (!perfil || perfil.perfil !== "admin") {
+    .from("perfis").select("perfil, ativo").eq("id", userData.user.id).maybeSingle();
+  if (!perfil || !perfil.ativo || perfil.perfil !== "admin") {
     return json({ error: "Apenas o administrador pode gerir utilizadores." }, 403);
   }
 

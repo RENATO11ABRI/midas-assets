@@ -19,26 +19,30 @@
     "Declaração", "Túnica", "Certificado de Participação", "Certificado de Fim do Curso",
     "Mesa do Júri", "Sala da Defesa", "Emolumentos da Defesa", "Aula Prática",
     "Orientação", "Exame Prático", "Termo de Frequência", "Diploma de Mérito",
-    "Cartão de Estudante", "Fascículo", "Outros"
+    "Cartão de Estudante", "Fascículo", "Estágio de Observação", "Actualização de Módulo",
+    "Exame de Recurso", "Segunda Chamada", "Multa", "Falta ao Estágio", "Outros"
   ];
   // Valores predefinidos (Kz) dos emolumentos da defesa/finalistas (editáveis em Configurações)
   var VALORES_EMOLUMENTO = {
-    "Certificado de Fim do Curso": 59998,
     "Termo de Frequência": 49997,
     "Mesa do Júri": 19999,
     "Sala da Defesa": 10998,
     "Diploma de Mérito": 0,
-    "Estágio Curricular": 60000,
-    "Declaração": 10000,
+    "Inscrição": 17500, "Estágio de Observação": 22000, "Estágio Preliminar": 35000,
+    "Estágio Curricular": 70000, "Túnica": 20000, "Aula Prática": 10000, "Fascículo": 18000,
+    "Cartão de Estudante": 2500, "Actualização de Módulo": 10000, "Exame de Recurso": 5500,
+    "Segunda Chamada": 5500, "Multa": 2000, "Falta ao Estágio": 250,
     "Exame Prático": 16000,
     "Emolumentos da Defesa": 150000
   };
+  // Certificados e declaração não têm emolumento: só se acompanha o estado (Director, 31 Dez 2026, 14:47).
+  var SEM_EMOLUMENTO = ["Declaração", "Certificado de Participação", "Certificado de Fim do Curso"];
   // Catálogo inicial de emolumentos (um por categoria; valores predefinidos acima)
   function seedEmolumentos() {
     return CATEGORIAS_EMOLUMENTO.map(function (cat) {
       return {
         id: MidasData.uid("emo"), nome: cat, categoria: cat, valor: VALORES_EMOLUMENTO[cat] || 0,
-        curso: "", tipoCurso: "", unidade: "", estado: "ativo", observacoes: ""
+        curso: "", tipoCurso: "", unidade: "", estado: SEM_EMOLUMENTO.indexOf(cat) < 0 ? "ativo" : "inativo", observacoes: ""
       };
     });
   }
@@ -59,14 +63,14 @@
     }
     var sem = "4 semanas ou 8 sábados";
     return [
-      // ===== Cursos Médios (18 meses) — inscrição 10.000 + 12.500/mês =====
+      // ===== Cursos Médios (18 meses) — inscrição 17.500 (10.000 + cartão e t-shirt 7.500) + 12.500/mês =====
       // total = inscrição + (mensalidade × 18)
-      c("Curso Médio de Enfermagem", "Médio", "18 meses", "", "", 10000, 0, 12500, 235000),
-      c("Curso Médio de Farmácia", "Médio", "18 meses", "", "", 10000, 0, 12500, 235000),
-      c("Curso Médio de Análises Clínicas", "Médio", "18 meses", "", "", 10000, 0, 12500, 235000),
+      c("Curso Médio de Enfermagem", "Médio", "18 meses", "", "", 17500, 0, 12500, 242500),
+      c("Curso Médio de Farmácia", "Médio", "18 meses", "", "", 17500, 0, 12500, 242500),
+      c("Curso Médio de Análises Clínicas", "Médio", "18 meses", "", "", 17500, 0, 12500, 242500),
 
       // ===== Intensivos / Imersão — inscrição presencial 17.500 (online 10.000) =====
-      c("Técnico de Fisioterapia", "Intensivo", "18 meses", "", "", 17500, 0, 0, 0),
+      c("Técnico de Fisioterapia", "Intensivo", "18 meses", "", "", 17500, 0, 12500, 242500),
       c("Flebotomia Avançado", "Intensivo", sem, "Fim de Semana", "Sábado", 17500, 0, 0, 35000),
       c("Tratamento de Feridas", "Intensivo", sem, "Fim de Semana", "Sábado", 17500, 0, 0, 35000),
       c("Primeiros Socorros", "Intensivo", sem, "Fim de Semana", "Sábado", 17500, 0, 0, 35000),
@@ -188,6 +192,7 @@
       pagamentos: [],
       fechos: [],
       estagios: [],
+      registos: [],
       leads: [],
       mensagens: [],
       lixo: []
@@ -345,7 +350,14 @@
         return;
       }
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(_db));
+        // Com base online, o navegador guarda só preferências e listas: nunca
+        // estudantes, telefones ou pagamentos (computadores partilhados).
+        var guardar = _db;
+        if (window.MIDAS_SO_SERVIDOR) {
+          guardar = Object.assign({}, _db);
+          ["estudantes", "pagamentos", "fechos", "estagios", "registos", "leads", "lixo"].forEach(function (k) { guardar[k] = []; });
+        }
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(guardar));
       } catch (e) {
         // Ex.: QuotaExceededError. Os dados continuam em memória e (em modo
         // Supabase) são gravados no servidor; só a cache local falhou.
@@ -383,34 +395,55 @@
 
     // ---- Sequence helpers (prefixo/dígitos configuráveis) ------------------
     _fmtNum: function (prefixo, n, digitos) {
-      var s = this.load().settings;
-      return (prefixo || "MIDAS") + "-" + s.anoLetivo + "-" + String(n).padStart(digitos || 4, "0");
+      // O ano é o do dia em que o número se atribui; a contagem continua de um ano para o outro.
+      return (prefixo || "MIDAS") + "-" + String(this.now()).slice(0, 4) + "-" + String(n).padStart(digitos || 4, "0");
     },
-    nextMatricula: function () {
-      var db = this.load();
-      var n = db.settings.seqMatricula++;
+    // Numeração anual: cada tipo de documento tem a sua sequência, que recomeça em 000001 no
+    // primeiro registo de cada ano civil (hora de Luanda). Um número dado não volta a ser usado.
+    PREFIXOS: { recibo: "REC", matricula: "MAT", estudante: "MIDAS", talao: "TAL", declaracao: "DEC", caixa: "CX", estagio: "EST" },
+    _serie: function (tipo, quando) {
+      var t = new Date(quando || this.now()).getTime();
+      return this.PREFIXOS[tipo] + "-" + new Date((isNaN(t) ? Date.now() : t) + 3600000).toISOString().slice(0, 4) + "-";
+    },
+    _numerosDe: function (tipo) {
+      var db = this.load(), regs = function (t) { return (db.registos || []).filter(function (r) { return r.tipo === t; }).map(function (r) { return r.numero; }); };
+      if (tipo === "recibo") return db.pagamentos.map(function (p) { return p.recibo; });
+      if (tipo === "talao") return db.pagamentos.map(function (p) { return p.talao; });
+      if (tipo === "estudante") return db.estudantes.map(function (e) { return e.matricula; });
+      if (tipo === "matricula") return db.estudantes.map(function (e) { return e.numMatricula; });
+      if (tipo === "caixa") return db.fechos.map(function (f) { return f.numero; });
+      return regs(tipo === "estagio" ? "colocacao" : "documento");
+    },
+    _seguinte: function (tipo, quando) {
+      var serie = this._serie(tipo, quando), s = this.load().settings, n = (s.seqAnual || {})[serie] || 0;
+      this._numerosDe(tipo).forEach(function (x) { x = String(x || ""); if (x.indexOf(serie) === 0) n = Math.max(n, Number(x.slice(serie.length)) || 0); });
+      return { serie: serie, n: n + 1 };
+    },
+    proximoNumero: function (tipo, quando) {
+      var p = this._seguinte(tipo, quando), s = this.load().settings;
+      (s.seqAnual = s.seqAnual || {})[p.serie] = p.n;
       this.save();
-      return this._fmtNum(db.settings.prefixoMatricula, n, db.settings.digitosMatricula);
+      return p.serie + String(p.n).padStart(6, "0");
     },
-    peekMatricula: function () {
-      var db = this.load();
-      return this._fmtNum(db.settings.prefixoMatricula, db.settings.seqMatricula, db.settings.digitosMatricula);
-    },
-    nextRecibo: function () {
-      var db = this.load();
-      var n = db.settings.seqRecibo++;
-      this.save();
-      return this._fmtNum(db.settings.prefixoRecibo, n, db.settings.digitosRecibo);
-    },
-    peekRecibo: function () {
-      var db = this.load();
-      return this._fmtNum(db.settings.prefixoRecibo, db.settings.seqRecibo, db.settings.digitosRecibo);
-    },
+    verNumero: function (tipo) { var p = this._seguinte(tipo); return p.serie + String(p.n).padStart(6, "0"); },
+    nextMatricula: function (quando) { return this.proximoNumero("estudante", quando); },
+    nextRecibo: function (quando) { return this.proximoNumero("recibo", quando); },
+    peekMatricula: function () { return this.verNumero("estudante"); },
+    peekRecibo: function () { return this.verNumero("recibo"); },
+    // Número a mostrar num pagamento: o do recibo; antes da confirmação, o do talão provisório.
+    numeroDoc: function (p) { return (p && (p.recibo || p.talao)) || ""; },
 
     // Alocação de número (assíncrona). No backend Supabase é substituída por um
     // contador atómico (RPC) que evita números repetidos entre dispositivos.
-    alocarMatricula: function () { return Promise.resolve(this.nextMatricula()); },
-    alocarRecibo: function () { return Promise.resolve(this.nextRecibo()); },
+    alocarNumero: function (tipo) { return Promise.resolve(this.proximoNumero(tipo)); },
+    alocarMatricula: function () { return this.alocarNumero("estudante"); },
+    alocarRecibo: function () { return this.alocarNumero("recibo"); },
+    gravarNovoEstudante: function (est) { return Promise.resolve(this.saveEstudante(est)); },
+    // Inscrição nova: o número do estudante fica para todo o percurso; o da matrícula é o do processo.
+    alocarInscricao: function () {
+      var self = this;
+      return this.alocarMatricula().then(function (n) { return self.alocarNumero("matricula").then(function (m) { return { matricula: n, numMatricula: m || "" }; }); });
+    },
 
     // ---- Emolumentos (cadastro com valor, categoria, curso/unidade…) -------
     categoriasEmolumento: function () { return CATEGORIAS_EMOLUMENTO.slice(); },
@@ -521,7 +554,8 @@
       var db = this.load();
       if (curso.id) {
         for (var i = 0; i < db.cursos.length; i++) {
-          if (db.cursos[i].id === curso.id) { db.cursos[i] = curso; this.save(); return curso; }
+          if (db.cursos[i].id === curso.id) {
+            db.cursos[i] = curso; this.save(); return curso; }
         }
       }
       curso.id = this.uid("crs");
@@ -598,6 +632,9 @@
     },
     saveEstudante: function (est) {
       var db = this.load();
+      // Desistente: a cobrança pára na data da desistência.
+      if (est.estado === "desistente") { if (!est.trancadoEm) { est.trancadoEm = ymdLocal(new Date()); est.trancadoPor = "desistência"; } }
+      else if (est.trancadoPor === "desistência") { est.trancadoEm = ""; est.trancadoPor = ""; }
       if (est.id) {
         for (var i = 0; i < db.estudantes.length; i++) {
           if (db.estudantes[i].id === est.id) { db.estudantes[i] = est; this.save(); return est; }
@@ -650,10 +687,24 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || isNaN(new Date(dia + "T00:00:00").getTime())) {
         return Promise.reject(new Error("Data do pagamento inválida (" + data + "). Use o formato AAAA-MM-DD."));
       }
-      if (this.diaFechadoPara(data)) {
-        return Promise.reject(new Error("O caixa do dia " + dia + " já está fechado — reabra o fecho desse dia para registar."));
+      if (dia > ymdLocal(new Date())) {
+        return Promise.reject(new Error("A data do pagamento não pode ser no futuro (" + dia + ")."));
       }
-      return this.alocarRecibo().then(function (numero) {
+      if (!est || !est.id || !this.estudanteById(est.id)) return Promise.reject(new Error("Escolha um estudante já matriculado."));
+      var linhasP = (extra.itens && extra.itens.length) ? extra.itens : [{ categoria: extra.categoria, emolumento: extra.emolumento, valorPago: extra.valorPago }];
+      if (linhasP.some(function (l) { return !(Number(l.valorPago) > 0); })) return Promise.reject(new Error("Cada linha do pagamento tem de ter um valor maior do que zero."));
+      var mensal = this._validarMensalidade(est, linhasP, extra.mesReferencia, data), erroM = mensal.erro;
+      if (erroM) return Promise.reject(new Error(erroM));
+      var cursoE = est.curso ? this.cursoByNome(est.curso) : null;
+      var mensalidadeActual = cursoE ? Number(cursoE.valorMensalidade) || 0 : 0;
+      if (this.diaFechadoPara(data, est.unidade || "")) {
+        return Promise.reject(new Error("O caixa do dia " + dia + (est.unidade ? " (" + est.unidade + ")" : "") + " já está fechado — reabra o fecho desse dia para registar."));
+      }
+      // Por confirmar: só tem número de talão. O do recibo é dado na confirmação.
+      var provisorio = extra.confirmado === undefined && this.cfgAcademico && this.cfgAcademico().confirmacaoObrigatoria;
+      return (provisorio ? this.alocarNumero("talao") : Promise.resolve("")).then(function (talao) {
+        return talao ? { talao: talao, recibo: "" } : self.alocarRecibo().then(function (r) { return { recibo: r }; });
+      }).then(function (num) {
         var itens = (extra.itens && extra.itens.length) ? extra.itens : null;
         var valorTotal = itens
           ? itens.reduce(function (s, it) { return s + (Number(it.valorPago) || 0); }, 0)
@@ -662,7 +713,7 @@
           ? (itens.length === 1 ? itens[0].emolumento : itens.map(function (it) { return it.emolumento; }).join(" + "))
           : (extra.emolumento || "Outros");
         var pag = {
-          recibo: numero,
+          recibo: num.recibo, talao: num.talao || undefined,
           estudanteId: est.id, estudanteNome: est.nome, matricula: est.matricula,
           contacto: est.contacto, curso: est.curso, periodo: est.periodo,
           unidade: est.unidade, tipoCurso: est.tipoCurso, duracao: est.duracao, regime: est.regime,
@@ -672,19 +723,73 @@
           categoria: itens ? (itens[0].categoria || "") : (extra.categoria || ""),
           itens: itens || undefined,
           mesReferencia: extra.mesReferencia || "",
+          valorMensalidade: mensalidadeActual || undefined,
+          mesesPagos: mensal.meses || undefined,
+          modulo: est.modulo || "",
           valorPago: valorTotal,
           formaPagamento: extra.formaPagamento || "",
           // "Recebido por": nunca deixar vazio — recai no utilizador autenticado.
           funcionario: extra.funcionario || (self.auth && self.auth().nome) || "",
           referencia: extra.referencia || "",
-          observacoes: extra.observacoes || ""
+          observacoes: extra.observacoes || "",
+          chaveOperacao: extra.chaveOperacao || undefined
         };
-        return self.savePagamento(pag);
+        return self.gravarNovoPagamento ? self.gravarNovoPagamento(pag) : self.savePagamento(pag);
       });
     },
+    // Mensalidade: só inteira, e cada mês só se paga uma vez. Devolve { erro, meses }.
+    // Nos cursos com plano de mensalidades, o preço de cada mês vem da tabela (D.erroMensalidade);
+    // nos outros, vale a mensalidade do curso.
+    _validarMensalidade: function (est, linhas, mes, quando) {
+      var self = this;
+      var eh = function (l) { var t = self._normNome((l.categoria || "") + " " + (l.emolumento || "")); return /propina|mensalidade/.test(t) && !/multa/.test(t); };
+      var somaM = function (ls) { return ls.filter(eh).reduce(function (s, l) { return s + (Number(l.valorPago) || 0); }, 0); };
+      var total = somaM(linhas);
+      if (!total) return { erro: "", meses: 0 };
+      var c = est.curso ? this.cursoByNome(est.curso) : null, unit = c ? Number(c.valorMensalidade) || 0 : 0, n = 0;
+      var plano = this.mensalidadesAPagar ? this.mensalidadesAPagar(est, quando || "") : null;
+      if (plano) {
+        var e = this.erroMensalidade(est, total, quando || "");
+        if (e) return { erro: e, meses: 0 };
+        for (var s = 0; s < total && n < plano.length; n++) s += plano[n].valor;
+      } else {
+        if (!unit) return { erro: "", meses: 0 };
+        if (Math.abs(total / unit - Math.round(total / unit)) > 1e-9) return { erro: "A mensalidade só se paga inteira: " + unit + " Kz por mês (ou múltiplos).", meses: 0 };
+        n = Math.round(total / unit);
+      }
+      var idxMes = function (m) { var x = String(m || "").match(/^(\d{4})-(\d{2})/); return x ? +x[1] * 12 + (+x[2] - 1) : null; };
+      var ini = idxMes(mes), jaPagos = 0, choque = "", max = (c && this._mesesDuracao(c.duracao)) || 18;
+      this.pagamentosDeEstudante(est.id).forEach(function (p) {
+        if (p.anulado) return;
+        var t = somaM((p.itens && p.itens.length) ? p.itens : [p]);
+        if (!t) return;
+        var k = Number(p.mesesPagos) || Math.max(1, Math.round(t / (Number(p.valorMensalidade) || unit || t))); jaPagos += k;
+        var a = idxMes(p.mesReferencia);
+        if (ini != null && a != null && ini < a + k && a < ini + n) choque = self.numeroDoc(p);
+      });
+      if (choque) return { erro: "Este mês já está pago (n.º " + choque + ").", meses: 0 };
+      if (!plano && jaPagos + n > max) return { erro: "O valor ultrapassa as " + max + " mensalidades do curso (já pagas: " + jaPagos + ").", meses: 0 };
+      return { erro: "", meses: n };
+    },
+    // Dinheiro recebido: só o que a Direcção confirmou e não foi anulado. Critério único dos relatórios.
+    ehRecebido: function (p) { return !!p && p.confirmado !== false && !p.anulado; },
+    pagamentosRecebidos: function () { return this.pagamentos().filter(this.ehRecebido); },
+    // Os anulados continuam na lista de pagamentos, com valor 0 e o valor original guardado
+    // (D.anularPagamento está em financas-app.js).
+    anulados: function () { return this.load().pagamentos.filter(function (p) { return p.anulado; }); },
+    // Números de recibo em falta na sequência (gastos sem recibo registado).
+    lacunasRecibos: function () {
+      var series = {}, f = [];
+      this.load().pagamentos.forEach(function (p) {
+        var m = String(p.recibo || "").match(/^(.*?)(\d+)$/); if (!m) return;
+        var x = series[m[1]] = series[m[1]] || { tem: {}, max: 0, casas: m[2].length }; x.tem[+m[2]] = 1; if (+m[2] > x.max) x.max = +m[2];
+      });
+      Object.keys(series).sort().forEach(function (k) { var x = series[k]; for (var i = 1; i < x.max && f.length < 500; i++) if (!x.tem[i]) f.push(k + String(i).padStart(x.casas, "0")); });
+      return f;
+    },
     // Resumo do caixa de um dia (por forma de pagamento, emolumento e funcionário).
-    resumoCaixa: function (ymd, funcionario) {
-      var pags = this.pagamentosDoDia(ymd, funcionario);
+    resumoCaixa: function (ymd, funcionario, unidade) {
+      var pags = this.pagamentosDoDia(ymd, funcionario, unidade);
       // Buckets das formas configuradas (mostram 0 quando não há movimento) +
       // qualquer forma antiga encontrada nos pagamentos (não se perde histórico).
       var totais = {}; (this.load().formasPagamento || DEFAULT_FORMAS).forEach(function (f) { totais[f] = 0; }); totais["Outras"] = 0;
@@ -705,11 +810,12 @@
     // ---- Fecho de caixa ----------------------------------------------------
     fechos: function () { return this.load().fechos || []; },
     fechoById: function (id) { return (this.load().fechos || []).filter(function (f) { return f.id === id; })[0]; },
-    // Pagamentos de um dia (YYYY-MM-DD), opcionalmente de um funcionário
-    pagamentosDoDia: function (ymd, funcionario) {
+    // Pagamentos de um dia (YYYY-MM-DD), opcionalmente de um funcionário e de uma unidade
+    pagamentosDoDia: function (ymd, funcionario, unidade) {
       return this.load().pagamentos.filter(function (p) {
         if (diaLocal(p.data) !== ymd) return false;
         if (funcionario && p.funcionario !== funcionario) return false;
+        if (unidade && unidade !== "Todas" && p.unidade !== unidade) return false;
         return true;
       });
     },
@@ -729,29 +835,38 @@
       db.fechos = (db.fechos || []).filter(function (f) { return f.id !== id; });
       this.save();
     },
-    // Um dia (YYYY-MM-DD) considera-se fechado se houver um fecho "Todos" (ou
-    // sem funcionário) gravado para essa data.
-    caixaDiaFechado: function (ymd) {
-      return (this.load().fechos || []).some(function (f) {
-        return diaLocal(f.data) === ymd && (!f.funcionario || f.funcionario === "Todos");
-      });
+    // O caixa fecha por unidade. Um fecho sem unidade (ou "Todas") fecha o dia em todas.
+    // Só conta o fecho de "Todos" os funcionários; o de um só é um resumo.
+    // Sem indicar a unidade, o dia só está fechado se não faltar nenhuma unidade com movimento.
+    caixaDiaFechado: function (ymd, unidade) {
+      var fs = (this.load().fechos || []).filter(function (f) { return diaLocal(f.data) === ymd && (!f.funcionario || f.funcionario === "Todos"); });
+      var fechada = function (u) { return fs.some(function (f) { return !f.unidade || f.unidade === "Todas" || f.unidade === u; }); };
+      if (unidade !== undefined) return fechada(unidade);
+      return fs.length > 0 && this.pagamentosDoDia(ymd).every(function (p) { return fechada(p.unidade || ""); });
     },
-    // O dia (local) de uma data/timestamp já tem fecho "Todos"?
-    diaFechadoPara: function (data) { return this.caixaDiaFechado(diaLocal(data)); },
-    // Devolve o dia MAIS ANTIGO (anterior a hoje) que teve movimentos mas ainda
-    // não foi fechado — ou null se estiver tudo em ordem. Usado para bloquear
-    // novos movimentos enquanto o caixa do(s) dia(s) anterior(es) não fechar.
-    caixaBloqueado: function () {
-      var hoje = ymdLocal(new Date());
-      var dias = {};
+    // O dia (local) de uma data/timestamp já está fechado nessa unidade?
+    diaFechadoPara: function (data, unidade) { return this.caixaDiaFechado(diaLocal(data), unidade); },
+    // Diz porque não se pode guardar este fecho ("" se pode): o mesmo dinheiro não entra em dois fechos.
+    erroFecho: function (ymd, unidade) {
+      var todas = !unidade || unidade === "Todas";
+      var ja = (this.load().fechos || []).filter(function (f) {
+        return diaLocal(f.data) === ymd && (!f.funcionario || f.funcionario === "Todos") && (todas || !f.unidade || f.unidade === "Todas" || f.unidade === unidade);
+      })[0];
+      return ja ? "O dia " + ymd + " já tem fecho (" + (ja.unidade || "Todas") + "). Elimine-o primeiro se precisar de fechar de novo." : "";
+    },
+    // Dia e unidade MAIS ANTIGOS (antes de hoje) com movimentos por fechar, ou null.
+    // Com a unidade indicada, as outras unidades não bloqueiam.
+    caixaPorFechar: function (unidade) {
+      var hoje = ymdLocal(new Date()), self = this, vistos = {}, lista = [];
       this.load().pagamentos.forEach(function (p) {
-        var d = diaLocal(p.data);
-        if (d && d < hoje) dias[d] = true;
+        var d = diaLocal(p.data), u = p.unidade || "", k = d + "|" + u;
+        if (!d || d >= hoje || vistos[k] || (unidade && u !== unidade)) return;
+        vistos[k] = true;
+        if (!self.caixaDiaFechado(d, u)) lista.push({ dia: d, unidade: u });
       });
-      var self = this;
-      var abertos = Object.keys(dias).filter(function (d) { return !self.caixaDiaFechado(d); }).sort();
-      return abertos.length ? abertos[0] : null;
+      return lista.sort(function (a, b) { return a.dia < b.dia ? -1 : 1; })[0] || null;
     },
+    caixaBloqueado: function (unidade) { var c = this.caixaPorFechar(unidade); return c ? c.dia : null; },
 
     // ---- Estágios ----------------------------------------------------------
     estagios: function () { return this.load().estagios || []; },
@@ -783,17 +898,14 @@
     _CRITERIOS_APTIDAO: [
       { id: "propinas", nome: "Propinas regularizadas", tipo: "propinas" },
       { id: "estagio_concl", nome: "Estágio curricular concluído", tipo: "estagio" },
-      { id: "estagio_pago", nome: "Estágio pago", tipo: "emol", frags: ["estagio"] },
-      { id: "exame", nome: "Exame prático pago", tipo: "emol", frags: ["exame"] },
+      { id: "estagio_pago", nome: "Estágio curricular pago", tipo: "emol", frags: ["estagio curricular"] },
+      { id: "exame", nome: "Exame prático pago", tipo: "emol", frags: ["exame pratico"] },
       { id: "tunica", nome: "Túnica paga", tipo: "emol", frags: ["tunica"] },
       { id: "defesa", nome: "Emolumentos da defesa pagos", tipo: "emol", frags: ["emolumentos da defesa"] },
       { id: "juri", nome: "Mesa do júri paga", tipo: "emol", frags: ["juri", "jurado"] },
       { id: "sala", nome: "Sala da defesa paga", tipo: "emol", frags: ["sala da defesa", "sala de defesa"] },
       { id: "orientacao", nome: "Orientação paga", tipo: "emol", frags: ["orientacao"] },
-      { id: "declaracao", nome: "Declaração paga", tipo: "emol", frags: ["declara"] },
-      { id: "termo", nome: "Termo de frequência pago", tipo: "emol", frags: ["termo"] },
-      { id: "cert_fim", nome: "Certificado de fim do curso pago", tipo: "emol", frags: ["certificado de fim"] },
-      { id: "cert_part", nome: "Certificado de participação pago", tipo: "emol", frags: ["participa"] }
+      { id: "termo", nome: "Termo de frequência pago", tipo: "emol", frags: ["termo"] }
     ],
     // Critérios ativos (settings.criteriosAptidao = lista de ids). Sem definição
     // => todos ativos (predefinição).
@@ -806,7 +918,8 @@
     aptidaoDefesa: function (est) {
       var self = this;
       if (!est) return { apto: false, criterios: [], motivos: ["Estudante inválido"] };
-      var pags = this.pagamentosDeEstudante(est.id);
+      // Só conta o que a Direcção confirmou e não foi anulado.
+      var pags = this.pagamentosDeEstudante(est.id).filter(function (p) { return !p.anulado && p.confirmado !== false; });
       // Procura, em qualquer pagamento (incl. itens de recibos multi-emolumento),
       // algum dos fragmentos do critério. Ignora acentos e maiúsculas.
       var temAlgum = function (frags) {
@@ -844,6 +957,8 @@
       };
       var estagioConcluido = this.estagiosDeEstudante(est.id).some(function (e) {
         return self._normNome(e.tipo).indexOf("curricular") >= 0 && self._normNome(e.estado).indexOf("conclu") >= 0;
+      }) || (this.load().registos || []).some(function (c) { // colocações do ecrã Académico
+        return c.tipo === "colocacao" && c.estudanteId === est.id && self._normNome(c.tipoEstagio).indexOf("curricular") >= 0 && self._normNome(c.estado).indexOf("conclu") >= 0;
       });
       var crit = this.criteriosAptidaoAtivos().map(function (c) {
         var ok;
@@ -970,12 +1085,17 @@
         if (s <= 0) return;
         if (it.vencimento && it.vencimento < hoje) venc += s; else fut += s;
       });
+      // Curso de pagamento único, sem linhas: o que falta deve-se desde a matrícula.
+      venc += Math.max(0, m.totalDivida - venc - fut);
       // Bolsa/desconto abate primeiro ao vencido e depois ao a-vencer.
       var desc = Number(est && est.desconto) || 0;
       var aV = Math.min(desc, venc); venc -= aV; desc -= aV;
       var aF = Math.min(desc, fut); fut -= aF;
       return { vencido: venc, futuro: fut, total: Math.max(0, m.totalDivida - (Number(est && est.desconto) || 0)), desconto: Number(est && est.desconto) || 0 };
     },
+
+    // Dívida vencida: o que falta pagar menos as prestações cujo prazo ainda não passou.
+    dividaVencida: function (est) { return Math.max(0, this.saldoDevedor(est) - this.resumoCobranca(est).futuro); },
 
     // ---- Leads (pré-matrícula / funil) ------------------------------------
     leads: function () { return this.load().leads || []; },
@@ -1411,11 +1531,10 @@
         if (!grupos[key]) grupos[key] = { id: key, curso: e.curso, periodo: per, anoLectivo: ano, estudantes: [] };
         grupos[key].estudantes.push(e);
       });
-      var idxPago = self._totalPagoIndex();
       var arr = Object.keys(grupos).map(function (k) {
         var g = grupos[k];
         g.total = g.estudantes.length;
-        g.comDivida = g.estudantes.filter(function (e) { return self.saldoDevedor(e, idxPago) > 0; }).length;
+        g.comDivida = g.estudantes.filter(function (e) { return self.dividaVencida(e) > 0; }).length;
         g.regularizados = g.total - g.comDivida;
         g.nome = g.curso + " — " + g.periodo + " — " + g.anoLectivo;
         return g;

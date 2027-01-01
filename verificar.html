@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Verificação de documento — Grupo Midas Angola</title>
   <meta name="description" content="Confirme a autenticidade de um recibo ou matrícula do Grupo Midas Angola." />
-  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <meta name="theme-color" content="#0f5132" />
+  <link rel="icon" type="image/png" href="assets/simbolo-192.png" />
+  <meta name="theme-color" content="#053565" />
   <style>
     * { box-sizing: border-box; }
     body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:#0b1220; background:#f4f6fa; }
@@ -24,7 +24,7 @@
 </head>
 <body>
   <header class="hero">
-    <img src="assets/logo.svg" alt="Grupo Midas Angola" />
+    <img src="assets/simbolo-192.png" alt="Grupo Midas Angola" />
     <h1>Verificação de documento</h1>
   </header>
   <main class="wrap">
@@ -50,6 +50,10 @@
       fetch(cfg.supabaseUrl + "/functions/v1/verificar?t=" + encodeURIComponent(t) + "&id=" + encodeURIComponent(id), {
         headers: { "apikey": cfg.supabaseAnonKey, "Authorization": "Bearer " + cfg.supabaseAnonKey }
       }).then(function (r) { return r.json(); }).then(function (res) {
+        if (res && res.anulado) {
+          card.innerHTML = '<div class="big invalid">❌</div><h2 class="invalid">Documento anulado</h2><p>O documento ' + esc(res.numero) + ' foi anulado e não comprova nenhum pagamento. Contacte a instituição.</p>';
+          return;
+        }
         if (!res || !res.valido) {
           card.innerHTML = '<div class="big invalid">❌</div><h2 class="invalid">Documento não encontrado</h2><p>Este documento não consta dos nossos registos. Em caso de dúvida, contacte a instituição.</p>';
           return;
@@ -60,7 +64,8 @@
           add("Tipo", "Matrícula"); add("Nº de matrícula", res.numero); add("Estudante", res.nome);
           add("Curso", res.curso); add("Data", dataPT(res.data)); add("Estado", res.estado);
         } else {
-          add("Tipo", "Recibo"); add("Nº de recibo", res.numero); add("Estudante", res.nome);
+          var tal = res.tipo === "talao";
+          add("Tipo", tal ? "Talão provisório (aguarda confirmação; não é recibo)" : "Recibo"); add(tal ? "Nº de talão" : "Nº de recibo", res.numero); add("Estudante", res.nome);
           add("Curso", res.curso); add("Emolumento", res.emolumento);
           if (res.valor != null) rows += "<tr><th>Valor</th><td>" + moeda(res.valor) + "</td></tr>";
           add("Data", dataPT(res.data));

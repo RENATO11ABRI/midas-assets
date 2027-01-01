@@ -15,24 +15,26 @@
     var estudantes = db.estudantes;
     var totalRec = D.totalRecebido();
     var cursosAtivos = db.cursos.filter(function (c) { return c.estado === "ativo"; }).length;
-    var turmas = {};
-    db.cursos.filter(function (c) { return c.estado === "ativo"; }).forEach(function (c) {
-      turmas[c.nome + "|" + c.periodo + "|" + c.unidade] = true;
-    });
-    var turmasAbertas = Object.keys(turmas).length;
+    // Turmas com estudantes activos (antes contava os cursos, não as turmas).
+    var turmasAbertas = D.turmas().filter(function (tm) { return tm.total > 0; }).length;
 
     var hoje = U.hoje(), mes = U.ym(U.agoraISO()), ano = (U.agoraISO() || "").slice(0, 4);
-    var pagsHoje = db.pagamentos.filter(function (p) { return U.ymd(p.data) === hoje; });
+    // Só conta como recebido o que a Direcção já confirmou; o resto aparece à parte.
+    var confirmados = db.pagamentos.filter(function (p) { return p.confirmado !== false && !p.anulado; });
+    var porConfirmar = U.sum(db.pagamentos.filter(function (p) { return p.confirmado === false && !p.anulado; }), function (p) { return p.valorPago; });
+    var pagsHoje = confirmados.filter(function (p) { return U.ymd(p.data) === hoje; });
     var recHoje = U.sum(pagsHoje, function (p) { return p.valorPago; });
-    var recMes = U.sum(db.pagamentos.filter(function (p) { return U.ym(p.data) === mes; }), function (p) { return p.valorPago; });
-    var recAno = U.sum(db.pagamentos.filter(function (p) { return (p.data || "").slice(0, 4) === ano; }), function (p) { return p.valorPago; });
+    var recMes = U.sum(confirmados.filter(function (p) { return U.ym(p.data) === mes; }), function (p) { return p.valorPago; });
+    var recAno = U.sum(confirmados.filter(function (p) { return (p.data || "").slice(0, 4) === ano; }), function (p) { return p.valorPago; });
+    totalRec = U.sum(confirmados, function (p) { return p.valorPago; });
 
     var ativos = estudantes.filter(function (e) { return e.estado === "ativo"; }).length;
     var concluidos = estudantes.filter(function (e) { return e.estado === "concluído" || e.estado === "concluido"; }).length;
     // Índice de pagamentos calculado UMA vez (em vez de varrer todos os pagamentos
     // por estudante — evita O(estudantes × pagamentos) no dashboard).
-    var idxPg = D._totalPagoIndex();
-    var comDivida = estudantes.filter(function (e) { return D.saldoDevedor(e, idxPg) > 0; }).length;
+    var comDivida = estudantes.filter(function (e) { return D.dividaVencida(e) > 0; }).length;
+    // Com o plano de mensalidades activo, o indicador passa a ser "valores em atraso" (o que já venceu).
+    var emAtraso = D.situacao ? estudantes.filter(function (e) { return window.MidasOperacao.emFormacao(e) && D.situacao(e).divida > 0; }).length : null;
 
     var recentes = estudantes.slice().sort(U.by("dataMatricula")).slice(0, 6);
     var ultPag = db.pagamentos.slice().sort(U.by("data")).slice(0, 6);
@@ -43,15 +45,16 @@
       arr.forEach(function (x) { var k = keyFn(x) || "—"; m[k] = (m[k] || 0) + (valFn ? (Number(valFn(x)) || 0) : 1); });
       return m;
     };
-    var mPorMes = agg(db.pagamentos, function (p) { return U.ym(p.data); }, function (p) { return p.valorPago; });
+    // Os gráficos de receita contam só o dinheiro confirmado, como os indicadores (REC-03).
+    var mPorMes = agg(confirmados, function (p) { return U.ym(p.data); }, function (p) { return p.valorPago; });
     var chartMes = Object.keys(mPorMes).sort().slice(-12).map(function (k) { return { label: U.mesAno(k + "-01"), value: mPorMes[k] }; });
-    var mCurso = agg(db.pagamentos, function (p) { return p.curso; }, function (p) { return p.valorPago; });
+    var mCurso = agg(confirmados, function (p) { return p.curso; }, function (p) { return p.valorPago; });
     var chartCurso = Object.keys(mCurso).map(function (k) { return { label: k, value: mCurso[k] }; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 8);
-    var mForma = agg(db.pagamentos, function (p) { return p.formaPagamento; }, function (p) { return p.valorPago; });
+    var mForma = agg(confirmados, function (p) { return p.formaPagamento; }, function (p) { return p.valorPago; });
     var chartForma = Object.keys(mForma).map(function (k) { return { label: k, value: mForma[k] }; }).sort(function (a, b) { return b.value - a.value; });
     var mMatMes = agg(estudantes, function (e) { return U.ym(e.dataMatricula); }, null);
     var chartMatMes = Object.keys(mMatMes).sort().slice(-12).map(function (k) { return { label: U.mesAno(k + "-01"), value: mMatMes[k] }; });
-    var chartDevedores = estudantes.map(function (e) { return { label: e.nome, value: D.saldoDevedor(e, idxPg) }; })
+    var chartDevedores = estudantes.map(function (e) { return { label: e.nome, value: D.dividaVencida(e) }; }) // só o que já venceu
       .filter(function (x) { return x.value > 0; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 8);
 
     var html =
@@ -67,7 +70,8 @@
         V._stat("Estudantes matriculados", estudantes.length, { icon: "users", accent: "green" }) +
         V._stat("Estudantes ativos", ativos, { icon: "userCheck", accent: "green" }) +
         V._stat("Estudantes concluídos", concluidos, { icon: "cap", accent: "info" }) +
-        V._stat("Estudantes com dívida", comDivida, { icon: "alert", accent: "danger", go: "devedores" }) +
+        (emAtraso == null ? V._stat("Estudantes com dívida", comDivida, { icon: "alert", accent: "danger", go: "devedores" })
+          : V._stat("Em formação, com dívida", emAtraso, { icon: "alert", accent: "danger", go: "academico" })) +
       "</div>" +
 
       '<div class="grid stats mt">' +
@@ -75,6 +79,7 @@
         V._stat("Recebido no mês", U.moeda(recMes), { icon: "trend", accent: "green" }) +
         V._stat("Recebido no ano", U.moeda(recAno), { icon: "calendar", accent: "green" }) +
         V._stat("Total recebido", U.moeda(totalRec), { icon: "wallet", accent: "gold" }) +
+        (porConfirmar > 0 ? V._stat("Por confirmar", U.moeda(porConfirmar), { icon: "alert", accent: "danger", go: "academico" }) : "") +
       "</div>" +
 
       '<div class="grid stats mt">' +
@@ -112,7 +117,7 @@
   };
   V._dashAgg = function (campo) {
     var by = {};
-    D.pagamentos().forEach(function (p) {
+    D.pagamentosRecebidos().forEach(function (p) {
       var k = p[campo] || "—"; by[k] = (by[k] || 0) + (Number(p.valorPago) || 0);
     });
     var keys = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).slice(0, 8);
@@ -160,7 +165,7 @@
   };
   V._dashPagamentos = function (list) {
     var rows = list.map(function (p) {
-      return "<tr><td><strong>" + U.esc(p.recibo) + "</strong><br><small>" + U.esc(p.estudanteNome) + "</small></td>" +
+      return "<tr><td><strong>" + U.esc(D.numeroDoc(p)) + "</strong><br><small>" + U.esc(p.estudanteNome) + "</small></td>" +
         "<td>" + U.esc(p.emolumento) + "</td><td class='text-right num'>" + U.moeda(p.valorPago) + "</td></tr>";
     }).join("");
     return '<div class="table-wrap"><table class="data"><thead><tr><th>Recibo</th><th>Emolumento</th><th class="text-right">Valor</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
@@ -186,7 +191,7 @@
       editing ? '<button class="btn btn-light" data-go="estudantes">Voltar</button>' : "") +
       // ---- 1. Formulário ----
       '<div class="card mb"><div class="card-head"><h3>' + (editing ? "Editar Matrícula" : "Ficha de Matrícula") + "</h3>" +
-        '<span class="help">Nº de matrícula: <strong id="matNum">' + U.esc(nextMat) + "</strong></span></div>" +
+        '<span class="help">N.º de estudante: <strong id="matNum">' + U.esc(nextMat) + "</strong></span></div>" +
       '<form id="formMatricula"><div class="form-grid">' +
         '<div class="fieldset-title">Dados do estudante</div>' +
         V._f("nome", "Nome completo do estudante", "text", e.nome, true) +
@@ -226,8 +231,7 @@
       (editing ? '<input type="hidden" name="id" value="' + e.id + '">' : "") +
       '<input type="hidden" name="matricula" value="' + U.esc(nextMat) + '">' +
       '<div class="form-actions">' +
-        '<label class="flex" style="margin-right:auto;font-size:13px;font-weight:600">' +
-          '<input type="checkbox" id="gerarRecibo" ' + (editing ? "" : "checked") + '> Gerar recibo do valor pago</label>' +
+        '<span class="help" style="margin-right:auto">O valor pago gera sempre um talão ou recibo.</span>' +
         '<button type="button" class="btn btn-light" id="matLimpar">Limpar formulário</button>' +
         '<button type="submit" class="btn btn-primary" id="matGerar">' + (editing ? "Guardar alterações" : "Gerar matrícula") + "</button>" +
       "</div></form></div>" +
@@ -238,7 +242,7 @@
         '<div id="matPreview"></div></div>' +
       // ---- 3. Pesquisa ----
       '<div class="card"><div class="card-head"><h3>Pesquisar matrícula</h3></div>' +
-        '<div class="toolbar"><div class="search-box"><input id="matSearch" placeholder="Pesquisar por nome, contacto, nº de matrícula ou curso..."></div></div>' +
+        '<div class="toolbar"><div class="search-box"><input id="matSearch" placeholder="Pesquisar por nome, contacto, n.º de estudante ou curso..."></div></div>' +
         '<div id="matSearchTable"></div></div>';
   };
   V.renderMatriculaSearch = function () {
@@ -263,7 +267,7 @@
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-      "<th>Matrícula</th><th>Nome / Contacto</th><th>Curso</th><th>Estado</th><th>Ações</th>" +
+      "<th>N.º de estudante</th><th>Nome / Contacto</th><th>Curso</th><th>Estado</th><th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>";
   };
   V._f = function (name, label, type, val, req) {
@@ -348,21 +352,21 @@
         return "<tr>" +
           "<td><strong>" + U.esc(e.matricula) + "</strong></td>" +
           "<td>" + U.esc(e.nome) + "<br><small>" + U.esc(e.contacto || "") + "</small></td>" +
-          "<td>" + U.esc(e.curso) + "<br><small>" + U.esc(e.periodo || "") + " · " + U.esc(e.tipoCurso || "") + "</small></td>" +
-          "<td>" + U.esc(e.regime || "—") + "</td>" +
+          "<td>" + U.esc(e.curso) + "<br><small>" + [e.periodo, e.tipoCurso, e.regime].filter(Boolean).map(U.esc).join(" · ") + "</small></td>" +
           "<td class='text-right num'>" + U.moeda(pago) + "</td>" +
           "<td>" + C.estadoBadge(e.estado) + "</td>" +
           "<td>" + U.dataPT(e.dataMatricula) + "</td>" +
           '<td><div class="row-actions">' +
             '<button class="btn btn-light btn-sm" data-est-view="' + e.id + '">Ver</button>' +
+            '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagar</button>' +
+            '<details class="mais" name="mais"><summary class="btn btn-light btn-sm">Mais</summary><div>' +
             '<button class="btn btn-light btn-sm" data-est-ficha="' + e.id + '">Ficha</button>' +
             '<button class="btn btn-light btn-sm" data-est-edit="' + e.id + '">Editar</button>' +
-            '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagamento</button>' +
-            '<button class="btn btn-danger btn-sm" data-est-del="' + e.id + '">Eliminar</button>' +
+            '<button class="btn btn-danger btn-sm" data-est-del="' + e.id + '">Eliminar</button></div></details>' +
           "</div></td></tr>";
       }).join("");
       host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-        "<th>Matrícula</th><th>Nome / Contacto</th><th>Curso</th><th>Regime</th>" +
+        "<th>N.º de estudante</th><th>Nome / Contacto</th><th>Curso</th>" +
         '<th class="text-right">Total pago</th><th>Estado</th><th>Data</th><th>Ações</th>' +
         "</tr></thead><tbody>" + rows + "</tbody></table></div>" + V._paginacao(res);
     });
@@ -385,12 +389,12 @@
 
   /* ---- Devedores (cobrança de propinas em falta) ----------------------- */
   V.devedores = function () {
-    return C.pageHead("Devedores", "Cobrança de propinas — distingue o que já venceu do que ainda está a vencer.") +
+    return C.pageHead("Devedores", "Cobrança de propinas — separa o que já venceu do que ainda está a vencer. Inclui desistentes e concluídos que ainda devem.") +
       '<div id="devStats" class="grid stats mb"></div>' +
       '<div class="card mb"><div class="toolbar">' +
         '<div class="search-box"><input id="devSearch" placeholder="Pesquisar estudante (nome, matrícula, contacto)…"></div>' +
         '<div class="field"><label>Curso</label><select id="devCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
-        '<label class="check-row" style="align-self:flex-end"><input type="checkbox" id="devVencidas"> Só com propinas vencidas</label>' +
+        '<label class="check-row" style="align-self:flex-end"><input type="checkbox" id="devVencidas"> Mostrar também quem só tem prestações futuras</label>' +
         '<button class="btn btn-light" id="devCsv">Exportar CSV</button>' +
       "</div></div><div id=\"devTable\"></div>";
   };
@@ -398,7 +402,7 @@
     var idx = D._totalPagoIndex();
     var fc = (document.getElementById("devCurso") || {}).value || "";
     var q = (document.getElementById("devSearch") || {}).value || "";
-    var soVencidas = !!(document.getElementById("devVencidas") || {}).checked;
+    var comFuturas = !!(document.getElementById("devVencidas") || {}).checked;
     var nq = q ? D._normNome(q) : "";
     return D.estudantes().map(function (e) { return { e: e, divida: D.saldoDevedor(e, idx) }; })
       .filter(function (x) {
@@ -407,8 +411,8 @@
         if (nq && D._normNome((x.e.nome || "") + " " + (x.e.matricula || "") + " " + (x.e.contacto || "")).indexOf(nq) < 0) return false;
         return true;
       })
-      .map(function (x) { x.cob = D.resumoCobranca(x.e); return x; }) // vencido vs futuro (só p/ devedores)
-      .filter(function (x) { return !soVencidas || x.cob.vencido > 0; })
+      .map(function (x) { var r = D.resumoCobranca(x.e); x.cob = { vencido: D.dividaVencida(x.e), futuro: r.futuro }; return x; }) // vencido vs futuro (só p/ devedores)
+      .filter(function (x) { return comFuturas || x.cob.vencido > 0; })
       .sort(function (a, b) { return (b.cob.vencido - a.cob.vencido) || (b.divida - a.divida); });
   };
   V.renderDevedores = function () {
@@ -417,12 +421,12 @@
     var totFut = U.sum(list, function (x) { return x.cob.futuro; });
     var stats = document.getElementById("devStats");
     if (stats) stats.innerHTML =
-      V._stat("Devedores", list.length, { icon: "alert", accent: "danger" }) +
-      V._stat("Vencido (a cobrar já)", U.moeda(totVenc), { icon: "alert", accent: "danger" }) +
-      V._stat("A vencer", U.moeda(totFut), { icon: "calendar" });
+      V._stat("Com dívida vencida", list.filter(function (x) { return x.cob.vencido > 0; }).length, { icon: "alert", accent: "danger" }) +
+      V._stat("Dívida vencida", U.moeda(totVenc), { icon: "alert", accent: "danger" }) +
+      V._stat("Prestações futuras", U.moeda(totFut), { icon: "calendar" });
     var host = document.getElementById("devTable");
     if (!host) return;
-    if (!list.length) { host.innerHTML = C.empty("", "Sem devedores com os filtros atuais. 🎉"); return; }
+    if (!list.length) { host.innerHTML = C.empty("", "Sem devedores com os filtros atuais."); return; }
     var hojeMs = Date.now();
     var rows = list.map(function (x) {
       var e = x.e, temWa = !!U.whatsappURL(e.whatsapp || e.contacto);
@@ -436,14 +440,14 @@
         "<td>" + (recente ? "<span class='badge ok'>" + lemb + "</span>" : lemb) + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-est-view="' + e.id + '">Ver</button>' +
-          '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagamento</button>' +
+          '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagar</button>' +
           (temWa ? '<button class="btn btn-gold btn-sm" data-est-wa="' + e.id + '">WhatsApp</button>' : "") +
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-      "<th>Estudante</th><th>Curso</th><th>Contacto</th><th class=\"text-right\">Vencido</th><th class=\"text-right\">A vencer</th><th>Último lembrete</th><th>Ações</th>" +
+      "<th>Estudante</th><th>Curso</th><th>Contacto</th><th class=\"text-right\">Dívida vencida</th><th class=\"text-right\">Prestações futuras</th><th>Último lembrete</th><th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
-      '<p class="help mt">' + list.length + " devedor(es) · vencido " + U.moeda(totVenc) + " · a vencer " + U.moeda(totFut) + ".</p>";
+      '<p class="help mt">' + list.length + " estudante(s) · dívida vencida " + U.moeda(totVenc) + " · prestações futuras " + U.moeda(totFut) + ".</p>";
   };
   // Lembrete de pagamento por WhatsApp (reutilizado pela ficha e pelos devedores).
   V.lembrarWhatsApp = function (estId) {
@@ -452,11 +456,10 @@
     var url0 = U.whatsappURL(num);
     if (!url0) { C.toast("Sem contacto de WhatsApp válido para este estudante.", "err"); return; }
     var s = D.db().settings;
-    var cob = D.resumoCobranca(e);
-    var valor = cob.vencido > 0 ? cob.vencido : (cob.total > 0 ? cob.total : D.saldoDevedor(e));
-    var linhaVenc = cob.vencido > 0
-      ? "Encontra-se em atraso o valor de " + U.moeda(cob.vencido) + "."
-      : "Consta no sistema uma pendência de " + U.moeda(valor) + ".";
+    var cob = { vencido: D.dividaVencida(e) };
+    // Prestações futuras não são dívida: a quem está em dia não se envia cobrança.
+    if (!(cob.vencido > 0)) { C.toast("Este estudante não tem dívida vencida. Não há nada a cobrar.", "err"); return; }
+    var linhaVenc = "Encontra-se em atraso o valor de " + U.moeda(cob.vencido) + ".";
     var msg = "Olá, " + e.nome + ". Aqui é a Secretaria do " + s.instituicao +
       ".\n\n" + linhaVenc +
       "\n\nPedimos que regularize o pagamento para manter a sua situação académica em dia.\n\n" +
@@ -466,7 +469,8 @@
     window.open(url, "_blank");
     // Regista que este estudante já foi lembrado (para não cobrar duas vezes).
     e.ultimoLembrete = U.agoraISO();
-    D.saveEstudante(e);
+    // O Financeiro envia o lembrete mas não altera fichas (a base recusa).
+    if (!window.MidasPerfil || window.MidasPerfil.e("admin", "directora", "secretaria")) D.saveEstudante(e);
     if (App.current === "devedores") V.renderDevedores();
   };
 
@@ -474,16 +478,13 @@
     var e = D.estudanteById(id);
     if (!e) return;
     var pags = D.pagamentosDeEstudante(id).sort(U.by("data"));
-    var pago = U.sum(pags, function (p) { return p.valorPago; });
-    var curso = D.cursoByNome(e.curso);
-    var totalCurso = curso ? curso.valorTotal : 0;
-    var saldo = totalCurso ? Math.max(0, totalCurso - pago) : 0;
+    var vp = vePag(), conta = vp && D.cursoByNome(e.curso) ? D.contaCorrente(e) : null;
     var cursoEmFalta = D.cursoEmFalta(e);
 
     var dl = function (k, v) { return '<div class="dl-item"><div class="k">' + U.esc(k) + '</div><div class="v">' + U.esc(v || "—") + "</div></div>"; };
 
     var histRows = pags.length ? pags.map(function (p) {
-      return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(p.recibo) + "</td><td>" + U.esc(p.emolumento) +
+      return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(D.numeroDoc(p)) + "</td><td>" + U.esc(p.emolumento) +
         "</td><td>" + U.esc(p.formaPagamento || "") + "</td><td class='text-right num'>" + U.moeda(p.valorPago) +
         '</td><td><button class="btn btn-light btn-sm" data-pag-view="' + p.id + '">Recibo</button></td></tr>';
     }).join("") : '<tr><td colspan="6" style="text-align:center;color:#888">Sem pagamentos.</td></tr>';
@@ -492,10 +493,10 @@
       title: "Ficha do Estudante",
       body:
         '<div id="fichaDoc">' +
-        '<div class="print-only" style="text-align:center;margin-bottom:14px"><h2 style="color:#103d2d;margin:0">' +
+        '<div class="print-only" style="text-align:center;margin-bottom:14px"><h2 style="color:#053565;margin:0">' +
           U.esc(D.db().settings.razaoSocial || D.db().settings.instituicao) + "</h2><div>Ficha do Estudante — " + U.esc(D.db().settings.anoLetivo) + "</div></div>" +
-        '<h3 style="color:#103d2d">' + U.esc(e.nome) + " · " + U.esc(e.matricula) + " " + C.estadoBadge(e.estado) + "</h3>" +
-        (cursoEmFalta ? '<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fdecee;color:#842029;font-weight:600">⚠️ Curso removido ou não encontrado — não é possível calcular o saldo em falta.</div>' : "") +
+        '<h3 style="color:var(--blue-600,#053565)">' + U.esc(e.nome) + " · " + U.esc(e.matricula) + " " + C.estadoBadge(e.estado) + "</h3>" +
+        (cursoEmFalta ? '<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--danger-bg);color:var(--danger);font-weight:600">⚠️ Curso removido ou não encontrado — não é possível calcular o saldo em falta.</div>' : "") +
         '<div class="dl mb">' +
           dl("BI", e.bi) + dl("Nascimento", U.dataPT(e.dataNascimento)) +
           dl("Contacto", e.contacto) + dl("WhatsApp", e.whatsapp) +
@@ -504,31 +505,27 @@
           dl("Período", e.periodo) + dl("Duração", e.duracao) +
           dl("Regime", e.regime) + dl("Data da matrícula", U.dataPT(e.dataMatricula)) +
         "</div>" +
-        '<div class="grid stats mb" style="grid-template-columns:repeat(' + (Number(e.desconto) > 0 ? 4 : 3) + ',1fr)">' +
-          V._stat("Total pago", U.moeda(pago), "") +
-          (Number(e.desconto) > 0 ? V._stat("Bolsa / Desconto", "− " + U.moeda(e.desconto), { accent: "green" }) : "") +
-          V._stat("Valor do curso", cursoEmFalta ? "⚠ Curso removido" : (totalCurso ? U.moeda(totalCurso) : "—"), "") +
-          V._stat("Saldo em falta", cursoEmFalta ? "⚠ Não calculável" : (totalCurso ? U.moeda(saldo) : "—"), "") +
-        "</div>" +
-        "<h4>Histórico de pagamentos</h4>" +
+        (conta ? "<h4>Conta do estudante</h4>" + C.contaHTML(conta) : "") +
+        (vp ? "<h4>Histórico de pagamentos</h4>" +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Data</th><th>Recibo</th><th>Emolumento</th><th>Forma</th><th class="text-right">Valor</th><th></th></tr></thead><tbody>' +
-        histRows + "</tbody></table></div>" +
+        histRows + "</tbody></table></div>" : "") +
         (e.observacoes ? "<p><strong>Observações:</strong> " + U.esc(e.observacoes) + "</p>" : "") +
         "</div>",
       footer:
         '<button class="btn btn-light" onclick="App.closeModal()">Fechar</button>' +
-        '<button class="btn btn-light" id="fichaEdit">Editar</button>' +
-        '<button class="btn btn-gold" id="fichaPay">Novo pagamento</button>' +
-        (saldo > 0 && U.whatsappURL(e.whatsapp || e.contacto) ? '<button class="btn btn-light" id="fichaWhats">Lembrar no WhatsApp</button>' : "") +
-        '<button class="btn btn-light" id="fichaCarne">Mapa de Propinas</button>' +
-        '<button class="btn btn-light" id="fichaExtrato">Gerar Extrato</button>' +
-        '<button class="btn btn-primary" id="fichaPrint">Imprimir histórico</button>',
+        (vp ? '<button class="btn btn-light" id="fichaEdit">Editar</button>' +
+        '<button class="btn btn-gold" id="fichaPay">Novo pagamento</button>' : "") +
+        (conta && conta.vencida > 0 && U.whatsappURL(e.whatsapp || e.contacto) ? '<button class="btn btn-light" id="fichaWhats">Lembrar no WhatsApp</button>' : "") +
+        (vp ? '<button class="btn btn-light" id="fichaCarne">Mapa de Propinas</button>' +
+        '<button class="btn btn-light" id="fichaExtrato">Gerar Extrato</button>' : "") +
+        '<button class="btn btn-primary" id="fichaPrint">' + (vp ? "Imprimir histórico" : "Imprimir ficha") + "</button>",
       onOpen: function () {
+        document.getElementById("fichaPrint").onclick = function () { U.printElement("fichaDoc", "Ficha " + e.nome); };
+        if (!vp) return;
         document.getElementById("fichaEdit").onclick = function () { C.closeModal(); App.navigate("matricula", { id: id }); };
         document.getElementById("fichaPay").onclick = function () { C.closeModal(); V.novoPagamento(id); };
         document.getElementById("fichaExtrato").onclick = function () { C.closeModal(); C.verExtrato(e); };
         document.getElementById("fichaCarne").onclick = function () { C.closeModal(); C.verMapaPropinas(e); };
-        document.getElementById("fichaPrint").onclick = function () { U.printElement("fichaDoc", "Ficha " + e.nome); };
         var fw = document.getElementById("fichaWhats");
         if (fw) fw.onclick = function () { V.lembrarWhatsApp(id); };
       }
@@ -568,8 +565,10 @@
         '<td><span class="badge gold">' + U.esc(c.tipo) + "</span></td>" +
         "<td>" + U.esc(c.duracao || "—") + "</td>" +
         "<td>" + U.esc(c.periodo || "—") + "<br><small>" + U.esc(c.regime || "") + "</small></td>" +
-        "<td class='text-right num'>" + U.moeda(c.valorMensalidade) + "</td>" +
-        "<td class='text-right num'><strong>" + U.moeda(c.valorTotal) + "</strong></td>" +
+        (window.MidasFinancas.precoDoCurso(c).porConfigurar
+          ? "<td colspan='2' class='text-right'><span class='badge warn'>Preço por configurar</span></td>"
+          : "<td class='text-right num'>" + U.moeda(c.valorMensalidade) + "</td>" +
+            "<td class='text-right num'><strong>" + U.moeda(D.totalCurso(c)) + "</strong></td>") +
         "<td>" + C.estadoBadge(c.estado) + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-curso-edit="' + c.id + '">Editar</button>' +
@@ -608,7 +607,7 @@
         f("valorEstagio", "Valor do estágio (Kz)", "number", c.valorEstagio) +
         f("valorDefesa", "Valor da defesa (Kz)", "number", c.valorDefesa) +
         f("valorCertificado", "Valor do certificado (Kz)", "number", c.valorCertificado) +
-        f("valorTotal", "Valor total do curso (Kz)", "number", c.valorTotal) +
+        f("valorTotal", "Valor total do curso (Kz)", "number", D.totalCurso(c) || c.valorTotal) +
         sel("unidade", "Unidade / Polo", db.unidades, c.unidade) +
         sel("estado", "Estado", ["ativo", "inativo"], c.estado || "ativo") +
         "</div>" + (id ? "<input type='hidden' name='id' value='" + id + "'>" : "") + "</form>",
@@ -668,7 +667,7 @@
      ======================================================================= */
   V.pagamentos = function () {
     return C.pageHead("Pagamentos", "Registe pagamentos e gere recibos. Ao registar um pagamento, o estudante é criado automaticamente se ainda não existir.",
-      '<button class="btn btn-gold" id="novoPag">Registar Pagamento</button>' +
+      '<button class="btn btn-primary" id="novoPag">Registar Pagamento</button>' +
       '<button class="btn btn-light" id="expPagCsv">Exportar CSV</button>' +
       '<button class="btn btn-light" id="expPagPdf">Relatório PDF</button>') +
       '<div class="grid stats mb" id="pagStats"></div>' +
@@ -700,7 +699,7 @@
       if (de && d < de) return false;
       if (ate && d > ate) return false;
       if (q) {
-        var hay = (p.estudanteNome + " " + p.recibo + " " + p.curso + " " + p.emolumento + " " + (p.contacto || "")).toLowerCase();
+        var hay = (p.estudanteNome + " " + (p.recibo || "") + " " + (p.talao || "") + " " + p.curso + " " + p.emolumento + " " + (p.contacto || "")).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
@@ -710,12 +709,15 @@
   V.renderPagamentos = function () {
     var list = V._filtrarPagamentos();
     var hoje = U.hoje(), mes = U.ym(U.agoraISO());
-    var totalFiltro = U.sum(list, function (p) { return p.valorPago; });
-    var totalHoje = U.sum(D.pagamentos().filter(function (p) { return U.ymd(p.data) === hoje; }), function (p) { return p.valorPago; });
-    var totalMes = U.sum(D.pagamentos().filter(function (p) { return U.ym(p.data) === mes; }), function (p) { return p.valorPago; });
+    // Só conta como recebido o que a Direcção confirmou (o mesmo critério do painel e do caixa).
+    var certo = D.ehRecebido, val = function (p) { return p.valorPago; };
+    var conf = D.pagamentosRecebidos();
+    var totalHoje = U.sum(conf.filter(function (p) { return U.ymd(p.data) === hoje; }), val);
+    var totalMes = U.sum(conf.filter(function (p) { return U.ym(p.data) === mes; }), val);
 
     document.getElementById("pagStats").innerHTML =
-      V._stat("Total filtrado", U.moeda(totalFiltro), "") +
+      V._stat("Recebido (nesta lista)", U.moeda(U.sum(list.filter(certo), val)), "") +
+      V._stat("Por confirmar (nesta lista)", U.moeda(U.sum(list.filter(function (p) { return p.confirmado === false && !p.anulado; }), val)), "") +
       V._stat("Recebido hoje", U.moeda(totalHoje), "") +
       V._stat("Recebido este mês", U.moeda(totalMes), "") +
       V._stat("Nº de pagamentos", list.length, "");
@@ -731,14 +733,14 @@
     var pageList = list.slice((V._pagState.pagina - 1) * ppg, V._pagState.pagina * ppg);
     var rows = pageList.map(function (p) {
       return "<tr><td>" + U.dataPT(p.data) + "</td>" +
-        "<td><strong>" + U.esc(p.recibo) + "</strong></td>" +
+        "<td><strong>" + U.esc(D.numeroDoc(p)) + "</strong></td>" +
         "<td>" + U.esc(p.estudanteNome) + "<br><small>" + U.esc(p.curso || "") + "</small></td>" +
         '<td><span class="badge info">' + U.esc(p.emolumento) + "</span></td>" +
         "<td>" + U.esc(p.formaPagamento || "—") + "</td>" +
         "<td class='text-right num'><strong>" + U.moeda(p.valorPago) + "</strong></td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-pag-view="' + p.id + '">Recibo</button>' +
-          (podeEliminar ? '<button class="btn btn-danger btn-sm" data-pag-del="' + p.id + '">Eliminar</button>' : "") +
+          (podeEliminar ? '<button class="btn btn-danger btn-sm" data-pag-del="' + p.id + '">Anular</button>' : "") +
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
@@ -789,7 +791,7 @@
       title: "Registar Pagamento",
       body: '<form id="formPag">' +
         '<p class="help" style="margin-top:0">Escreva o nome do estudante. Se ainda não existir no sistema, ' +
-        "<strong>é criado automaticamente</strong> a partir deste pagamento.</p>" +
+        "faça primeiro a <strong>Nova Matrícula</strong>.</p>" +
         '<div class="form-grid">' +
         '<div class="field full"><label>Nome do estudante <span class="req">*</span></label>' +
           V.buscaInteligenteHTML("payEstNome", "Escreva o nome — sugere por curso, período e matrícula…", (sel ? sel.nome : ""), { hiddenId: "payEst" }) +
@@ -822,6 +824,7 @@
           var cu = document.getElementById("payCurso");
           if (ct && !ct.value) ct.value = e.contacto || "";
           if (cu && e.curso) cu.value = e.curso;
+          preencherMensalidade(true);
         }, "payEst");
         // ---- Emolumentos (vários por recibo) ----
         var itensHost = document.getElementById("payItens");
@@ -833,6 +836,10 @@
         }
         // Propina pré-preenchida com a mensalidade do curso selecionado.
         function mensalidadeCurso() {
+          // Estudante conhecido: o preço é o da próxima mensalidade dele (tabela de preços).
+          var hid = document.getElementById("payEst"), es = hid && hid.value ? D.estudanteById(hid.value) : null;
+          var prox = es && D.mensalidadesAPagar ? D.mensalidadesAPagar(es, "") : null;
+          if (prox) return prox.length ? prox[0].valor : 0;
           var cu = document.getElementById("payCurso");
           var c = cu && cu.value ? D.cursoByNome(cu.value) : null;
           return c && Number(c.valorMensalidade) > 0 ? Number(c.valorMensalidade) : 0;
@@ -851,7 +858,8 @@
           // valor fixo, usa a mensalidade do curso selecionado.
           var fill = function () {
             var emo = D.emolumentoById(selE.value);
-            var v = D.emolumentoValor(selE.value);
+            var hidE = document.getElementById("payEst");
+            var v = D.emolumentoValor(selE.value, hidE && hidE.value ? D.estudanteById(hidE.value) : null);
             if ((!v || v <= 0) && ehPropina(emo)) v = mensalidadeCurso();
             if (v > 0) valE.value = v;
             recalcTotal();
@@ -868,19 +876,21 @@
         addRow(D.emolumentoPadrao("Propina"));
         // Ao escolher/mudar o curso, repreenche as linhas de propina ainda vazias.
         var payCursoSel = document.getElementById("payCurso");
-        if (payCursoSel) payCursoSel.addEventListener("change", function () {
+        if (payCursoSel) payCursoSel.addEventListener("change", function () { preencherMensalidade(false); });
+        function preencherMensalidade(substituir) {
           var m = mensalidadeCurso();
           if (m <= 0) return;
           [].slice.call(itensHost.querySelectorAll(".pay-item-row")).forEach(function (row) {
             var emo = D.emolumentoById(row.querySelector(".pay-emol").value);
             var valE = row.querySelector(".pay-val");
-            if (ehPropina(emo) && !(U.numInput(valE.value) > 0)) valE.value = m;
+            if (ehPropina(emo) && (substituir || !(U.numInput(valE.value) > 0))) valE.value = m;
           });
           recalcTotal();
-        });
+        }
 
         document.getElementById("savePag").onclick = function () {
-          if (V.caixaBloqueadoModal()) return;   // exige fecho do caixa do dia anterior
+          var payE = D.estudanteById((document.getElementById("payEst") || {}).value) || V.resolverEstudante((document.getElementById("payEstNome").value || "").trim());
+          if (V.caixaBloqueadoModal(payE && payE.unidade)) return;   // exige fecho do caixa do dia anterior
           var fd = new FormData(document.getElementById("formPag"));
           var nomeRaw = (document.getElementById("payEstNome").value || "").trim();
           if (!nomeRaw) { C.toast("Escreva o nome do estudante.", "err"); return; }
@@ -911,10 +921,13 @@
               mesReferencia: fd.get("mesReferencia"),
               formaPagamento: fd.get("formaPagamento"), funcionario: fd.get("funcionario"),
               data: fd.get("data") ? fd.get("data") + "T" + new Date().toTimeString().slice(0, 8) : U.agoraISO(),
-              referencia: fd.get("referencia"), observacoes: fd.get("observacoes")
+              referencia: fd.get("referencia"), observacoes: fd.get("observacoes"),
+              // Uma chave por janela aberta: duplo clique ou reenvio não lança o pagamento duas vezes.
+              chaveOperacao: btn ? (btn.dataset.op = btn.dataset.op || D.uid("op")) : ""
             }).then(function (pag) {
               C.closeModal();
-              C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + " — recibo " + pag.recibo, "ok");
+              // Sem resposta da base já saiu o aviso próprio: não se diz «registado» ao lado (OBS-02).
+              if (D.porEnviar !== pag.id) C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + (pag.confirmado === false ? " — talão provisório " : " — recibo ") + D.numeroDoc(pag), "ok");
               C.viewReceipt(pag);
               App.refresh();
             }).catch(function (e) {
@@ -923,13 +936,12 @@
             });
           };
           var criarNovo = function () {
-            D.alocarMatricula().then(function (numero) {
-              var nv = D.saveEstudante({
-                matricula: numero, nome: nomeRaw.split(" · ")[0].trim(),
+            D.alocarInscricao().then(function (numero) {
+              return D.gravarNovoEstudante({
+                matricula: numero.matricula, numMatricula: numero.numMatricula || undefined, nome: nomeRaw.split(" · ")[0].trim(),
                 contacto: contacto, curso: curso, estado: "ativo", dataMatricula: U.hoje()
               });
-              registar(nv, true);
-            }).catch(function (e) { C.toast("Erro ao criar estudante: " + (e && e.message ? e.message : e), "err"); restore(); });
+            }).then(function (nv) { registar(nv, true); }).catch(function (e) { C.toast("Erro ao criar estudante: " + (e && e.message ? e.message : e), "err"); restore(); });
           };
 
           // Existente (resolvido pela pesquisa ou pelo nome) → usa-o. Senão, verifica duplicados antes de criar.
@@ -937,8 +949,9 @@
           var existente = (payEstHid && D.estudanteById(payEstHid.value)) || V.resolverEstudante(nomeRaw);
           if (existente) { registar(existente, false); return; }
           var semelhantes = D.estudantesSemelhantes(nomeRaw, contacto, null);
+          if (!semelhantes.length) { C.toast("Este estudante não está matriculado. Faça primeiro a Nova Matrícula.", "err"); return; }
           if (semelhantes.length) {
-            V.confirmaDuplicado(semelhantes, function (esc) { registar(esc, false); }, criarNovo);
+            V.confirmaDuplicado(semelhantes, function (esc) { registar(esc, false); }, function () { C.toast("Faça primeiro a Nova Matrícula.", "err"); });
           } else {
             criarNovo();
           }
@@ -950,18 +963,20 @@
   // Devolve uma Promise<pagamento> (o número do recibo é alocado de forma atómica).
   // Bloqueio do caixa: se houver um dia anterior por fechar, impede novos
   // movimentos financeiros e mostra como desbloquear. Devolve true se bloqueado.
-  V.caixaBloqueadoModal = function () {
-    var dia = D.caixaBloqueado();
-    if (!dia) return false;
+  // Cada unidade só espera pelo seu próprio caixa.
+  V.caixaBloqueadoModal = function (unidade) {
+    var falta = D.caixaPorFechar(unidade || (window.MidasPerfil && window.MidasPerfil.unidade()) || "");
+    if (!falta) return false;
+    var dia = falta.dia;
     var perfil = D.auth().perfil;
     var podeFechar = !window.MidasUsers || perfil === "admin" || perfil === "directora";
     C.modal({
       title: "Caixa por fechar",
-      body: "<p>Há um dia com movimentos por fechar: <strong>" + U.dataPT(dia) + "</strong>.</p>" +
+      body: "<p>Há um dia com movimentos por fechar: <strong>" + U.dataPT(dia) + (falta.unidade ? " · " + U.esc(falta.unidade) : "") + "</strong>.</p>" +
         "<p>Não é possível registar novos <strong>pagamentos</strong> nem <strong>matrículas</strong> " +
         "enquanto o caixa desse dia não for fechado.</p>" +
         (podeFechar
-          ? "<p>Vá a <strong>Fecho de Caixa</strong>, escolha essa data e <strong>Guardar fecho</strong> para desbloquear.</p>"
+          ? "<p>Vá a <strong>Fecho de Caixa</strong>, confirme essa data e unidade e <strong>Guardar fecho</strong> para desbloquear.</p>"
           : "<p>Peça ao <strong>Administrador/Diretora</strong> para fechar o caixa desse dia.</p>"),
       footer: '<button class="btn btn-light" onclick="App.closeModal()">Fechar</button>' +
         (podeFechar ? '<button class="btn btn-primary" id="irFecho">Ir para Fecho de Caixa</button>' : ""),
@@ -979,8 +994,8 @@
   /* =======================================================================
      5b. FECHO DE CAIXA
      ======================================================================= */
-  V._FORMAS_FECHO = ["Dinheiro", "TPA", "Transferência", "Multicaixa Express"];
-  V._resumoCaixa = function (ymd, funcionario) { return D.resumoCaixa(ymd, funcionario); };
+  V._FORMAS_FECHO = ["Transferência", "Depósito", "TPA do Midas"];
+  V._resumoCaixa = function (ymd, funcionario, unidade) { return D.resumoCaixa(ymd, funcionario, unidade); };
   // Tabela "chave → valor (moeda)" para os detalhes do fecho.
   V._tabelaTotais = function (titulo, obj) {
     var keys = Object.keys(obj || {}).filter(function (k) { return (obj[k] || 0) !== 0; }).sort();
@@ -990,10 +1005,11 @@
       "</tbody></table></div>";
   };
   V.fecho = function () {
-    var db = D.db();
-    return C.pageHead("Fecho de Caixa", "Resumo diário dos valores recebidos, por funcionário.") +
+    var db = D.db(), MP = window.MidasPerfil, sua = MP && MP.atual() === "secretaria" ? MP.unidade() : "";
+    return C.pageHead("Fecho de Caixa", "Cada unidade fecha o seu caixa todos os dias.") +
       '<div class="card mb"><div class="form-grid">' +
         '<div class="field"><label>Data</label><input type="date" id="fcData"></div>' +
+        '<div class="field"><label>Unidade</label><select id="fcUnidade">' + (sua ? U.optionList([sua], sua) : U.optionList(db.unidades || [], "") + '<option value="Todas">Todas as unidades</option>') + '</select></div>' +
         '<div class="field"><label>Funcionário</label><select id="fcFunc"><option value="">Todos</option>' +
           U.optionList(db.funcionarios) + "</select></div>" +
         "</div>" +
@@ -1003,12 +1019,13 @@
         '<div class="form-actions">' +
           '<button class="btn btn-light" id="fcImprimir">Imprimir</button>' +
           '<button class="btn btn-gold" id="fcPdf">Guardar PDF</button>' +
-          '<button class="btn btn-primary" id="fcGuardar">Guardar fecho</button>' +
+          (!window.MidasPerfil || window.MidasPerfil.direccao() ? '<button class="btn btn-primary" id="fcGuardar">Guardar fecho</button>'
+            : '<span class="muted">O fecho do dia é guardado pela Direcção.</span>') +
         "</div></div>" +
       '<div class="card"><div class="card-head"><h3>Fechos guardados</h3></div><div id="fcGuardados"></div></div>';
   };
-  V.renderFechoResumo = function (ymd, funcionario) {
-    var r = V._resumoCaixa(ymd, funcionario);
+  V.renderFechoResumo = function (ymd, funcionario, unidade) {
+    var r = V._resumoCaixa(ymd, funcionario, unidade);
     var stats = document.getElementById("fcStats");
     // Uma coluna por forma de pagamento CONFIGURADA (ex.: Transferência,
     // Depósito), mais "Outras formas", total e nº de recibos.
@@ -1021,9 +1038,9 @@
       V._stat("Nº de recibos", r.recibos.length);
     var host = document.getElementById("fcRecibos");
     if (!host) return;
-    if (!r.recibos.length) { host.innerHTML = C.empty("", "Sem recibos para esta data/funcionário."); return; }
+    if (!r.recibos.length) { host.innerHTML = C.empty("", "Sem recibos para esta data, unidade e funcionário."); return; }
     var rows = r.recibos.map(function (p) {
-      return "<tr><td>" + U.esc(p.recibo) + "</td><td>" + U.esc(p.estudanteNome) + "</td><td>" + U.esc(p.emolumento) +
+      return "<tr><td>" + U.esc(D.numeroDoc(p)) + "</td><td>" + U.esc(p.estudanteNome) + "</td><td>" + U.esc(p.emolumento) +
         "</td><td>" + U.esc(p.formaPagamento || "") + "</td><td>" + U.esc(p.funcionario || "") +
         "</td><td class='text-right num'>" + U.moeda(p.valorPago) + "</td></tr>";
     }).join("");
@@ -1040,9 +1057,9 @@
     if (!host) return;
     var list = D.fechos().slice().sort(function (a, b) { return (a.fechadoEm || "") < (b.fechadoEm || "") ? 1 : -1; });
     if (!list.length) { host.innerHTML = C.empty("", "Ainda não há fechos guardados."); return; }
-    var admin = !window.MidasUsers || D.auth().perfil === "admin";
+    var admin = !window.MidasPerfil || window.MidasPerfil.direccao();
     var rows = list.map(function (f) {
-      return "<tr><td>" + U.dataPT(f.data) + "</td><td>" + U.esc(f.funcionario) + "</td>" +
+      return "<tr><td>" + U.esc(f.numero || "—") + "</td><td>" + U.dataPT(f.data) + "</td><td>" + U.esc(f.unidade || "Todas") + "</td><td>" + U.esc(f.funcionario) + "</td>" +
         "<td class='text-right num'>" + U.moeda(f.totalGeral) + "</td><td>" + (f.numRecibos || 0) + "</td>" +
         "<td><small>" + U.esc(f.fechadoPor || "") + "</small></td>" +
         '<td><div class="row-actions"><button class="btn btn-light btn-sm" data-fecho-print="' + f.id + '">Imprimir</button>' +
@@ -1050,7 +1067,7 @@
         (admin ? '<button class="btn btn-danger btn-sm" data-fecho-del="' + f.id + '">Eliminar</button>' : "") +
         "</div></td></tr>";
     }).join("");
-    host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Data</th><th>Funcionário</th><th class="text-right">Total</th><th>Recibos</th><th>Fechado por</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+    host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>N.º</th><th>Data</th><th>Unidade</th><th>Funcionário</th><th class="text-right">Total</th><th>Recibos</th><th>Fechado por</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
   };
 
   /* =======================================================================
@@ -1082,7 +1099,7 @@
       if (de && d < de) return false;
       if (ate && d > ate) return false;
       if (q) {
-        var hay = (p.recibo + " " + p.estudanteNome + " " + (p.contacto || "") + " " + p.curso + " " + U.dataPT(p.data)).toLowerCase();
+        var hay = ((p.recibo || "") + " " + (p.talao || "") + " " + p.estudanteNome + " " + (p.contacto || "") + " " + p.curso + " " + U.dataPT(p.data)).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
@@ -1094,7 +1111,7 @@
     V._recState.pagina = Math.min(nPr, Math.max(1, V._recState.pagina));
     var pageList = list.slice((V._recState.pagina - 1) * ppr, V._recState.pagina * ppr);
     var rows = pageList.map(function (p) {
-      return "<tr><td><strong>" + U.esc(p.recibo) + "</strong></td>" +
+      return "<tr><td><strong>" + U.esc(D.numeroDoc(p)) + "</strong></td>" +
         "<td>" + U.dataPT(p.data) + "</td>" +
         "<td>" + U.esc(p.estudanteNome) + "<br><small>" + U.esc(p.contacto || "") + "</small></td>" +
         "<td>" + U.esc(p.curso || "—") + "</td>" +
@@ -1113,7 +1130,7 @@
      ======================================================================= */
   V.relatorios = function () {
     var db = D.db();
-    return C.pageHead("Relatórios", "Relatórios filtráveis com impressão e exportação em PDF") +
+    return C.pageHead("Relatórios", "Relatórios por período, para imprimir ou guardar em PDF, Word e Excel") +
       '<div class="card mb"><div class="form-grid">' +
         '<div class="field"><label>Tipo de relatório</label><select id="relTipo">' +
           '<option value="matriculas">Matrículas (diário/período)</option>' +
@@ -1126,7 +1143,9 @@
           '<option value="porFuncionario">Por funcionário</option>' +
           '<option value="porPeriodo">Estudantes por período</option>' +
           '<option value="porUnidade">Estudantes por unidade</option>' +
-          '<option value="dividas">Dívidas (saldo em falta)</option>' +
+          '<option value="receitasUnidade">Receitas por unidade</option>' +
+          '<option value="numeracao">Recibos anulados e números em falta</option>' +
+          '<option value="dividas">Dívidas vencidas</option>' +
           '<option value="estagios">Estágios</option>' +
           '<option value="certificados">Certificados</option>' +
           '<option value="defesa">Defesa Final</option>' +
@@ -1137,9 +1156,9 @@
           '<button class="btn btn-primary" id="relGerar">Gerar relatório</button></div>' +
       "</div></div>" +
       '<div class="card"><div class="card-head"><h3 id="relTitulo">Pré-visualização</h3>' +
-        '<div class="flex"><button class="btn btn-light" id="relCsv">CSV</button>' +
-        '<button class="btn btn-light" id="relPrint">Imprimir</button>' +
-        '<button class="btn btn-gold" id="relPdf">Guardar PDF</button></div></div>' +
+        '<div class="flex"><button class="btn btn-light" id="relPrint">Imprimir</button>' +
+        '<button class="btn btn-light" id="relPdf">PDF</button><button class="btn btn-light" id="relDocx">Word</button>' +
+        '<button class="btn btn-light" id="relXlsx">Excel</button><button class="btn btn-light" id="relCsv">CSV</button></div></div>' +
         '<div id="relOut">' + C.empty("", "Escolha o tipo de relatório e clique em “Gerar relatório”.") + "</div></div>";
   };
 
@@ -1157,7 +1176,7 @@
       var ests = D.estudantes().filter(function (e) { return inRange(e.dataMatricula); }).sort(U.by("dataMatricula"));
       return {
         titulo: "Relatório de Matrículas", sub: rangeTxt,
-        headers: ["Data", "Matrícula", "Nome", "Curso", "Período", "Unidade", "Estado"],
+        headers: ["Data", "N.º de estudante", "Nome", "Curso", "Período", "Unidade", "Estado"],
         rows: ests.map(function (e) {
           return [U.dataPT(e.dataMatricula), U.esc(e.matricula), U.esc(e.nome), U.esc(e.curso), U.esc(e.periodo || ""), U.esc(e.unidade || ""), U.esc(e.estado)];
         }),
@@ -1166,19 +1185,34 @@
     }
     if (tipo === "pagamentos") {
       var pags = D.pagamentos().filter(function (p) { return inRange(p.data); }).sort(U.by("data"));
-      var tot = U.sum(pags, function (p) { return p.valorPago; });
+      var val = function (p) { return p.valorPago; }, tot = U.sum(pags.filter(D.ehRecebido), val);
+      var falta = U.sum(pags.filter(function (p) { return !p.anulado && !D.ehRecebido(p); }), val);
       return {
-        titulo: "Relatório de Pagamentos", sub: rangeTxt,
-        headers: ["Data", "Recibo", "Estudante", "Curso", "Emolumento", "Forma", "Valor (Kz)"],
+        titulo: "Relatório de Pagamentos", sub: rangeTxt + (falta ? " · Por confirmar (fora do total): " + U.moeda(falta) : ""),
+        headers: ["Data", "Número", "Estudante", "Curso", "Emolumento", "Forma", "Estado", "Valor (Kz)"],
         rows: pags.map(function (p) {
-          return [U.dataPT(p.data), U.esc(p.recibo), U.esc(p.estudanteNome), U.esc(p.curso || ""), U.esc(p.emolumento), U.esc(p.formaPagamento || ""), U.num(p.valorPago)];
+          return [U.dataPT(p.data), U.esc(D.numeroDoc(p)), U.esc(p.estudanteNome), U.esc(p.curso || ""), U.esc(p.emolumento), U.esc(p.formaPagamento || ""), p.anulado ? "Anulado" : D.ehRecebido(p) ? "Confirmado" : "Por confirmar", U.num(p.valorPago)];
         }),
-        totals: ["", "", "", "", "", "TOTAL", U.moeda(tot)]
+        totals: ["", "", "", "", "", "", "TOTAL RECEBIDO", U.moeda(tot)]
       };
+    }
+    if (tipo === "receitasUnidade") {
+      var byU = {};
+      D.pagamentosRecebidos().filter(function (p) { return inRange(p.data); }).forEach(function (p) { var k = p.unidade || "—"; byU[k] = byU[k] || { n: 0, t: 0 }; byU[k].n++; byU[k].t += Number(p.valorPago) || 0; });
+      var ku = Object.keys(byU).sort();
+      return { titulo: "Receitas por Unidade", sub: rangeTxt, headers: ["Unidade", "Nº recibos", "Total (Kz)"],
+        rows: ku.map(function (k) { return [U.esc(k), byU[k].n, U.num(byU[k].t)]; }), totals: ["TOTAL", ku.reduce(function (s, k) { return s + byU[k].n; }, 0), U.moeda(ku.reduce(function (s, k) { return s + byU[k].t; }, 0))] };
+    }
+    if (tipo === "numeracao") {
+      var an = D.anulados().filter(function (p) { return inRange(p.data); }), fal = D.lacunasRecibos();
+      return { titulo: "Recibos anulados e números em falta", sub: rangeTxt, headers: ["Recibo", "Situação", "Motivo", "Por", "Valor (Kz)"],
+        rows: an.map(function (p) { return [U.esc(D.numeroDoc(p)), "Anulado", U.esc(p.motivoAnulacao || ""), U.esc(p.anuladoPor || ""), U.num(p.valorOriginal)]; })
+          .concat(fal.map(function (n) { return [n, "Sem recibo registado", "Número gasto numa tentativa recusada ou falhada", "", ""]; })),
+        totals: ["", "", "", "Anulados / em falta", an.length + " / " + fal.length] };
     }
     if (tipo === "receitasMes") {
       var byMonth = {};
-      D.pagamentos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
+      D.pagamentosRecebidos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
         var k = U.ym(p.data); byMonth[k] = byMonth[k] || { count: 0, total: 0 };
         byMonth[k].count++; byMonth[k].total += Number(p.valorPago) || 0;
       });
@@ -1190,7 +1224,7 @@
         rows: keys.map(function (k) {
           return [U.mesAno(k + "-01"), byMonth[k].count, U.num(byMonth[k].total)];
         }),
-        totals: ["TOTAL", "", U.moeda(grand)]
+        totals: ["TOTAL", keys.reduce(function (s, k) { return s + byMonth[k].count; }, 0), U.moeda(grand)]
       };
     }
     if (tipo === "porCurso") {
@@ -1199,7 +1233,7 @@
         byC[e.curso] = byC[e.curso] || { mat: 0, pago: 0 };
         byC[e.curso].mat++;
       });
-      D.pagamentos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
+      D.pagamentosRecebidos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
         byC[p.curso] = byC[p.curso] || { mat: 0, pago: 0 };
         byC[p.curso].pago += Number(p.valorPago) || 0;
       });
@@ -1216,7 +1250,7 @@
     if (tipo === "porCategoria" || tipo === "porFormaPagamento") {
       var campo = tipo === "porCategoria" ? "categoria" : "formaPagamento";
       var by = {};
-      D.pagamentos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
+      D.pagamentosRecebidos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
         // Por categoria, rateia recibos multi-emolumento pelos seus itens (senão
         // o total do recibo era creditado todo à categoria do 1º item).
         if (campo === "categoria" && p.itens && p.itens.length) {
@@ -1243,7 +1277,7 @@
     }
     if (tipo === "porFuncionario") {
       var byF = {};
-      D.pagamentos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
+      D.pagamentosRecebidos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
         var k = p.funcionario || "—"; byF[k] = byF[k] || { count: 0, total: 0 };
         byF[k].count++; byF[k].total += Number(p.valorPago) || 0;
       });
@@ -1253,7 +1287,7 @@
         titulo: "Relatório por Funcionário", sub: rangeTxt,
         headers: ["Funcionário", "Nº recibos", "Total recebido (Kz)"],
         rows: fk.map(function (k) { return [U.esc(k), byF[k].count, U.num(byF[k].total)]; }),
-        totals: ["TOTAL", "", U.moeda(gf)]
+        totals: ["TOTAL", fk.reduce(function (s, k) { return s + byF[k].count; }, 0), U.moeda(gf)]
       };
     }
     if (tipo === "porPeriodo" || tipo === "porUnidade") {
@@ -1277,7 +1311,7 @@
       var le = D.estudantes().filter(function (e) { return inRange(e.dataMatricula); }).sort(U.by("dataMatricula"));
       return {
         titulo: "Relatório de Estudantes", sub: rangeTxt,
-        headers: ["Matrícula", "Nome", "Curso", "Período", "Unidade", "Estado", "Total pago"],
+        headers: ["Matrícula", "Nome", "Curso", "Período", "Unidade", "Estado", "Total pago (Kz)"],
         rows: le.map(function (e) {
           return [U.esc(e.matricula), U.esc(e.nome), U.esc(e.curso), U.esc(e.periodo || ""), U.esc(e.unidade || ""), U.esc(e.estado), U.num(idxE[e.id] || 0)];
         }),
@@ -1287,16 +1321,16 @@
     if (tipo === "dividas") {
       var idxD = D._totalPagoIndex();
       var devedores = D.estudantes().map(function (e) {
-        return { e: e, pago: idxD[e.id] || 0, divida: D.saldoDevedor(e, idxD) };
+        return { e: e, pago: idxD[e.id] || 0, divida: D.dividaVencida(e), futuro: D.resumoCobranca(e).futuro };
       }).filter(function (x) { return x.divida > 0; }).sort(function (a, b) { return b.divida - a.divida; });
       var totDiv = U.sum(devedores, function (x) { return x.divida; });
       return {
-        titulo: "Relatório de Dívidas", sub: rangeTxt,
-        headers: ["Matrícula", "Nome", "Curso", "Total pago (Kz)", "Em dívida (Kz)"],
+        titulo: "Relatório de Dívidas Vencidas", sub: rangeTxt,
+        headers: ["Matrícula", "Nome", "Curso", "Total pago (Kz)", "Dívida vencida (Kz)", "Prestações futuras (Kz)"],
         rows: devedores.map(function (x) {
-          return [U.esc(x.e.matricula), U.esc(x.e.nome), U.esc(x.e.curso), U.num(x.pago), U.num(x.divida)];
+          return [U.esc(x.e.matricula), U.esc(x.e.nome), U.esc(x.e.curso), U.num(x.pago), U.num(x.divida), U.num(x.futuro)];
         }),
-        totals: ["", "", "", "TOTAL EM DÍVIDA", U.moeda(totDiv)]
+        totals: ["", "", "", "DÍVIDA VENCIDA", U.moeda(totDiv), ""]
       };
     }
     if (tipo === "estagios" || tipo === "certificados" || tipo === "defesa") {
@@ -1309,11 +1343,11 @@
       // Rateia recibos multi-emolumento: só o item que casa conta (senão o total
       // do recibo era somado a estágios/certificados/defesa em duplicado).
       var pe = [];
-      D.pagamentos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
+      D.pagamentosRecebidos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
         if (p.itens && p.itens.length) {
           p.itens.forEach(function (it) {
             if (match(it.emolumento) || match(it.categoria)) {
-              pe.push({ data: p.data, recibo: p.recibo, estudanteNome: p.estudanteNome, curso: p.curso, emolumento: it.emolumento, valorPago: Number(it.valorPago) || 0 });
+              pe.push({ data: p.data, recibo: D.numeroDoc(p), estudanteNome: p.estudanteNome, curso: p.curso, emolumento: it.emolumento, valorPago: Number(it.valorPago) || 0 });
             }
           });
         } else if (match(p.emolumento) || match(p.categoria)) {
@@ -1327,7 +1361,7 @@
         titulo: titulos[tipo], sub: rangeTxt,
         headers: ["Data", "Recibo", "Estudante", "Curso", "Tipo", "Valor (Kz)"],
         rows: pe.map(function (p) {
-          return [U.dataPT(p.data), U.esc(p.recibo), U.esc(p.estudanteNome), U.esc(p.curso || ""), U.esc(p.emolumento), U.num(p.valorPago)];
+          return [U.dataPT(p.data), U.esc(D.numeroDoc(p)), U.esc(p.estudanteNome), U.esc(p.curso || ""), U.esc(p.emolumento), U.num(p.valorPago)];
         }),
         totals: ["", "", "", "", "TOTAL", U.moeda(totPe)]
       };
@@ -1361,7 +1395,7 @@
     var f = function (n, l, v, t) {
       return '<div class="field"><label>' + l + "</label><input type='" + (t || "text") + "' name='" + n + "' value='" + U.esc(v || "") + "'></div>";
     };
-    var logoP = s.logoPrincipal || U.assetURL("assets/logo.svg");
+    var logoP = s.logoPrincipal || U.assetURL("assets/logo.png");
     return '<form id="formInst" class="card"><div class="form-grid">' +
       '<div class="fieldset-title">Dados institucionais</div>' +
       f("instituicao", "Nome no ecrã (barra lateral e entrada)", s.instituicao) +
@@ -1387,52 +1421,29 @@
       '<div class="fieldset-title">Ano lectivo e moeda</div>' +
       '<div class="field"><label>Ano lectivo activo</label><select name="anoLectivo">' +
         U.optionList(["2024/2025", "2025/2026", "2026/2027", "2027/2028"], s.anoLectivo) + "</select></div>" +
-      f("anoLetivo", "Ano de numeração (ex.: 2026)", s.anoLetivo) +
+      f("anoLetivo", "Ano nos documentos (ex.: 2026)", s.anoLetivo) +
       '<div class="field"><label>Moeda</label><input value="Kwanza (Kz)" readonly disabled title="O sistema usa apenas o Kwanza angolano (Kz)"><input type="hidden" name="moeda" value="Kz"></div>' +
       '<div class="field"><label>Casas decimais</label><select name="casasDecimais">' +
         U.optionList(["0", "1", "2"], String(s.casasDecimais == null ? 2 : s.casasDecimais)) + "</select></div>" +
       '<div class="fieldset-title">Numeração automática</div>' +
-      f("prefixoMatricula", "Prefixo das matrículas", s.prefixoMatricula) +
-      f("digitosMatricula", "Dígitos das matrículas", s.digitosMatricula, "number") +
-      f("prefixoRecibo", "Prefixo dos recibos", s.prefixoRecibo) +
-      f("digitosRecibo", "Dígitos dos recibos", s.digitosRecibo, "number") +
-      '<div class="field"><label>Próximo nº de matrícula</label>' +
-        "<input type='number' name='seqMatricula' value='" + U.esc(s.seqMatricula || 1) + "' readonly title='Controlado automaticamente pela base de dados'>" +
-        '<span class="help">Automático — a base de dados garante um nº único e sequencial.</span></div>' +
-      '<div class="field"><label>Próximo nº de recibo</label>' +
-        "<input type='number' name='seqRecibo' value='" + U.esc(s.seqRecibo || 1) + "' readonly title='Controlado automaticamente pela base de dados'>" +
-        '<span class="help">Automático — a base de dados garante um nº único e sequencial.</span></div>' +
+      '<div style="grid-column:1/-1"><div class="table-wrap"><table class="data"><thead><tr><th>Documento</th><th>Próximo número</th></tr></thead><tbody>' +
+        [["estudante", "Número de estudante (fica o mesmo em todo o percurso)"], ["matricula", "Matrícula"], ["talao", "Talão provisório"], ["recibo", "Recibo"], ["declaracao", "Declaração"], ["caixa", "Fecho de caixa"], ["estagio", "Processo de estágio"]].map(function (x) {
+          return "<tr><td>" + x[1] + "</td><td>" + U.esc(D.PREFIXOS[x[0]] + "-AAAA-000000 · " + D.verNumero(x[0])) + "</td></tr>"; }).join("") +
+        '</tbody></table></div><span class="help">Cada documento tem a sua sequência, comum a todas as unidades, e recomeça em 000001 em cada ano civil (hora de Luanda). Os documentos já emitidos não mudam.</span></div>' +
       "</div>" +
-      '<p class="help">Pré-visualização: matrícula <strong>' + U.esc(D.peekMatricula()) + "</strong> · recibo <strong>" + U.esc(D.peekRecibo()) + "</strong></p>" +
       "<div class='form-actions'><button type='submit' class='btn btn-primary'>Guardar</button></div></form>";
   };
   // ---- Aparência do sistema ----
   V.cfgAparencia = function () {
-    var s = D.db().settings;
-    var temas = ["Verde Midas", "Azul Executivo", "Verde Escuro Institucional", "Preto Premium"];
-    var sw = { "Verde Midas": "#0f4d3a", "Azul Executivo": "#155e8c", "Verde Escuro Institucional": "#0c5a3f", "Preto Premium": "#16181c" };
-    var cards = temas.map(function (t) {
-      return '<div class="tema-card' + (s.tema === t ? " sel" : "") + '" data-tema="' + U.esc(t) + '">' +
-        '<span class="tema-swatch" style="background:' + sw[t] + '"></span><strong>' + U.esc(t) + "</strong></div>";
-    }).join("");
-    var cor = function (n, l, v) {
-      return '<div class="field"><label>' + l + '</label><input type="color" name="' + n + '" value="' + (v || "#0f4d3a") + '"></div>';
+    var noite = document.documentElement.getAttribute("data-theme") === "dark";
+    var cor = function (c, n) {
+      return '<div class="marca-cor"><i style="background:' + c + '"></i><strong>' + n + "</strong><small>" + c + "</small></div>";
     };
-    return '<form id="formAparencia" class="card"><div class="card-head"><h3>Aparência do sistema</h3>' +
-      '<button type="button" class="btn btn-light" id="apModo">Modo: ' + (s.modo === "noite" ? "Noite" : "Dia") + "</button></div>" +
-      '<div class="fieldset-title" style="margin-top:0">Temas pré-definidos</div>' +
-      '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:8px" id="temaCards">' + cards + "</div>" +
-      '<input type="hidden" name="tema" id="temaInput" value="' + U.esc(s.tema) + '">' +
-      '<div class="fieldset-title">Cores personalizadas (substituem o tema)</div>' +
-      '<label class="flex" style="font-size:13px;font-weight:600;margin-bottom:10px">' +
-        '<input type="checkbox" name="usarCores" id="apUsarCores" ' + (s.corPrincipal ? "checked" : "") + "> Usar cores personalizadas</label>" +
-      '<div class="form-grid">' +
-        cor("corPrincipal", "Cor principal", s.corPrincipal) +
-        cor("corSecundaria", "Cor secundária", s.corSecundaria) +
-        cor("corBotao", "Cor dos botões", s.corBotao) +
-      "</div>" +
-      '<div class="form-actions"><button type="button" class="btn btn-light" id="apPrever">Pré-visualizar</button>' +
-        '<button type="submit" class="btn btn-primary">Guardar aparência</button></div></form>';
+    return '<div class="card"><div class="card-head"><h3>Aparência do sistema</h3>' +
+      '<button type="button" class="btn btn-light" id="apModo">Modo: ' + (noite ? "Noite" : "Dia") + "</button></div>" +
+      '<p class="help">As cores e a letra são as da marca e são iguais em todos os computadores. O logótipo muda-se no separador Instituição.</p>' +
+      '<div class="marca-cores">' + cor("#008F00", "Verde") + cor("#053565", "Azul-marinho") + cor("#FFFFFF", "Branco") +
+        cor("#F5F7FA", "Fundo") + cor("#172033", "Texto") + "</div></div>";
   };
   // ---- Emolumentos e Valores (cadastro completo) ----
   V.cfgEmolumentos = function () {
@@ -1556,7 +1567,7 @@
   };
 
   // ---- Utilizadores (apenas administrador) ----
-  V.PERFIS = ["admin", "directora", "secretaria", "financeiro", "coordenador"];
+  V.PERFIS = ["admin", "directora", "secretaria", "financeiro", "coordenador", "coordenador_estagios", "professor", "delegado"];
   V.cfgUtilizadores = function () {
     return '<div class="card mb"><div class="card-head"><h3>Criar utilizador</h3></div>' +
       '<p class="help">Crie acessos para a equipa. Pode usar um <strong>nome de utilizador</strong> ' +
@@ -1585,6 +1596,7 @@
       return "<tr>" +
         "<td><strong>" + U.esc(u.nome || "—") + "</strong><br><small>" + U.esc(u.utilizador || "") + "</small></td>" +
         "<td>" + sel + "</td>" +
+        '<td><select class="userUnidade" data-id="' + u.id + '"><option value="">Todas / nenhuma</option>' + U.optionList(D.load().unidades || [], u.unidade || "") + "</select></td>" +
         "<td>" + (u.ativo ? '<span class="badge">Ativo</span>' : '<span class="badge gold">Inativo</span>') + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-user-pass="' + u.id + '">Redefinir senha</button>' +
@@ -1594,7 +1606,7 @@
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-      "<th>Utilizador</th><th>Perfil</th><th>Estado</th><th>Ações</th>" +
+      "<th>Utilizador</th><th>Perfil</th><th>Unidade</th><th>Estado</th><th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
       '<p class="help mt">' + users.length + " utilizador(es).</p>";
   };
@@ -1603,7 +1615,7 @@
     return '<div class="card"><div class="card-head"><h3>Importação em massa</h3></div>' +
       '<p class="help">Cole dados CSV (ou carregue um ficheiro <code>.csv</code>). A 1ª linha são os cabeçalhos.<br>' +
       "<strong>Estudantes:</strong> <code>nome;contacto;curso;bi;whatsapp;periodo;unidade;dataMatricula;estado</code><br>" +
-      "<strong>Pagamentos:</strong> <code>estudante;valor;categoria;forma;data</code> (estudante = nome ou nº de matrícula)</p>" +
+      "<strong>Pagamentos:</strong> <code>estudante;valor;categoria;forma;data</code> (estudante = nome ou n.º de estudante)</p>" +
       '<div class="form-grid">' +
         '<div class="field"><label>Tipo de dados</label><select id="impTipo">' + U.optionList(["Estudantes", "Pagamentos"]) + "</select></div>" +
         '<div class="field"><label>Ficheiro CSV</label><input type="file" accept=".csv,text/csv" id="impFile"></div>' +
@@ -1700,7 +1712,7 @@
     if (!host || !window.MidasSync || !window.MidasSync.falhas) return;
     var f = window.MidasSync.falhas();
     if (!f.length) { host.innerHTML = C.empty("", "Sem falhas pendentes."); return; }
-    var accao = { upsert: "Gravar", delete: "Eliminar" };
+    var accao = { upsert: "Gravar", fusao: "Alterar", patch: "Alterar", update: "Alterar", delete: "Eliminar" };
     var rows = f.map(function (op) {
       var o = op.obj || {};
       var ref = o.recibo || o.matricula || o.nome || o.id || op.id || "";
@@ -1718,7 +1730,7 @@
     if (!list.length) { host.innerHTML = C.empty("", "A reciclagem está vazia."); return; }
     var rows = list.map(function (it) {
       var r = it.registo || {};
-      var desc = it.tipo === "estudante" ? (r.nome + " · " + r.matricula) : (r.recibo + " · " + r.estudanteNome + " · " + U.moeda(r.valorPago));
+      var desc = it.tipo === "estudante" ? (r.nome + " · " + r.matricula) : (D.numeroDoc(r) + " · " + r.estudanteNome + " · " + U.moeda(r.valorPago));
       return "<tr><td>" + (it.tipo === "estudante" ? "Estudante" : "Pagamento") + "</td>" +
         "<td>" + U.esc(desc) + "</td><td>" + U.dataHoraPT(it.eliminadoEm) + "</td>" +
         '<td><button class="btn btn-primary btn-sm" data-lixo-restore="' + it.id + '">Restaurar</button></td></tr>';
@@ -1822,7 +1834,7 @@
     return '<div class="print-sheet" id="mapaEstagiosDoc">' +
       '<div class="ps-head"><div><h2>Mapa de Estágios</h2><div>' + U.dataPT(U.hoje()) + " · " + list.length + " registo(s)</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(s.razaoSocial || s.instituicao) + "</strong></div></div>" +
-      "<table><thead><tr><th>Estudante</th><th>Matrícula</th><th>Curso</th><th>Tipo</th><th>Local</th><th>Supervisor</th><th>Período</th><th>Duração</th><th>Estado</th></tr></thead><tbody>" +
+      "<table><thead><tr><th>Estudante</th><th>N.º de estudante</th><th>Curso</th><th>Tipo</th><th>Local</th><th>Supervisor</th><th>Período</th><th>Duração</th><th>Estado</th></tr></thead><tbody>" +
       linhas + "</tbody></table>" + C._docFoot() + "</div>";
   };
   V.editarEstagio = function (id) {
@@ -1842,7 +1854,7 @@
           '<input id="esgNome" list="esgList" autocomplete="off" placeholder="Escreva o nome..." value="' + (e.estudanteNome ? U.esc(e.estudanteNome) : "") + '">' +
           '<datalist id="esgList">' + estList + "</datalist>" +
           '<input type="hidden" name="estudanteId" id="esgId" value="' + (e.estudanteId || "") + '"></div>' +
-        f("matricula", "Nº de matrícula", "text", e.matricula) +
+        f("matricula", "N.º de estudante", "text", e.matricula) +
         f("contacto", "Contacto", "tel", e.contacto) +
         '<div class="field"><label>Curso</label><input name="curso" id="esg_curso" list="esgCursos" value="' + U.esc(e.curso || "") + '">' +
           '<datalist id="esgCursos">' + D.cursos().map(function (c) { return '<option value="' + U.esc(c.nome) + '"></option>'; }).join("") + "</datalist></div>" +
@@ -1926,13 +1938,15 @@
     });
   };
   V._estagioCurricular = function (estId) {
-    return D.estagiosDeEstudante(estId).filter(function (e) { return e.tipo === "Curricular"; })
+    var cols = (D.registos ? D.registos("colocacao") : []).filter(function (c) { return c.estudanteId === estId && c.tipoEstagio === "Curricular"; }).map(function (c) {
+      var h = D.registoById(c.hospitalId); return { tipo: "Curricular", estado: c.estado, dataInicio: c.inicio, dataFim: c.fim, local: h ? h.nome : "", nota: c.nota }; });
+    return cols.concat(D.estagiosDeEstudante(estId)).filter(function (e) { return e.tipo === "Curricular"; })
       .sort(function (a, b) { return (a.dataInicio || "") < (b.dataInicio || "") ? 1 : -1; })[0];
   };
   V.renderAptidao = function () {
-    var q = (document.getElementById("aptSearch").value || "").toLowerCase();
-    var fc = document.getElementById("aptCurso").value;
-    var fe = document.getElementById("aptEstado").value;
+    var q = ((document.getElementById("aptSearch") || {}).value || "").toLowerCase();
+    var fc = ((document.getElementById("aptCurso") || {}).value || "");
+    var fe = ((document.getElementById("aptEstado") || {}).value || "");
     var avals = D.estudantes().filter(function (e) {
       if (fc && e.curso !== fc) return false;
       if (q && (e.nome + " " + e.matricula).toLowerCase().indexOf(q) < 0) return false;
@@ -1974,7 +1988,7 @@
     var eg = V._estagioCurricular(est.id);
     var pags = D.pagamentosDeEstudante(est.id).sort(U.by("data"));
     var pagRows = pags.length ? pags.map(function (p) {
-      return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(p.recibo || "") + "</td><td>" + U.esc(p.emolumento || "") +
+      return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(D.numeroDoc(p)) + "</td><td>" + U.esc(p.emolumento || "") +
         "</td><td class='text-right num'>" + U.moeda(p.valorPago) + "</td></tr>";
     }).join("") : "<tr><td colspan='4' style='text-align:center;color:#888'>Sem pagamentos.</td></tr>";
     var critList = r.criterios.map(function (c) {
@@ -2066,6 +2080,7 @@
     if (hid && hid.value) setChip(D.estudanteById(hid.value));
   };
 
+  function vePag() { return !window.MidasPerfil || window.MidasPerfil.vePagamentos(); }
   V.turmas = function (params) {
     if (params && params.turma) return V._turmaDetalhe(params.turma);
     return C.pageHead("Turmas", "Turmas geradas automaticamente por curso, período e ano letivo.") +
@@ -2104,8 +2119,8 @@
         '<p class="help" style="margin:0 0 10px">' + U.esc(t.periodo) + " · " + U.esc(t.anoLectivo) + "</p>" +
         '<div class="turma-nums">' +
           '<span><strong>' + t.total + "</strong> estudantes</span>" +
-          '<span class="crit-ok"><strong>' + t.regularizados + "</strong> regularizados</span>" +
-          '<span class="crit-no"><strong>' + t.comDivida + "</strong> com dívida</span>" +
+          (vePag() ? '<span class="crit-ok"><strong>' + t.regularizados + "</strong> regularizados</span>" +
+          '<span class="crit-no"><strong>' + t.comDivida + "</strong> com dívida</span>" : "") +
         "</div></div>";
     }).join("");
     host.innerHTML = stats + '<div class="grid three-col">' + cards + "</div>";
@@ -2122,12 +2137,12 @@
       '<button class="btn btn-light" id="tuConferir">Conferir lista colada</button>') +
       '<div class="card mb"><div class="grid stats">' +
         V._stat("Estudantes", t.total, { icon: "users" }) +
-        V._stat("Regularizados", t.regularizados, { icon: "userCheck", accent: "green" }) +
-        V._stat("Com dívida", t.comDivida, { icon: "alert", accent: "danger" }) + "</div></div>" +
+        (vePag() ? V._stat("Regularizados", t.regularizados, { icon: "userCheck", accent: "green" }) +
+        V._stat("Com dívida", t.comDivida, { icon: "alert", accent: "danger" }) : "") + "</div></div>" +
       '<div class="card"><div class="toolbar">' +
         '<div class="search-box"><input id="tuEstSearch" placeholder="Filtrar por nome / matrícula…"></div>' +
         '<div class="field"><label>Estado</label><select id="tuEstEstado"><option value="">Todos</option>' + U.optionList(["ativo", "pendente", "concluído", "desistente"]) + "</select></div>" +
-        '<div class="field"><label>Situação</label><select id="tuEstFin"><option value="">Todas</option>' + U.optionList(["Regularizados", "Com dívida"]) + "</select></div>" +
+        (vePag() ? '<div class="field"><label>Situação</label><select id="tuEstFin"><option value="">Todas</option>' + U.optionList(["Regularizados", "Com dívida"]) + "</select></div>" : "") +
       '</div><div id="tuEstTable"></div></div>';
   };
   V._turmaEstudantesFiltrados = function () {
@@ -2136,10 +2151,9 @@
     var q = D._normNome((document.getElementById("tuEstSearch") || {}).value || "");
     var fe = (document.getElementById("tuEstEstado") || {}).value || "";
     var ff = (document.getElementById("tuEstFin") || {}).value || "";
-    var idxT = D._totalPagoIndex();
     return t.estudantes.filter(function (e) {
       if (fe && e.estado !== fe) return false;
-      if (ff) { var dv = D.saldoDevedor(e, idxT) > 0; if (ff === "Com dívida" && !dv) return false; if (ff === "Regularizados" && dv) return false; }
+      if (ff) { var dv = D.dividaVencida(e) > 0; if (ff === "Com dívida" && !dv) return false; if (ff === "Regularizados" && dv) return false; }
       if (q && D._normNome((e.nome || "") + " " + (e.matricula || "") + " " + (e.contacto || "")).indexOf(q) < 0) return false;
       return true;
     }).sort(function (a, b) { return (a.nome || "") < (b.nome || "") ? -1 : 1; });
@@ -2149,25 +2163,25 @@
     if (!host) return;
     var list = V._turmaEstudantesFiltrados();
     if (!list.length) { host.innerHTML = C.empty("", "Sem estudantes para mostrar."); return; }
-    var idxTR = D._totalPagoIndex();
+    var idxTR = D._totalPagoIndex(), vp = vePag();
     var rows = list.map(function (e, i) {
-      var pago = idxTR[e.id] || 0, saldo = D.saldoDevedor(e, idxTR), up = D.ultimoPagamentoDe(e.id);
+      var pago = idxTR[e.id] || 0, saldo = D.dividaVencida(e), up = D.ultimoPagamentoDe(e.id);
       return "<tr><td>" + (i + 1) + "</td>" +
         "<td><strong>" + U.esc(e.nome) + "</strong></td>" +
         "<td>" + U.esc(e.matricula || "—") + "</td><td>" + U.esc(e.contacto || "—") + "</td>" +
         "<td>" + U.esc(e.periodo || "—") + "</td><td>" + C.estadoBadge(e.estado) + "</td>" +
-        "<td class='text-right num'>" + U.moeda(pago) + "</td>" +
+        (vp ? "<td class='text-right num'>" + U.moeda(pago) + "</td>" +
         "<td class='text-right num'>" + (saldo > 0 ? '<span class="crit-no">' + U.moeda(saldo) + "</span>" : "—") + "</td>" +
-        "<td>" + (up ? U.dataPT(up.data) : "—") + "</td>" +
+        "<td>" + (up ? U.dataPT(up.data) : "—") + "</td>" : "") +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-est-view="' + e.id + '">Ver</button>' +
-          '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagamento</button>' +
-          '<button class="btn btn-light btn-sm" data-est-extrato="' + e.id + '">Extrato</button>' +
+          (vp ? '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagar</button>' +
+          '<button class="btn btn-light btn-sm" data-est-extrato="' + e.id + '">Extrato</button>' : "") +
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-      "<th>Nº</th><th>Nome</th><th>Matrícula</th><th>Contacto</th><th>Período</th><th>Estado</th>" +
-      '<th class="text-right">Total pago</th><th class="text-right">Em dívida</th><th>Último pag.</th><th>Ações</th>' +
+      "<th>Nº</th><th>Nome</th><th>N.º de estudante</th><th>Contacto</th><th>Período</th><th>Estado</th>" +
+      (vp ? '<th class="text-right">Total pago</th><th class="text-right">Dívida vencida</th><th>Último pag.</th>' : "") + "<th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div><p class='help mt'>" + list.length + " estudante(s).</p>";
   };
   // §10 — conferir lista de nomes colada (não cria estudantes; só confere)
@@ -2199,4 +2213,5 @@
   };
 
   window.V = V;
+  if (D.desenharEmLote) D.desenharEmLote(V, ["dashboard", "_devedoresFiltrados", "buildReport", "renderTurmaEstudantes", "_turmaEstudantesFiltrados"]);
 })(window);

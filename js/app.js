@@ -90,31 +90,22 @@
   })();
 
   /* ---- Aparência (temas, cores, modo dia/noite) ------------------------- */
-  var TEMAS = {
-    "Verde Midas":              { brandTop: "#072720", brandBottom: "#082e37", primary: "#0f4d3a", primaryHover: "#146449", heroMid: "#0b3f4c", heroEnd: "#12647a", accent: "#c9a24b", accentHover: "#a07f2f" },
-    "Azul Executivo":           { brandTop: "#0a2a43", brandBottom: "#0c1f33", primary: "#155e8c", primaryHover: "#1c75ad", heroMid: "#0f4a73", heroEnd: "#2a83b8", accent: "#cf9b3f", accentHover: "#a87d2c" },
-    "Verde Escuro Institucional": { brandTop: "#04231a", brandBottom: "#062b22", primary: "#0c5a3f", primaryHover: "#11744f", heroMid: "#063a2c", heroEnd: "#0c7a57", accent: "#c9a24b", accentHover: "#9c7a2c" },
-    "Preto Premium":            { brandTop: "#0c0d0f", brandBottom: "#16181c", primary: "#23262c", primaryHover: "#33373f", heroMid: "#1a1c20", heroEnd: "#2a2e35", accent: "#caa44c", accentHover: "#a8853a" }
-  };
-  // Aparência (sistema de design premium): paleta/tema/sidebar/densidade via
-  // atributos em <html>, persistidos em localStorage (+ settings p/ sincronizar).
-  var APARENCIA_DEF = { palette: "slate", theme: "light", sidebar: "executive", density: "comfortable" };
+  // Aparência: as cores são as da marca e não se trocam; só o modo dia/noite, a barra lateral e a densidade, via
+  // atributos em <html>, guardados só neste computador.
+  var APARENCIA_DEF = { theme: "light", sidebar: "executive", density: "comfortable" };
   function lerAparencia() {
-    var s = (D.db && D.db().settings) || {};
     return {
-      palette: localStorage.getItem("midas_palette") || s.paleta || APARENCIA_DEF.palette,
-      theme: localStorage.getItem("midas_theme") || (s.modo === "noite" ? "dark" : APARENCIA_DEF.theme),
+      theme: localStorage.getItem("midas_theme") || APARENCIA_DEF.theme,
       sidebar: localStorage.getItem("midas_sidebar") || APARENCIA_DEF.sidebar,
       density: localStorage.getItem("midas_density") || APARENCIA_DEF.density
     };
   }
   function marcarAparencia(a) {
-    // O CSS do design system usa .sel (paletas) e .on (segmentos), não .active.
+    // O CSS do design system usa .on nos segmentos, não .active.
     var mark = function (sel, attr, val, cls) {
       var els = document.querySelectorAll(sel);
       for (var i = 0; i < els.length; i++) els[i].classList.toggle(cls, els[i].getAttribute(attr) === val);
     };
-    mark(".pal-opt", "data-pal", a.palette, "sel");
     mark("#themeSeg [data-theme-set]", "data-theme-set", a.theme, "on");
     mark("#sideSeg [data-side-set]", "data-side-set", a.sidebar, "on");
     mark("#densSeg [data-dens-set]", "data-dens-set", a.density, "on");
@@ -122,7 +113,6 @@
   function applyAparencia() {
     var a = lerAparencia();
     var r = document.documentElement;
-    r.setAttribute("data-palette", a.palette);
     r.setAttribute("data-theme", a.theme);
     r.setAttribute("data-sidebar", a.sidebar);
     r.setAttribute("data-density", a.density);
@@ -134,12 +124,9 @@
   }
   // Define uma preferência de aparência e persiste (localStorage + settings).
   function setAparencia(chave, valor) {
-    var mapL = { palette: "midas_palette", theme: "midas_theme", sidebar: "midas_sidebar", density: "midas_density" };
+    var mapL = { theme: "midas_theme", sidebar: "midas_sidebar", density: "midas_density" };
     try { localStorage.setItem(mapL[chave], valor); } catch (e) {}
-    var s = D.db().settings;
-    if (chave === "palette") s.paleta = valor;
-    if (chave === "theme") s.modo = (valor === "dark" ? "noite" : "dia");
-    D.save();
+    // É uma preferência deste computador: não muda o ecrã dos outros utilizadores.
     applyAparencia();
   }
   window.applyAparencia = applyAparencia;
@@ -156,6 +143,10 @@
     recibos: { title: "Recibos", render: V.recibos, after: afterRecibos },
     midas: { title: "MIDAS 2026", render: V.midas, after: afterMidas },
     crm: { title: "CRM WhatsApp", render: V.crm, after: afterCrm },
+    importar: { title: "Importar do Excel", render: function () { return V.importar(); }, after: function () { V.afterImportar(); } },
+    financas: { title: "Finanças e Stock", render: function () { return V.financas(); }, after: function () { V.afterFinancas(); } },
+    academico: { title: "Académico e Estágios", render: function () { return V.academico(); }, after: function () { V.afterAcademico(); } },
+    operacao: { title: "Operação", render: function () { return V.operacao(); }, after: function () { V.afterOperacao(); } },
     relatorios: { title: "Relatórios", render: V.relatorios, after: afterRelatorios },
     config: { title: "Configurações", render: V.config, after: afterConfig }
   };
@@ -182,6 +173,7 @@
     render: function (route) {
       route = route || "dashboard";
       if (!ROUTES[route]) route = "dashboard";
+      var perm = window.MidasPerfil && window.MidasPerfil.rotas(); if (perm && perm.indexOf(route) < 0) route = perm[0];
       this.current = route;
       var view = document.getElementById("view");
       view.innerHTML = '<div class="page view-enter">' + ROUTES[route].render(this.params) + "</div>";
@@ -253,13 +245,14 @@
   }
   function exportTurmaCSV() {
     var t = D.turmaById(V._turmaAtual); if (!t) return;
+    var vp = !window.MidasPerfil || window.MidasPerfil.vePagamentos();
     var rows = V._turmaEstudantesFiltrados().map(function (e) {
       var up = D.ultimoPagamentoDe(e.id);
-      return [e.nome, e.matricula || "", e.contacto || "", e.curso || "", e.periodo || "", e.estado || "",
-        U.num(D.totalPagoEstudante(e.id)), U.num(D.saldoDevedor(e)), up ? U.ymd(up.data) : ""];
+      return [e.nome, e.matricula || "", e.contacto || "", e.curso || "", e.periodo || "", e.estado || ""]
+        .concat(vp ? [U.num(D.totalPagoEstudante(e.id)), U.num(D.saldoDevedor(e)), up ? U.ymd(up.data) : ""] : []);
     });
     U.exportCSV("turma_" + (t.curso + "_" + t.periodo).replace(/\s+/g, "-") + ".csv",
-      ["Nome", "Matrícula", "Contacto", "Curso", "Período", "Estado", "Total pago", "Em dívida", "Último pagamento"], rows);
+      ["Nome", "Matrícula", "Contacto", "Curso", "Período", "Estado"].concat(vp ? ["Total pago", "Em dívida", "Último pagamento"] : []), rows);
   }
   function printTurma() {
     var t = D.turmaById(V._turmaAtual); if (!t) return;
@@ -294,18 +287,22 @@
 
   function afterFecho() {
     var hoje = U.hoje();
+    var unidadeFecho = function () { return document.getElementById("fcUnidade").value || "Todas"; };
+    var falta = D.caixaPorFechar(window.MidasPerfil ? window.MidasPerfil.unidade() : "");
+    if (falta && falta.unidade) document.getElementById("fcUnidade").value = falta.unidade;
     var calc = function () {
       var data = document.getElementById("fcData").value || hoje;
       var func = document.getElementById("fcFunc").value || "";
-      V.renderFechoResumo(data, func);
+      V.renderFechoResumo(data, func, unidadeFecho());
     };
-    document.getElementById("fcData").value = hoje;
+    document.getElementById("fcData").value = falta ? falta.dia : hoje;
     document.getElementById("fcData").addEventListener("change", calc);
     document.getElementById("fcFunc").addEventListener("change", calc);
+    document.getElementById("fcUnidade").addEventListener("change", calc);
     calc();
     V.renderFechosGuardados();
 
-    document.getElementById("fcGuardar").onclick = function () {
+    if (document.getElementById("fcGuardar")) document.getElementById("fcGuardar").onclick = function () {
       var perfil = D.auth().perfil;
       if (window.MidasUsers && perfil !== "admin" && perfil !== "directora") {
         C.toast("Apenas o Administrador/Diretora pode fechar o caixa.", "err"); return;
@@ -313,37 +310,47 @@
       var btn = this; btn.disabled = true;
       // Traz os pagamentos mais recentes do servidor ANTES de fechar, para o
       // fecho não omitir recibos registados por outra secretária.
-      var pronto = (window.MidasSync && window.MidasSync.rehidratar) ? window.MidasSync.rehidratar(false) : Promise.resolve();
+      var pronto = (window.MidasSync && window.MidasSync.rehidratar) ? window.MidasSync.rehidratar(false, true) : Promise.resolve();
       pronto.then(function () { btn.disabled = false; gravarFecho(); });
     };
     function gravarFecho() {
+      // A pessoa mudou de página enquanto se actualizavam os pagamentos: não fecha nada.
+      if (!document.getElementById("fcData")) { C.toast("O fecho não foi gravado: a página mudou. Volte a Fecho de Caixa.", "err"); return; }
       var data = document.getElementById("fcData").value || hoje;
-      var func = document.getElementById("fcFunc").value || "";
-      var resumo = V._resumoCaixa(data, func);
-      if (!resumo.recibos.length) { C.toast("Não há recibos para esta data/funcionário.", "err"); return; }
+      var func = document.getElementById("fcFunc").value || "", un = unidadeFecho();
+      var resumo = V._resumoCaixa(data, func, un);
+      if (!resumo.recibos.length) { C.toast("Não há recibos para esta data, unidade e funcionário.", "err"); return; }
+      var repetido = func ? "" : D.erroFecho(data, un);
+      if (repetido) { C.toast(repetido, "err"); return; }
+      // Sequência: confirmação → recibo → fecho. Não se fecha um dia com talões por confirmar.
+      var porConf = resumo.recibos.filter(function (p) { return p.confirmado === false && !p.anulado; });
+      if (porConf.length) { C.toast("Há " + porConf.length + " pagamento(s) deste dia por confirmar. A Direcção tem de confirmar ou anular antes do fecho.", "err"); return; }
       var a = D.auth();
       var fecho = {
-        data: data, funcionario: func || "Todos",
+        data: data, unidade: un, funcionario: func || "Todos",
         totais: resumo.totais, porEmol: resumo.porEmol, porFunc: resumo.porFunc,
         totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
-        recibos: resumo.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
+        recibos: resumo.recibos.map(function (p) { return { recibo: D.numeroDoc(p), estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
         observacoes: document.getElementById("fcObs").value || "",
         estado: "fechado", fechadoPor: a.nome || a.user, fechadoEm: U.agoraISO()
       };
-      D.saveFecho(fecho);
-      C.toast("Fecho de caixa guardado.", "ok");
-      V.renderFechosGuardados();
+      (func ? Promise.resolve("") : D.alocarNumero("caixa")).then(function (n) {
+        if (n) fecho.numero = n;
+        return D.gravarFecho ? D.gravarFecho(fecho) : D.saveFecho(fecho);
+      }).then(function () {
+        C.toast("Fecho de caixa " + (fecho.numero ? fecho.numero + " " : "") + "guardado (" + un + ").", "ok"); V.renderFechosGuardados();
+      }).catch(function (e) { C.toast(e.message, "err"); V.renderFechosGuardados(); });
     };
     // Constrói o documento de fecho a partir dos campos atuais.
     var construirFecho = function () {
       var data = document.getElementById("fcData").value || hoje;
-      var func = document.getElementById("fcFunc").value || "";
-      var resumo = V._resumoCaixa(data, func);
+      var func = document.getElementById("fcFunc").value || "", un = unidadeFecho();
+      var resumo = V._resumoCaixa(data, func, un);
       return { data: data, html: C.fechoHTML({
-        data: data, funcionario: func || "Todos", totais: resumo.totais,
+        data: data, unidade: un, funcionario: func || "Todos", totais: resumo.totais,
         porEmol: resumo.porEmol, porFunc: resumo.porFunc,
         totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
-        recibos: resumo.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
+        recibos: resumo.recibos.map(function (p) { return { recibo: D.numeroDoc(p), estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
         observacoes: document.getElementById("fcObs").value || ""
       }) };
     };
@@ -368,7 +375,7 @@
       var list = V._devedoresFiltrados();
       if (!list.length) { C.toast("Sem devedores para exportar.", "err"); return; }
       U.exportCSV("devedores-" + U.hoje() + ".csv",
-        ["Matrícula", "Nome", "Curso", "Contacto", "Vencido (Kz)", "A vencer (Kz)", "Total em dívida (Kz)", "Último lembrete"],
+        ["Matrícula", "Nome", "Curso", "Contacto", "Dívida vencida (Kz)", "Prestações futuras (Kz)", "Saldo contratual (Kz)", "Último lembrete"],
         list.map(function (x) {
           return [x.e.matricula || "", x.e.nome || "", x.e.curso || "", x.e.contacto || "",
             U.num(x.cob.vencido), U.num(x.cob.futuro), U.num(x.divida), x.e.ultimoLembrete ? U.ymd(x.e.ultimoLembrete) : ""];
@@ -390,17 +397,20 @@
   }
 
   function afterRelatorios() {
+    App._lastReport = null;
     document.getElementById("relGerar").onclick = gerarRelatorio;
     document.getElementById("relPrint").onclick = function () {
       if (!document.getElementById("reportDoc")) { C.toast("Gere um relatório primeiro.", "err"); return; }
       U.printElement("reportDoc", document.getElementById("relTitulo").textContent);
     };
-    document.getElementById("relPdf").onclick = function () {
-      if (!document.getElementById("reportDoc")) { C.toast("Gere um relatório primeiro.", "err"); return; }
-      var b = this; b.disabled = true; var t = b.textContent; b.textContent = "A gerar…";
-      C.toast("A gerar o PDF do relatório…", "ok");
-      U.baixarPDF("reportDoc", document.getElementById("relTitulo").textContent).then(function () { b.disabled = false; b.textContent = t; });
-    };
+    // Ficheiros verdadeiros, com as mesmas linhas e o mesmo total do relatório no ecrã.
+    [["relPdf", "pdf"], ["relDocx", "docx"], ["relXlsx", "xlsx"]].forEach(function (x) {
+      document.getElementById(x[0]).onclick = function () {
+        if (!App._lastReport) { C.toast("Gere um relatório primeiro.", "err"); return; }
+        try { window.MidasDescarregar.ficheiro(x[1], window.MidasDescarregar.docDe(App._lastReport)); }
+        catch (e) { C.toast("Não foi possível criar o ficheiro: " + e.message, "err"); }
+      };
+    });
     document.getElementById("relCsv").onclick = function () {
       if (!App._lastReport) { C.toast("Gere um relatório primeiro.", "err"); return; }
       var r = App._lastReport;
@@ -491,7 +501,7 @@
       reader.readAsDataURL(file);
     };
     document.getElementById("logoRemover").onclick = function () {
-      pendingLogo = ""; document.getElementById("logoPrev").src = U.assetURL("assets/logo.svg");
+      pendingLogo = ""; document.getElementById("logoPrev").src = U.assetURL("assets/logo.png");
       C.toast("Logótipo será removido ao guardar.", "ok");
     };
     document.getElementById("formInst").addEventListener("submit", function (ev) {
@@ -499,13 +509,8 @@
       var fd = new FormData(ev.target);
       var s = D.db().settings;
       ["instituicao", "razaoSocial", "sistema", "slogan", "anoLetivo", "anoLectivo", "nif", "telefone", "whatsapp",
-        "email", "website", "endereco", "secretaria", "diretora", "directorGeral", "moeda",
-        "prefixoMatricula", "prefixoRecibo"].forEach(function (k) { s[k] = fd.get(k); });
+        "email", "website", "endereco", "secretaria", "diretora", "directorGeral", "moeda"].forEach(function (k) { s[k] = fd.get(k); });
       s.casasDecimais = parseInt(fd.get("casasDecimais"), 10);
-      s.digitosMatricula = parseInt(fd.get("digitosMatricula"), 10) || 4;
-      s.digitosRecibo = parseInt(fd.get("digitosRecibo"), 10) || 4;
-      s.seqMatricula = parseInt(fd.get("seqMatricula"), 10) || s.seqMatricula;
-      s.seqRecibo = parseInt(fd.get("seqRecibo"), 10) || s.seqRecibo;
       if (pendingLogo !== null) s.logoPrincipal = pendingLogo;
       D.save();
       applyAparencia();
@@ -513,33 +518,10 @@
     });
   }
   function wireAparencia() {
-    var form = document.getElementById("formAparencia");
-    var s = D.db().settings;
-    document.getElementById("temaCards").addEventListener("click", function (e) {
-      var card = e.target.closest("[data-tema]"); if (!card) return;
-      var t = card.getAttribute("data-tema");
-      document.getElementById("temaInput").value = t;
-      var cards = this.querySelectorAll(".tema-card");
-      for (var i = 0; i < cards.length; i++) cards[i].classList.toggle("sel", cards[i] === card);
-    });
     document.getElementById("apModo").onclick = function () {
-      s.modo = s.modo === "noite" ? "dia" : "noite"; D.save(); applyAparencia();
-      this.textContent = "Modo: " + (s.modo === "noite" ? "Noite" : "Dia");
+      setAparencia("theme", lerAparencia().theme === "dark" ? "light" : "dark");
+      this.textContent = "Modo: " + (lerAparencia().theme === "dark" ? "Noite" : "Dia");
     };
-    var aplicar = function () {
-      var fd = new FormData(form);
-      s.tema = fd.get("tema") || s.tema;
-      if (fd.get("usarCores")) {
-        s.corPrincipal = fd.get("corPrincipal") || "";
-        s.corSecundaria = fd.get("corSecundaria") || "";
-        s.corBotao = fd.get("corBotao") || "";
-      } else {
-        s.corPrincipal = ""; s.corSecundaria = ""; s.corBotao = "";
-      }
-      D.save(); applyAparencia();
-    };
-    document.getElementById("apPrever").onclick = aplicar;
-    form.addEventListener("submit", function (ev) { ev.preventDefault(); aplicar(); C.toast("Aparência guardada.", "ok"); });
   }
   function wireEmolumentos() {
     V.renderEmolumentos();
@@ -602,6 +584,11 @@
 
     var host = document.getElementById("usersTable");
     host.addEventListener("change", function (e) {
+      if (e.target.classList && e.target.classList.contains("userUnidade") && window.MidasUsers.setUnidade) {
+        window.MidasUsers.setUnidade(e.target.getAttribute("data-id"), e.target.value)
+          .then(function () { C.toast("Unidade atualizada.", "ok"); }).catch(function (x) { C.toast(x.message, "err"); });
+        return;
+      }
       if (e.target.classList && e.target.classList.contains("userRole")) {
         var id = e.target.getAttribute("data-id");
         MU.setRole(id, e.target.value)
@@ -716,10 +703,9 @@
         var prox = function () { okN++; passo(); };
         var falha = function () { passo(); };
         if (r._tipo === "estudante") {
-          D.alocarMatricula().then(function (num) {
-            D.saveEstudante({ matricula: num, nome: r.nome, contacto: r.contacto, curso: r.curso, bi: r.bi, whatsapp: r.whatsapp, periodo: r.periodo, unidade: r.unidade, tipoCurso: r.tipoCurso, regime: r.regime, dataMatricula: r.dataMatricula, estado: r.estado });
-            prox();
-          }).catch(falha);
+          D.alocarInscricao().then(function (num) {
+            return D.gravarNovoEstudante({ matricula: num.matricula, numMatricula: num.numMatricula, nome: r.nome, contacto: r.contacto, curso: r.curso, bi: r.bi, whatsapp: r.whatsapp, periodo: r.periodo, unidade: r.unidade, tipoCurso: r.tipoCurso, regime: r.regime, dataMatricula: r.dataMatricula, estado: r.estado });
+          }).then(prox).catch(falha);
         } else {
           var emo = D.emolumentosAtivos().filter(function (x) { return x.nome === r.emolumento || x.categoria === r.categoria; })[0];
           V._criarPagamento(r.est, { emolumentoId: emo ? emo.id : "", emolumento: r.emolumento, categoria: r.categoria, valorPago: r.valor, formaPagamento: r.forma, data: r.data }).then(prox).catch(falha);
@@ -775,7 +761,7 @@
       C.confirm("Repor dados de fábrica? " + nota, function () {
         D.reset(); C.toast("Cache local reposta.", "ok");
         // Em modo Supabase, recarrega do servidor para os dados reaparecerem.
-        if (window.MidasSync && window.MidasSync.rehidratar) window.MidasSync.rehidratar(true).then(function () { App.navigate("dashboard"); });
+        if (window.MidasSync && window.MidasSync.rehidratar) window.MidasSync.rehidratar(true, true).then(function () { App.navigate("dashboard"); });
         else App.navigate("dashboard");
       }, { danger: true, yes: "Repor cache local" });
     };
@@ -843,6 +829,35 @@
       if (v > 0 && form.elements["valorPago"]) form.elements["valorPago"].value = v;
     });
 
+    // Rascunho: uma actualização da página não deita fora o que já foi escrito.
+    var RASC = "midas_rascunho_matricula";
+    if (!form.elements["id"]) {
+      try {
+        var r0 = JSON.parse(sessionStorage.getItem(RASC) || "null");
+        if (r0) { Object.keys(r0).forEach(function (k) { var el = form.elements[k]; if (el && k !== "matricula" && el.type !== "checkbox") el.value = r0[k]; }); }
+      } catch (e) {}
+      form.addEventListener("input", function () {
+        var o = {}; new FormData(form).forEach(function (v, k) { o[k] = v; });
+        try { sessionStorage.setItem(RASC, JSON.stringify(o)); } catch (e) {}
+      });
+    }
+    function limparRascunho() { try { sessionStorage.removeItem(RASC); } catch (e) {} }
+
+    // Dados obrigatórios (5.ª ronda de decisões) e valores plausíveis.
+    function validarFicha(fd, editing) {
+      var v = function (k) { return String(fd.get(k) || "").trim(); };
+      if (v("nome").length > 120 || v("nome").split(/\s+/).length < 2) return "Escreva o nome completo (até 120 letras).";
+      if (!/^(\+?244)?9\d{8}$/.test(v("contacto").replace(/[\s-]/g, ""))) return "O contacto tem de ter 9 dígitos e começar por 9.";
+      if (v("desconto") && U.numInput(v("desconto")) < 0) return "O desconto não pode ser negativo.";
+      if (editing) return "";
+      if (!v("bi")) return "Indique o número do BI.";
+      if (!v("unidade")) return "Escolha a unidade.";
+      var n = v("dataNascimento"); if (!n) return "Indique a data de nascimento.";
+      var idade = (Date.now() - new Date(n + "T00:00:00").getTime()) / 31557600000;
+      if (!(idade >= 12 && idade <= 90)) return "Confirme a data de nascimento.";
+      return "";
+    }
+
     function gerarMatricula() {
       var fd = new FormData(form);
       var nome = (fd.get("nome") || "").trim();
@@ -852,7 +867,12 @@
         C.toast("Nome, contacto e curso são obrigatórios.", "err"); return;
       }
       var editing = !!fd.get("id");
-      if (!editing && V.caixaBloqueadoModal()) return;   // exige fecho do caixa do dia anterior
+      var erroF = validarFicha(fd, editing);
+      if (erroF) { C.toast(erroF, "err"); return; }
+      if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO(), fd.get("unidade") || "")) {
+        C.toast("O caixa de hoje já está fechado: não é possível receber esta inscrição. Nada foi gravado.", "err"); return;
+      }
+      if (!editing && V.caixaBloqueadoModal(fd.get("unidade"))) return;   // exige fecho do caixa do dia anterior
       var btn = document.getElementById("matGerar");
       var restoreBtn = function () {
         if (btn) { btn.disabled = false; btn.textContent = editing ? "Guardar alterações" : "Gerar matrícula"; }
@@ -872,11 +892,11 @@
       function prosseguir() {
       if (btn) { btn.disabled = true; btn.textContent = editing ? "A guardar…" : "A gerar…"; }
       // Nº de matrícula: edição mantém; nova matrícula aloca de forma atómica.
-      var numeroP = editing ? Promise.resolve(fd.get("matricula")) : D.alocarMatricula();
+      var numeroP = editing ? Promise.resolve({ matricula: fd.get("matricula"), numMatricula: (D.estudanteById(fd.get("id")) || {}).numMatricula }) : D.alocarInscricao();
       numeroP.then(function (numeroMat) {
         var est = {
           id: fd.get("id") || undefined,
-          matricula: numeroMat,
+          matricula: numeroMat.matricula, numMatricula: numeroMat.numMatricula || undefined,
           nome: nome, bi: fd.get("bi"), dataNascimento: fd.get("dataNascimento"),
           contacto: contacto, whatsapp: fd.get("whatsapp"), morada: fd.get("morada"),
           encarregado: fd.get("encarregado"), encarregadoContacto: fd.get("encarregadoContacto"),
@@ -893,7 +913,12 @@
           desconto: U.numInput(fd.get("desconto")),
           observacoes: fd.get("observacoes")
         };
-        D.saveEstudante(est);
+        return Promise.resolve(editing ? D.saveEstudante(est) : D.gravarNovoEstudante(est)).then(function (g) { est = g || est; seguir(est); });
+      }).catch(function (e) {
+        C.toast("Erro ao gravar a matrícula: " + (e && e.message ? e.message : e), "err");
+        restoreBtn();
+      });
+      function seguir(est) {
 
         // Conversão de lead → matrícula: liga e marca o lead como Matriculado.
         if (!editing && App._convertLeadId) {
@@ -909,8 +934,9 @@
         }
 
         var valorPago = est.valorPago;
-        var gerar = document.getElementById("gerarRecibo") && document.getElementById("gerarRecibo").checked;
-        var msg = editing ? "Alterações guardadas." : "Matrícula " + est.matricula + " gerada.";
+        var gerar = true; // dinheiro recebido tem sempre recibo
+        if (!editing) limparRascunho();
+        var msg = editing ? "Alterações guardadas." : (est.numMatricula ? "Matrícula " + est.numMatricula + " gerada. Estudante n.º " : "Estudante n.º ") + est.matricula + ".";
         var finish = function () {
           App._lastFicha = est;
           document.getElementById("matPreview").innerHTML = C.fichaMatriculaHTML(est);
@@ -923,17 +949,15 @@
         };
         if (!editing && gerar && valorPago > 0) {
           var emo = D.emolumentoById(fd.get("emolumentoId"));
-          V._criarPagamento(est, {
+          return V._criarPagamento(est, {
             emolumentoId: emo ? emo.id : "", emolumento: emo ? emo.nome : "Inscrição",
             categoria: emo ? emo.categoria : "Inscrição",
             valorPago: valorPago, formaPagamento: fd.get("formaPagamento"),
             funcionario: fd.get("funcionario"), data: U.agoraISO(), observacoes: fd.get("observacoes")
-          }).then(function (pag) { msg += " Recibo " + pag.recibo + " gerado."; finish(); });
+          }).then(function (pag) { msg += (pag.confirmado === false ? " Talão provisório " : " Recibo ") + D.numeroDoc(pag) + " gerado."; finish(); },
+            function (err) { finish(); C.toast("A ficha ficou gravada, mas o pagamento NÃO foi registado: " + err.message, "err"); });
         } else { finish(); }
-      }).catch(function (e) {
-        C.toast("Erro ao gerar matrícula: " + (e && e.message ? e.message : e), "err");
-        restoreBtn();
-      });
+      }
       }
     }
 
@@ -974,7 +998,7 @@
   function exportCursosCSV() {
     var headers = ["Nome", "Tipo", "Duração", "Período", "Regime", "Inscrição", "Matrícula", "Mensalidade", "Total", "Unidade", "Estado"];
     var rows = D.cursos().map(function (c) {
-      return [c.nome, c.tipo, c.duracao, c.periodo, c.regime, U.num(c.valorInscricao), U.num(c.valorMatricula), U.num(c.valorMensalidade), U.num(c.valorTotal), c.unidade, c.estado];
+      return [c.nome, c.tipo, c.duracao, c.periodo, c.regime, U.num(c.valorInscricao), U.num(c.valorMatricula), U.num(c.valorMensalidade), U.num(D.totalCurso(c)), c.unidade, c.estado];
     });
     U.exportCSV("cursos-midas.csv", headers, rows);
     C.toast("CSV de cursos exportado.", "ok");
@@ -982,7 +1006,7 @@
   function exportPagamentosCSV() {
     var headers = ["Data", "Recibo", "Estudante", "Matrícula", "Curso", "Emolumento", "Forma", "Funcionário", "Valor"];
     var rows = D.pagamentos().sort(U.by("data")).map(function (p) {
-      return [U.dataPT(p.data), p.recibo, p.estudanteNome, p.matricula, p.curso, p.emolumento, p.formaPagamento, p.funcionario, U.num(p.valorPago)];
+      return [U.dataPT(p.data), D.numeroDoc(p), p.estudanteNome, p.matricula, p.curso, p.emolumento, p.formaPagamento, p.funcionario, U.num(p.valorPago)];
     });
     U.exportCSV("pagamentos-midas.csv", headers, rows);
     C.toast("CSV de pagamentos exportado.", "ok");
@@ -1115,16 +1139,16 @@
       if (window.MidasUsers && ["admin", "directora"].indexOf(D.auth().perfil) < 0) {
         C.toast("Apenas o administrador ou a direção podem eliminar um pagamento.", "err"); return;
       }
-      var pDel = D.pagamentoById(id);
-      var aviso = (pDel && D.diaFechadoPara(pDel.data))
-        ? "⚠ ATENÇÃO: o caixa do dia deste recibo já foi FECHADO. Eliminar fará o fecho assinado divergir do sistema. "
-        : "";
-      C.confirm(aviso + "Eliminar este pagamento/recibo? Poderá recuperá-lo na Reciclagem (Configurações → Dados).", function () {
-        D.deletePagamento(id); C.toast("Pagamento movido para a reciclagem.", "ok");
-        if (App.current === "pagamentos") V.renderPagamentos();
-        else if (App.current === "recibos") V.renderRecibos();
-        else App.refresh();
-      }, { danger: true, yes: "Eliminar" });
+      C.modal({
+        title: "Anular pagamento",
+        body: '<p>O recibo continua visível como anulado e o número não se repete.</p><div class="field"><label>Motivo <span class="req">*</span></label><textarea id="motivoAnul" rows="3"></textarea></div>',
+        footer: '<button class="btn btn-light" onclick="App.closeModal()">Cancelar</button><button class="btn btn-danger" id="confAnul">Anular pagamento</button>',
+        onOpen: function () { document.getElementById("confAnul").onclick = function () {
+          try { D.anularPagamento(id, document.getElementById("motivoAnul").value); }
+          catch (e) { C.toast(e.message, "err"); return; }
+          C.closeModal(); C.toast("Pagamento anulado.", "ok"); App.refresh();
+        }; }
+      });
       return;
     }
     // emolumentos (config)
@@ -1216,10 +1240,9 @@
         if (!pop.contains(e.target) && e.target !== btn && !btn.contains(e.target)) pop.classList.remove("open");
       });
       pop.addEventListener("click", function (e) {
-        var el = e.target.closest && e.target.closest("[data-pal],[data-theme-set],[data-side-set],[data-dens-set]");
+        var el = e.target.closest && e.target.closest("[data-theme-set],[data-side-set],[data-dens-set]");
         if (!el) return;
-        if (el.hasAttribute("data-pal")) setAparencia("palette", el.getAttribute("data-pal"));
-        else if (el.hasAttribute("data-theme-set")) setAparencia("theme", el.getAttribute("data-theme-set"));
+        if (el.hasAttribute("data-theme-set")) setAparencia("theme", el.getAttribute("data-theme-set"));
         else if (el.hasAttribute("data-side-set")) setAparencia("sidebar", el.getAttribute("data-side-set"));
         else if (el.hasAttribute("data-dens-set")) setAparencia("density", el.getAttribute("data-dens-set"));
       });
@@ -1252,6 +1275,11 @@
 
   function startApp() {
     applyAparencia();
+    // Menus por perfil, fim de sessão aos 15 minutos e histórico de acessos.
+    if (window.MidasPerfil && !window.MidasDemo) {
+      window.MidasPerfil.aplicarMenu(); window.MidasPerfil.vigiar(); window.MidasPerfil.registarAcesso("entrada");
+    }
+    if (window.V.opArranque) window.V.opArranque();
     // user chip + logout
     var a = D.auth();
     var chip = document.getElementById("userChip");
@@ -1259,7 +1287,7 @@
       var nm = a.nome || a.user || "Utilizador";
       var ini = nm.trim().split(/\s+/).map(function (w) { return w[0] || ""; }).slice(0, 2).join("").toUpperCase();
       chip.innerHTML = '<span class="av">' + U.esc(ini || "U") + "</span>" +
-        '<div class="uc-t"><strong>' + U.esc(nm) + "</strong><small>" + U.esc(a.perfil || "Conta") + "</small></div>";
+        '<div class="uc-t"><strong>' + U.esc(nm) + "</strong><small>" + U.esc((window.MidasPerfil && window.MidasPerfil.rotulo(a.perfil)) || a.perfil || "Conta") + "</small></div>";
     }
     var modo = document.getElementById("modoToggle");
     if (modo) modo.onclick = function () {
@@ -1277,7 +1305,8 @@
     document.getElementById("overlay").addEventListener("click", closeNav);
     setupSyncPill();
     // Backup automático local (uma vez por dia), em segundo plano.
-    if (window.MidasBackup) window.MidasBackup.autoSeNecessario();
+    // Só no computador da Direcção: a cópia contém dados pessoais.
+    if (window.MidasBackup && (!window.MidasUsers || a.perfil === "admin")) window.MidasBackup.autoSeNecessario();
 
     window.addEventListener("hashchange", function () {
       // Ignora o hashchange provocado por uma navigate() com parâmetros (já

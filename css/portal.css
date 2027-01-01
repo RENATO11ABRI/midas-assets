@@ -1,0 +1,63 @@
+/* Portal do Estudante — Grupo Midas Angola
+   Pensado primeiro para telemóvel; páginas leves para internet fraca.
+   Cores: azul-marinho e verde. Letra: Poppins. */
+:root {
+  --navy: #053565; --navy-2: #14305a; --green: #008F00; --green-d: #127a47;
+  --bg: #f3f6fa; --card: #ffffff; --ink: #14202e; --muted: #5d6b7c; --line: #dfe6ee;
+  --danger: #c0392b; --danger-bg: #fbe9e7; --warn: #9a6700; --warn-bg: #fff4d6; --ok-bg: #e3f5ec;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5;
+  min-height: 100vh; display: flex; flex-direction: column;
+}
+.p-top { background: var(--navy); color: #fff; display: flex; align-items: center; gap: 12px; padding: 12px 16px; position: sticky; top: 0; z-index: 5; }
+.p-logo { width: 40px; height: 40px; border-radius: 10px; background: #fff; padding: 4px; }
+.p-top-txt { display: flex; flex-direction: column; line-height: 1.2; flex: 1; }
+.p-top-txt strong { font-size: 16px; font-weight: 600; }
+.p-top-txt span { font-size: 12px; opacity: .8; }
+.p-sair { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 14px; }
+.p-main { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 16px 14px 28px; }
+.p-foot { text-align: center; font-size: 12px; letter-spacing: .08em; color: var(--muted); padding: 16px; }
+
+h1 { font-size: 22px; font-weight: 700; margin: 4px 0 2px; color: var(--navy); }
+h2 { font-size: 18px; font-weight: 600; margin: 0 0 10px; color: var(--navy); }
+p { margin: 0 0 10px; }
+.p-sub { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+
+.p-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+button.p-card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.p-card:active { background: #f7f9fc; }
+.p-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.p-card-head strong { font-size: 16px; font-weight: 600; color: var(--navy); }
+.p-grande { font-size: 24px; font-weight: 700; color: var(--navy); }
+.p-linha { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.p-linha:first-child { border-top: 0; }
+.p-linha span:first-child { color: var(--muted); }
+.p-linha span:last-child { text-align: right; font-weight: 500; }
+
+.p-tag { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #e9eef5; color: var(--navy-2); white-space: nowrap; }
+.p-tag.ok { background: var(--ok-bg); color: var(--green-d); }
+.p-tag.mau { background: var(--danger-bg); color: var(--danger); }
+.p-tag.aviso { background: var(--warn-bg); color: var(--warn); }
+
+.p-alerta { border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; font-size: 15px; }
+.p-alerta.mau { background: var(--danger-bg); color: #7d251b; border: 1px solid #f1c4bd; }
+.p-alerta.aviso { background: var(--warn-bg); color: #6b4a00; border: 1px solid #f0dca0; }
+
+.p-btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 15px 16px; font: inherit; font-size: 16px; font-weight: 600; background: var(--green); color: #fff; cursor: pointer; }
+.p-btn:active { background: var(--green-d); }
+.p-btn.sec { background: #fff; color: var(--navy); border: 1px solid var(--line); }
+.p-voltar { background: none; border: 0; color: var(--navy-2); font: inherit; font-size: 15px; font-weight: 600; padding: 8px 0 12px; cursor: pointer; }
+
+.p-campo { margin-bottom: 14px; }
+.p-campo label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.p-campo input { width: 100%; padding: 14px; font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.p-campo input:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+.p-erro { color: var(--danger); font-size: 14px; min-height: 20px; margin-bottom: 8px; }
+.p-nota { font-size: 13.5px; color: var(--muted); }
+.p-demo { background: #eaf1fb; border: 1px dashed #9db6dc; border-radius: var(--radius); padding: 12px 14px; font-size: 14px; margin-bottom: 14px; }
+.p-demo button { background: none; border: 0; color: var(--navy-2); font: inherit; font-weight: 600; text-decoration: underline; padding: 4px 0; cursor: pointer; display: block; text-align: left; }
