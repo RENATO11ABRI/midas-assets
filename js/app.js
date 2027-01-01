@@ -161,6 +161,14 @@
     config: { title: "Configurações", render: V.config, after: afterConfig }
   };
 
+  // Páginas de cada perfil (Direcção vê tudo).
+  var ROTAS_PERFIL = {
+    secretaria: ["matricula", "recibos", "estudantes", "turmas", "pagamentos", "devedores", "fecho", "academico", "crm"],
+    financeiro: ["pagamentos", "recibos", "devedores", "fecho", "relatorios", "academico"],
+    coordenador: ["academico", "estudantes", "turmas"], professor: ["academico"], delegado: ["academico"]
+  };
+  function rotasDoPerfil() { return window.MidasUsers ? ROTAS_PERFIL[(D.auth() || {}).perfil] || null : null; }
+
   var App = {
     current: "dashboard",
     params: {},
@@ -183,6 +191,7 @@
     render: function (route) {
       route = route || "dashboard";
       if (!ROUTES[route]) route = "dashboard";
+      var perm = rotasDoPerfil(); if (perm && perm.indexOf(route) < 0) route = perm[0];
       this.current = route;
       var view = document.getElementById("view");
       view.innerHTML = '<div class="page view-enter">' + ROUTES[route].render(this.params) + "</div>";
@@ -844,6 +853,35 @@
       if (v > 0 && form.elements["valorPago"]) form.elements["valorPago"].value = v;
     });
 
+    // Rascunho: uma actualização da página não deita fora o que já foi escrito.
+    var RASC = "midas_rascunho_matricula";
+    if (!form.elements["id"]) {
+      try {
+        var r0 = JSON.parse(sessionStorage.getItem(RASC) || "null");
+        if (r0) { Object.keys(r0).forEach(function (k) { var el = form.elements[k]; if (el && k !== "matricula" && el.type !== "checkbox") el.value = r0[k]; }); }
+      } catch (e) {}
+      form.addEventListener("input", function () {
+        var o = {}; new FormData(form).forEach(function (v, k) { o[k] = v; });
+        try { sessionStorage.setItem(RASC, JSON.stringify(o)); } catch (e) {}
+      });
+    }
+    function limparRascunho() { try { sessionStorage.removeItem(RASC); } catch (e) {} }
+
+    // Dados obrigatórios (5.ª ronda de decisões) e valores plausíveis.
+    function validarFicha(fd, editing) {
+      var v = function (k) { return String(fd.get(k) || "").trim(); };
+      if (v("nome").length > 120 || v("nome").split(/\s+/).length < 2) return "Escreva o nome completo (até 120 letras).";
+      if (!/^(\+?244)?9\d{8}$/.test(v("contacto").replace(/[\s-]/g, ""))) return "O contacto tem de ter 9 dígitos e começar por 9.";
+      if (v("desconto") && U.numInput(v("desconto")) < 0) return "O desconto não pode ser negativo.";
+      if (editing) return "";
+      if (!v("bi")) return "Indique o número do BI.";
+      if (!v("unidade")) return "Escolha a unidade.";
+      var n = v("dataNascimento"); if (!n) return "Indique a data de nascimento.";
+      var idade = (Date.now() - new Date(n + "T00:00:00").getTime()) / 31557600000;
+      if (!(idade >= 12 && idade <= 90)) return "Confirme a data de nascimento.";
+      return "";
+    }
+
     function gerarMatricula() {
       var fd = new FormData(form);
       var nome = (fd.get("nome") || "").trim();
@@ -853,6 +891,11 @@
         C.toast("Nome, contacto e curso são obrigatórios.", "err"); return;
       }
       var editing = !!fd.get("id");
+      var erroF = validarFicha(fd, editing);
+      if (erroF) { C.toast(erroF, "err"); return; }
+      if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO())) {
+        C.toast("O caixa de hoje já está fechado: não é possível receber esta inscrição. Nada foi gravado.", "err"); return;
+      }
       if (!editing && V.caixaBloqueadoModal()) return;   // exige fecho do caixa do dia anterior
       var btn = document.getElementById("matGerar");
       var restoreBtn = function () {
@@ -910,7 +953,8 @@
         }
 
         var valorPago = est.valorPago;
-        var gerar = document.getElementById("gerarRecibo") && document.getElementById("gerarRecibo").checked;
+        var gerar = true; // dinheiro recebido tem sempre recibo
+        if (!editing) limparRascunho();
         var msg = editing ? "Alterações guardadas." : "Matrícula " + est.matricula + " gerada.";
         var finish = function () {
           App._lastFicha = est;
@@ -924,12 +968,13 @@
         };
         if (!editing && gerar && valorPago > 0) {
           var emo = D.emolumentoById(fd.get("emolumentoId"));
-          V._criarPagamento(est, {
+          return V._criarPagamento(est, {
             emolumentoId: emo ? emo.id : "", emolumento: emo ? emo.nome : "Inscrição",
             categoria: emo ? emo.categoria : "Inscrição",
             valorPago: valorPago, formaPagamento: fd.get("formaPagamento"),
             funcionario: fd.get("funcionario"), data: U.agoraISO(), observacoes: fd.get("observacoes")
-          }).then(function (pag) { msg += " Recibo " + pag.recibo + " gerado."; finish(); });
+          }).then(function (pag) { msg += (pag.confirmado === false ? " Talão provisório " : " Recibo ") + pag.recibo + " gerado."; finish(); },
+            function (err) { finish(); C.toast("A ficha ficou gravada, mas o pagamento NÃO foi registado: " + err.message, "err"); });
         } else { finish(); }
       }).catch(function (e) {
         C.toast("Erro ao gerar matrícula: " + (e && e.message ? e.message : e), "err");
@@ -1116,16 +1161,16 @@
       if (window.MidasUsers && ["admin", "directora"].indexOf(D.auth().perfil) < 0) {
         C.toast("Apenas o administrador ou a direção podem eliminar um pagamento.", "err"); return;
       }
-      var pDel = D.pagamentoById(id);
-      var aviso = (pDel && D.diaFechadoPara(pDel.data))
-        ? "⚠ ATENÇÃO: o caixa do dia deste recibo já foi FECHADO. Eliminar fará o fecho assinado divergir do sistema. "
-        : "";
-      C.confirm(aviso + "Eliminar este pagamento/recibo? Poderá recuperá-lo na Reciclagem (Configurações → Dados).", function () {
-        D.deletePagamento(id); C.toast("Pagamento movido para a reciclagem.", "ok");
-        if (App.current === "pagamentos") V.renderPagamentos();
-        else if (App.current === "recibos") V.renderRecibos();
-        else App.refresh();
-      }, { danger: true, yes: "Eliminar" });
+      C.modal({
+        title: "Anular pagamento",
+        body: '<p>O recibo continua visível como anulado e o número não se repete.</p><div class="field"><label>Motivo <span class="req">*</span></label><textarea id="motivoAnul" rows="3"></textarea></div>',
+        footer: '<button class="btn btn-light" onclick="App.closeModal()">Cancelar</button><button class="btn btn-danger" id="confAnul">Anular pagamento</button>',
+        onOpen: function () { document.getElementById("confAnul").onclick = function () {
+          var r = D.anularPagamento(id, document.getElementById("motivoAnul").value);
+          if (r.error) { C.toast(r.error, "err"); return; }
+          C.closeModal(); C.toast("Pagamento anulado.", "ok"); App.refresh();
+        }; }
+      });
       return;
     }
     // emolumentos (config)
@@ -1278,7 +1323,10 @@
     document.getElementById("overlay").addEventListener("click", closeNav);
     setupSyncPill();
     // Backup automático local (uma vez por dia), em segundo plano.
-    if (window.MidasBackup) window.MidasBackup.autoSeNecessario();
+    // Só no computador da Direcção: a cópia contém dados pessoais.
+    if (window.MidasBackup && (!window.MidasUsers || a.perfil === "admin")) window.MidasBackup.autoSeNecessario();
+    var permitidas = rotasDoPerfil();
+    if (permitidas) [].slice.call(document.querySelectorAll(".nav-link")).forEach(function (l) { l.style.display = permitidas.indexOf(l.getAttribute("data-route")) >= 0 ? "" : "none"; });
 
     window.addEventListener("hashchange", function () {
       // Ignora o hashchange provocado por uma navigate() com parâmetros (já

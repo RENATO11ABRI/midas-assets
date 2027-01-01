@@ -226,8 +226,7 @@
       (editing ? '<input type="hidden" name="id" value="' + e.id + '">' : "") +
       '<input type="hidden" name="matricula" value="' + U.esc(nextMat) + '">' +
       '<div class="form-actions">' +
-        '<label class="flex" style="margin-right:auto;font-size:13px;font-weight:600">' +
-          '<input type="checkbox" id="gerarRecibo" ' + (editing ? "" : "checked") + '> Gerar recibo do valor pago</label>' +
+        '<span class="help" style="margin-right:auto">O valor pago gera sempre um talão ou recibo.</span>' +
         '<button type="button" class="btn btn-light" id="matLimpar">Limpar formulário</button>' +
         '<button type="submit" class="btn btn-primary" id="matGerar">' + (editing ? "Guardar alterações" : "Gerar matrícula") + "</button>" +
       "</div></form></div>" +
@@ -738,7 +737,7 @@
         "<td class='text-right num'><strong>" + U.moeda(p.valorPago) + "</strong></td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-pag-view="' + p.id + '">Recibo</button>' +
-          (podeEliminar ? '<button class="btn btn-danger btn-sm" data-pag-del="' + p.id + '">Eliminar</button>' : "") +
+          (podeEliminar ? '<button class="btn btn-danger btn-sm" data-pag-del="' + p.id + '">Anular</button>' : "") +
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
@@ -789,7 +788,7 @@
       title: "Registar Pagamento",
       body: '<form id="formPag">' +
         '<p class="help" style="margin-top:0">Escreva o nome do estudante. Se ainda não existir no sistema, ' +
-        "<strong>é criado automaticamente</strong> a partir deste pagamento.</p>" +
+        "faça primeiro a <strong>Nova Matrícula</strong>.</p>" +
         '<div class="form-grid">' +
         '<div class="field full"><label>Nome do estudante <span class="req">*</span></label>' +
           V.buscaInteligenteHTML("payEstNome", "Escreva o nome — sugere por curso, período e matrícula…", (sel ? sel.nome : ""), { hiddenId: "payEst" }) +
@@ -914,7 +913,7 @@
               referencia: fd.get("referencia"), observacoes: fd.get("observacoes")
             }).then(function (pag) {
               C.closeModal();
-              C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + " — recibo " + pag.recibo, "ok");
+              C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + (pag.confirmado === false ? " — talão provisório " : " — recibo ") + pag.recibo, "ok");
               C.viewReceipt(pag);
               App.refresh();
             }).catch(function (e) {
@@ -937,8 +936,9 @@
           var existente = (payEstHid && D.estudanteById(payEstHid.value)) || V.resolverEstudante(nomeRaw);
           if (existente) { registar(existente, false); return; }
           var semelhantes = D.estudantesSemelhantes(nomeRaw, contacto, null);
+          if (!semelhantes.length) { C.toast("Este estudante não está matriculado. Faça primeiro a Nova Matrícula.", "err"); return; }
           if (semelhantes.length) {
-            V.confirmaDuplicado(semelhantes, function (esc) { registar(esc, false); }, criarNovo);
+            V.confirmaDuplicado(semelhantes, function (esc) { registar(esc, false); }, function () { C.toast("Faça primeiro a Nova Matrícula.", "err"); });
           } else {
             criarNovo();
           }
@@ -1126,6 +1126,8 @@
           '<option value="porFuncionario">Por funcionário</option>' +
           '<option value="porPeriodo">Estudantes por período</option>' +
           '<option value="porUnidade">Estudantes por unidade</option>' +
+          '<option value="receitasUnidade">Receitas por unidade</option>' +
+          '<option value="numeracao">Recibos anulados e números em falta</option>' +
           '<option value="dividas">Dívidas (saldo em falta)</option>' +
           '<option value="estagios">Estágios</option>' +
           '<option value="certificados">Certificados</option>' +
@@ -1175,6 +1177,20 @@
         }),
         totals: ["", "", "", "", "", "TOTAL", U.moeda(tot)]
       };
+    }
+    if (tipo === "receitasUnidade") {
+      var byU = {};
+      D.pagamentos().filter(function (p) { return inRange(p.data); }).forEach(function (p) { var k = p.unidade || "—"; byU[k] = byU[k] || { n: 0, t: 0 }; byU[k].n++; byU[k].t += Number(p.valorPago) || 0; });
+      var ku = Object.keys(byU).sort();
+      return { titulo: "Receitas por Unidade", sub: rangeTxt, headers: ["Unidade", "Nº recibos", "Total (Kz)"],
+        rows: ku.map(function (k) { return [U.esc(k), byU[k].n, U.num(byU[k].t)]; }), totals: ["TOTAL", "", U.moeda(ku.reduce(function (s, k) { return s + byU[k].t; }, 0))] };
+    }
+    if (tipo === "numeracao") {
+      var an = D.anulados().filter(function (p) { return inRange(p.data); }), fal = D.lacunasRecibos();
+      return { titulo: "Recibos anulados e números em falta", sub: rangeTxt, headers: ["Recibo", "Situação", "Motivo", "Por", "Valor (Kz)"],
+        rows: an.map(function (p) { return [U.esc(p.recibo), "Anulado", U.esc(p.motivoAnulacao || ""), U.esc(p.anuladoPor || ""), U.num(p.valorPago)]; })
+          .concat(fal.map(function (n) { return ["n.º " + n, "Sem recibo registado", "Número gasto numa tentativa recusada ou falhada", "", ""]; })),
+        totals: ["", "", "", "Anulados / em falta", an.length + " / " + fal.length] };
     }
     if (tipo === "receitasMes") {
       var byMonth = {};

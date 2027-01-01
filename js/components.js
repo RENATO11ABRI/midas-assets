@@ -207,12 +207,17 @@
   C._receiptVia = function (pag, label) {
     var s = D.db().settings;
     var obs = pag.observacoes || pag.referencia;
+    var provisorio = pag.confirmado === false, anulado = !!pag.anulado;
     return '<div class="via">' +
       '<span class="via-label">Via: ' + U.esc(label) + "</span>" +
-      C._docHead("Recibo de Pagamento", pag.recibo, pag.data) +
+      C._docHead(anulado ? "Recibo ANULADO" : provisorio ? "Talão provisório" : "Recibo de Pagamento", pag.recibo, pag.data) +
+      (anulado ? '<p class="doc-aviso">ANULADO: ' + U.esc(pag.motivoAnulacao || "") + "</p>" : provisorio ? '<p class="doc-aviso">A aguardar confirmação. Não serve de recibo.</p>' : "") +
       '<div class="doc-grid">' +
         C._docItem("Via", label) +
+        C._docItem("Data e hora", U.dataHoraPT(pag.data)) +
         C._docItem("Recebido por", pag.funcionario) +
+        C._docItem("Confirmado por", provisorio ? "por confirmar" : (pag.confirmadoPor || "—")) +
+        C._docItem("Módulo", pag.modulo || "—") +
         C._docItem("Estudante", pag.estudanteNome, true) +
         C._docItem("Contacto", pag.contacto) +
         C._docItem("Nº de matrícula", pag.matricula) +
@@ -322,7 +327,7 @@
     var pago = D.totalPagoEstudante(est.id);
     var curso = D.cursoByNome(est.curso);
     var totalCurso = curso ? (Number(curso.valorTotal) || 0) : 0;
-    var saldo = totalCurso ? Math.max(0, totalCurso - pago) : 0;
+    var saldo = totalCurso ? D.saldoDevedor(est) : 0;
     var situacao = !totalCurso ? "—" : (saldo > 0 ? "Em dívida" : "Regularizado");
     var linhas = pags.length ? pags.map(function (p) {
       return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(p.recibo) + "</td><td>" + U.esc(p.emolumento) +
