@@ -8,10 +8,10 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | Fase oficial | **Fase 6 — Consolidação e sincronização integral**, em execução. Ninguém inicia a Fase 7 |
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
-| Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
+| Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem aplicada na base oficial a 1 Jan 2027, 16h18 |
 | **Versão comum de trabalho** | **integração v55** (valor de `CACHE` em `sw.js`), commit `d10f15a`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. A aptidão para a defesa deixou de pedir certificados e declaração pagos. Não muda preços nem regras de cobrança |
 | Última versão validada pela Frente 02 | integração v55, código `d10f15a`, inteira e com a 011: 300 verificações em base nova, nenhuma falha em aberto (`qualidade/TESTES.md`) |
-| Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Só tem as alterações 001 a 005 |
+| Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Tem as alterações 001 a 009 (006 a 009 desde 1 Jan 2027, 16h18) |
 | Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 011 aplicadas. 15 de 15 testes pela internet com a v55 |
 | Bases de testes locais | `supabase/staging/local/arrancar.sh` (Frente 02) e a réplica PostgreSQL + PostgREST (Frente 01) |
 | Demonstração privada | `https://midas-assets-git-claude-inte-761172-renato-de-almeidas-projects.vercel.app`, sempre com a última versão do ramo. Pede a conta Vercel do Director. Com `/?demo` no fim abre a demonstração por perfis, sem senha; sem isso pede uma conta fictícia do `midas-staging` |
@@ -22,10 +22,10 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 |---|---|---|---|---|
 | 001–004 | cópias internas, segurança P0, registos académicos, lista de turma | Aplicadas | Aplicadas | — |
 | 005 | `005_contas_novas_nascem_desactivadas.sql` | Aplicada | Aplicada | — |
-| 006 | `006_seguranca_perfis_financas.sql`: **a «quinta alteração» unificada**; substitui as duas versões antigas | **Por aplicar** | Aplicada | Validada |
-| 007 | `007_fase5_operacao.sql` | Por aplicar | Aplicada | Validada |
-| 008 | `008_tabela_de_precos.sql` | Por aplicar | Aplicada | Validada |
-| 009 | `009_fecho_por_unidade.sql` | Por aplicar | Aplicada | Validada |
+| 006 | `006_seguranca_perfis_financas.sql`: **a «quinta alteração» unificada**; substitui as duas versões antigas | **Aplicada a 1 Jan 2027, 16h18** | Aplicada | Validada |
+| 007 | `007_fase5_operacao.sql` | Aplicada a 1 Jan 2027, 16h18 | Aplicada | Validada |
+| 008 | `008_tabela_de_precos.sql` | Aplicada a 1 Jan 2027, 16h18 | Aplicada | Validada |
+| 009 | `009_fecho_por_unidade.sql` | Aplicada a 1 Jan 2027, 16h18 | Aplicada | Validada |
 | 010 | `010_numeracao_anual.sql`: numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Aplicada | Validada (ficheiro de `919676c`) |
 | 011 | `011_delegado_e_documentos.sql`: o delegado sabe quem pode assistir, sem valores; documentos, colocações, excepções e notas por unidade na Secretaria | Por aplicar | Aplicada | Validada (ficheiro de `6884a37`) |
 
@@ -63,7 +63,7 @@ Uma tarefa tem um só responsável. Estados: por fazer · em curso · entregue �
 | MIDAS-REL-001 | Relatório único à Direcção-Geral | 01 | — | P0 | entregue a 1 Jan 2027 | — |
 | MIDAS-BD-001 | Migração 006 única, com reversão testada | 03 | 02 | P0 | validada | autorização do Director |
 | MIDAS-BD-002 | Desligar a criação livre de contas no painel do Supabase | 03 prepara | 02 | P0 | feito a 1 Jan 2027, 15h03, com autorização do Director; confirmado na base (`disable_signup: true`) | — |
-| MIDAS-BD-003 | Cópia de segurança fora da base | 03 | 02 | P1 | pronta e ensaiada, por ligar | segredos do Director em `midas-copias` |
+| MIDAS-BD-003 | Cópia de segurança fora da base | 03 | 02 | P1 | ligada a 1 Jan 2027: 1.ª cópia às 16h11, reposta igual (16 tabelas, 187 linhas) | — |
 | MIDAS-BD-004 | Repor cópias sem perder recibos anulados nem avisos falsos | 03 e 01 | 02 | P1 | validada | — |
 | MIDAS-BD-005 | Numeração anual por tipo de documento | 03 (base), 01 (ecrãs) | 02 | P0 | validada em réplica | contabilista antes da produção |
 | MIDAS-FIN-001 | Fecho de caixa por unidade | 03 | 02 | P1 | validada | 009 |
@@ -89,7 +89,7 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Módulo | Resp. | Nível | O que falta |
 |---|---|---|---|
 | Segurança | 03 | 4 | Autorização para aplicar |
-| Base de dados (006–010) | 03 | 4 em réplica | Autorização para aplicar; contabilista para a 010 |
+| Base de dados (006–010) | 03 | 4; 006 a 009 na base oficial | Autorização e contabilista para a 010 e a 011 |
 | Autenticação | 03 | 4 | Registo livre desligado na base oficial |
 | Matrículas | 01 | 4 | Autorização para aplicar |
 | Gestão financeira: pagamentos, recibos, fecho, preços | 03 | 4 | Autorização para aplicar |
@@ -103,12 +103,12 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Portal do estudante | 01 | 4 | Autorização para aplicar |
 | Estágios e práticas | 01 | 4 | Meses de práticas por módulo (Director) |
 | Importação Excel | 01 | 4 | Ficheiros reais, só com autorização |
-| Cópias de segurança | 03 | 3 | Ligar a cópia externa |
+| Cópias de segurança | 03 | 4 | Diária, às 03h40; comprovativos ainda não entram |
 | Design institucional | 01 | 4 | Autorização para publicar |
 
 ## Problemas críticos em aberto
 
-1. As regras que protegem pagamentos (006) estão validadas, mas não na base oficial. O Director autorizou as 006 a 009 a 1 Jan 2027, 15h06, **depois de feita e reposta a primeira cópia externa**; aplica a Frente 03. Enquanto assim for, não entram dados reais.
+1. As regras que protegem pagamentos (006 a 009) estão na base oficial desde 1 Jan 2027, 16h18, com a autorização do Director e depois da primeira cópia externa reposta. No site publicado, eliminar um recibo deixa de funcionar. Dados reais continuam a exigir autorização.
 2. Não há cópia de segurança fora do Supabase. Falta o Director pôr os dois segredos no repositório `midas-copias`.
 3. O repositório é público.
 
@@ -141,8 +141,8 @@ São conjuntos diferentes, com verificações que em parte se repetem: **não se
 
 1. Frente 02: sem pendentes. A v55 está validada e a 010 e a 011 estão no `midas-staging`, com 15 de 15 testes pela internet.
 2. Frente 01: corrigir o que a validação encontrar.
-3. Frente 03: depois da primeira cópia externa, aplicar na base oficial as 006 a 009 e a correcção dos 14 registos de preços, ambas autorizadas.
-4. Director: segredos da cópia externa e decisões em aberto.
+3. Frente 03: acompanhar a cópia diária; feitas a 1 Jan 2027 a primeira cópia externa, as 006 a 009 e a correcção dos 14 registos de preços na base oficial.
+4. Director: decisões em aberto.
 
 ## Confirmação de alinhamento
 
@@ -157,8 +157,8 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Último commit consultado | `d10f15a`; `70a6a7c` (F03) | `6884a37` | `9e93cc2` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
 | Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 aprovada pelo Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
-| Dependências | Decisões do Director | Nenhuma | Director: escrever os dois segredos da cópia e decidir as 006 a 009. Frente 02: revalidar a 010 com o bloqueio por tabela |
-| Próxima actividade | Preparar o fecho da Fase 6 | Validar a próxima versão que a Frente 01 publicar | Primeira cópia externa e correcções que a validação da 011 pedir |
+| Dependências | Decisões do Director | Nenhuma | Director: decidir a 010 e a 011 na base oficial |
+| Próxima actividade | Preparar o fecho da Fase 6 | Validar a próxima versão que a Frente 01 publicar | Acompanhar a cópia diária e preparar a 010 e a 011 |
 
 ## Como se trabalha
 

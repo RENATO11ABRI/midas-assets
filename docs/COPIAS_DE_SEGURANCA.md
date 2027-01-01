@@ -16,7 +16,7 @@
 Está na mesma base de dados. Protege contra apagar ou estragar dados por engano; NÃO protege se o projecto
 Supabase for apagado ou ficar inacessível. O plano gratuito não tem cópias do próprio Supabase.
 
-## Cópia externa (MIDAS-BD-003): pronta e ensaiada, por ligar
+## Cópia externa (MIDAS-BD-003): ligada a 1 Jan 2027
 Ficheiros em `supabase/copia-externa/`. Regra: nunca guardar cópias num repositório público.
 
 O que faz, todos os dias às 03h40 de Luanda:
@@ -48,5 +48,5 @@ Nunca escrever estas duas informações numa conversa.
 - São recusados: palavra-passe errada, ficheiro estragado, base que já tem tabelas, permissões a mais e contador atrasado.
 
 ### O que não está provado nem incluído
-- Ainda não correu contra a base oficial nem no GitHub, nem com a versão 17: faltam o repositório e a ligação.
+- Provado a 1 Jan 2027, 16h11: correu no GitHub, com PostgreSQL 17, contra a base oficial; 16 tabelas e 187 linhas repostas iguais.
 - Os ficheiros enviados (comprovativos) não entram na cópia. Hoje não há nenhum; é preciso tratar disso antes de os activar.

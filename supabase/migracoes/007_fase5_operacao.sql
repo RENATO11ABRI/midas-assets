@@ -1,6 +1,6 @@
 -- 007 — Operação (Fase 5): comprovativos em ficheiro, reimpressão numerada,
 -- transferências entre unidades, resumo semanal e activação do estudante.
--- ESTADO: POR APLICAR na base oficial. Aplicada e testada só na base de testes local.
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 16h18.
 -- Cria objectos novos e refaz portal_senha_trocada (passa a exigir o BI confirmado). Não altera políticas existentes. Aplica-se depois da
 -- alteração de perfis e portal (usa perfis.estudante_id e perfis.trocar_senha).
 

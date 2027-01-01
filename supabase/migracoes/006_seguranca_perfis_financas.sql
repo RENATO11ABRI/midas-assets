@@ -1,7 +1,7 @@
 -- 006 — A "5.ª alteração", numa só versão.
 -- Junta 005_perfis_portal_financas.sql (perfis, portal, registos de finanças) e
 -- 005_correccoes_auditoria.sql (auditoria de 1 Jan 2027). Substitui as duas.
--- ESTADO: POR APLICAR. Testada numa réplica isolada. Corre depois de 001 a 005.
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 16h18. Testada numa réplica isolada. Corre depois de 001 a 005.
 -- Não apaga dados. Deve correr como uma só transacção.
 --
 -- Onde as duas versões se contradiziam, ficou:

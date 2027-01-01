@@ -1,5 +1,5 @@
 -- 009 — Fecho de caixa por unidade (MIDAS-FIN-001).
--- ESTADO: POR APLICAR. Testada numa réplica isolada. Corre depois da 006 (usa valida_pagamento e e_direccao).
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 16h18. Testada numa réplica isolada. Corre depois da 006 (usa valida_pagamento e e_direccao).
 -- Decisão da Direcção: «Fecho de caixa diário obrigatório por unidade» (docs/decisoes-estagios-portal.md).
 -- Até aqui, fechar o Zango 2 fechava também Viana e Cazenga. Agora cada fecho diz a sua unidade.
 -- Um fecho sem unidade, ou com «Todas», continua a fechar o dia em todas (fechos antigos e importações).

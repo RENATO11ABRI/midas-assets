@@ -1,5 +1,5 @@
 -- 008 — Tabela de preços: mensalidade e restantes artigos, bolsas, descontos e isenções (registos do tipo 'preco').
--- ESTADO: POR APLICAR. Corre depois da 006 (usa perfis.estudante_id e pode_escrever_registo).
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 16h18. Corre depois da 006 (usa perfis.estudante_id e pode_escrever_registo).
 -- Não apaga nem altera dados. Não redefine funções de outras migrações.
 -- Escrita: pode_escrever_registo já reserva à Direcção os tipos que não nomeia; 'preco' é um deles.
 -- Reverter: ver o fim do ficheiro.
