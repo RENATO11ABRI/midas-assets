@@ -1,6 +1,6 @@
 # Ponto de continuidade
 
-Para outra sessão retomar. Actualizado: 1 Jan 2027, 15h20 (Luanda), pela Frente 01. O estado completo está em `MIDAS_CENTRAL.md`.
+Para outra sessão retomar. Actualizado: 1 Jan 2027, 15h03 (Luanda), pela Frente 01. O estado completo está em `MIDAS_CENTRAL.md`.
 
 ## Por onde começar
 

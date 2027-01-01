@@ -149,7 +149,7 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Campo | Frente 01 | Frente 02 | Frente 03 |
 |---|---|---|---|
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
-| Data e hora (Luanda) | 1 Jan 2027, 15h20 | 1 Jan 2027, 14h20 | 1 Jan 2027, 14h59 |
+| Data e hora (Luanda) | 1 Jan 2027, 15h03 | 1 Jan 2027, 14h20 | 1 Jan 2027, 14h59 |
 | Fase | 6 | 6 | 6 |
 | Versão de referência | integração v52 | integração v49, em curso | integração v51 |
 | Último commit consultado | `05527bf`; `65e34c1` (F03) | `ac59e1a` | `9e93cc2` |
