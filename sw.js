@@ -19,7 +19,7 @@ var SHELL = [
   "./js/views.js",
   "./js/crm-views.js",
   "./js/cobranca.js",
-  "./js/regras.js",
+  "./js/regras.js", "./js/modulos.js",
   "./js/academico-data.js",
   "./js/academico-views.js",
   "./js/financas.js",

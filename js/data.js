@@ -682,9 +682,14 @@
       if (erroM) return Promise.reject(new Error(erroM));
       var cursoE = est.curso ? this.cursoByNome(est.curso) : null;
       var mensalidadeActual = cursoE ? Number(cursoE.valorMensalidade) || 0 : 0;
-      if (this.diaFechadoPara(data)) {
-        return Promise.reject(new Error("O caixa do dia " + dia + " já está fechado — reabra o fecho desse dia para registar."));
+      var pra = this._competenciasPratica ? this._competenciasPratica(est, linhasP, extra.mesReferencia, dia) : null;
+      if (pra && pra.erro) return Promise.reject(new Error(pra.erro));
+      if (this.diaFechadoPara(data, est.unidade)) {
+        return Promise.reject(new Error("O caixa do dia " + dia + (est.unidade ? " em " + est.unidade : "") + " já está fechado — reabra o fecho desse dia para registar."));
       }
+      var porFechar = this.caixaBloqueado(est.unidade);
+      if (porFechar && dia > porFechar) return Promise.reject(new Error("Falta fechar o caixa de " + porFechar + " em " + (est.unidade || "sem unidade") + ". Nada foi registado."));
+      var comps = this._competenciasMensalidade(est, linhasP, extra.mesReferencia).concat(pra ? pra.competencias : []);
       return this.alocarRecibo().then(function (numero) {
         var itens = (extra.itens && extra.itens.length) ? extra.itens : null;
         var valorTotal = itens
@@ -705,7 +710,9 @@
           itens: itens || undefined,
           mesReferencia: extra.mesReferencia || "",
           valorMensalidade: mensalidadeActual || undefined,
-          modulo: est.modulo || "",
+          modulo: est.modulo || "1",
+          competencias: comps.length ? comps : undefined,
+          chaveOperacao: extra.chaveOperacao || undefined,
           valorPago: valorTotal,
           formaPagamento: extra.formaPagamento || "",
           // "Recebido por": nunca deixar vazio — recai no utilizador autenticado.
@@ -739,6 +746,14 @@
       if (jaPagos + n > max) return "O valor ultrapassa as " + max + " mensalidades do curso (já pagas: " + jaPagos + ").";
       return "";
     },
+    // Meses que este lançamento paga ("M:AAAA-MM"): a base recusa o mesmo mês duas vezes.
+    _competenciasMensalidade: function (est, linhas, mes) {
+      var self = this, m = String(mes || "").match(/^(\d{4})-(\d{2})/), c = est.curso ? this.cursoByNome(est.curso) : null, unit = c ? Number(c.valorMensalidade) || 0 : 0;
+      var total = linhas.filter(function (l) { return /propina|mensalidade/.test(self._normNome((l.categoria || "") + " " + (l.emolumento || ""))); }).reduce(function (s, l) { return s + (Number(l.valorPago) || 0); }, 0);
+      if (!m || !unit || !total) return [];
+      var out = []; for (var i = 0, b = +m[1] * 12 + (+m[2] - 1), n = Math.round(total / unit); i < n; i++) out.push("M:" + Math.floor((b + i) / 12) + "-" + ("0" + ((b + i) % 12 + 1)).slice(-2));
+      return out;
+    },
     // Um pagamento não se apaga: anula-se com motivo e continua visível.
     anulados: function () { return this.load().anulados || []; },
     anularPagamento: function (id, motivo) {
@@ -746,9 +761,9 @@
       motivo = String(motivo || "").trim();
       if (!p) return { error: "Pagamento não encontrado." };
       if (motivo.length < 5) return { error: "Escreva o motivo da anulação." };
-      if (this.diaFechadoPara(p.data)) return { error: "O caixa desse dia já está fechado. Reabra o fecho antes de anular." };
+      if (this.diaFechadoPara(p.data, p.unidade)) return { error: "O caixa desse dia já está fechado. Reabra o fecho antes de anular." };
       var a = this.auth() || {};
-      p.anulado = true; p.motivoAnulacao = motivo; p.anuladoPor = a.nome || a.user || ""; p.anuladoEm = this.now();
+      p.anulado = true; p.valorOriginal = Number(p.valorPago) || 0; p.motivoAnulacao = motivo; p.anuladoPor = a.nome || a.user || ""; p.anuladoEm = this.now();
       db.pagamentos = db.pagamentos.filter(function (x) { return x.id !== id; });
       db.anulados = (db.anulados || []).concat([p]);
       this.save();
@@ -768,8 +783,8 @@
       return f;
     },
     // Resumo do caixa de um dia (por forma de pagamento, emolumento e funcionário).
-    resumoCaixa: function (ymd, funcionario) {
-      var pags = this.pagamentosDoDia(ymd, funcionario);
+    resumoCaixa: function (ymd, funcionario, unidade) {
+      var pags = this.pagamentosDoDia(ymd, funcionario, unidade);
       // Buckets das formas configuradas (mostram 0 quando não há movimento) +
       // qualquer forma antiga encontrada nos pagamentos (não se perde histórico).
       var totais = {}; (this.load().formasPagamento || DEFAULT_FORMAS).forEach(function (f) { totais[f] = 0; }); totais["Outras"] = 0;
@@ -791,10 +806,11 @@
     fechos: function () { return this.load().fechos || []; },
     fechoById: function (id) { return (this.load().fechos || []).filter(function (f) { return f.id === id; })[0]; },
     // Pagamentos de um dia (YYYY-MM-DD), opcionalmente de um funcionário
-    pagamentosDoDia: function (ymd, funcionario) {
+    pagamentosDoDia: function (ymd, funcionario, unidade) {
       return this.load().pagamentos.filter(function (p) {
         if (diaLocal(p.data) !== ymd) return false;
         if (funcionario && p.funcionario !== funcionario) return false;
+        if (unidade && p.unidade !== unidade) return false;
         return true;
       });
     },
@@ -814,28 +830,40 @@
       db.fechos = (db.fechos || []).filter(function (f) { return f.id !== id; });
       this.save();
     },
-    // Um dia (YYYY-MM-DD) considera-se fechado se houver um fecho "Todos" (ou
-    // sem funcionário) gravado para essa data.
-    caixaDiaFechado: function (ymd) {
-      return (this.load().fechos || []).some(function (f) {
-        return diaLocal(f.data) === ymd && (!f.funcionario || f.funcionario === "Todos");
-      });
+    // Cada unidade fecha o seu caixa. Um fecho sem unidade (antigo) fecha todas.
+    // Sem unidade indicada, o dia só está fechado se todas as unidades com movimento estiverem.
+    _fechoTotal: function (f) { return f.estado !== "reaberto" && (!f.funcionario || f.funcionario === "Todos"); },
+    caixaDiaFechado: function (ymd, unidade) {
+      var self = this, fs = (this.load().fechos || []).filter(function (f) { return diaLocal(f.data) === ymd && self._fechoTotal(f); });
+      if (!fs.length) return false;
+      if (fs.some(function (f) { return !f.unidade; })) return true;
+      var tem = function (u) { return fs.some(function (f) { return f.unidade === u; }); };
+      if (unidade) return tem(unidade);
+      return this.pagamentosDoDia(ymd).every(function (p) { return tem(p.unidade || ""); });
     },
-    // O dia (local) de uma data/timestamp já tem fecho "Todos"?
-    diaFechadoPara: function (data) { return this.caixaDiaFechado(diaLocal(data)); },
-    // Devolve o dia MAIS ANTIGO (anterior a hoje) que teve movimentos mas ainda
-    // não foi fechado — ou null se estiver tudo em ordem. Usado para bloquear
-    // novos movimentos enquanto o caixa do(s) dia(s) anterior(es) não fechar.
-    caixaBloqueado: function () {
-      var hoje = ymdLocal(new Date());
-      var dias = {};
+    // O dia (local) de uma data/timestamp já tem fecho total nesta unidade?
+    diaFechadoPara: function (data, unidade) { return this.caixaDiaFechado(diaLocal(data), unidade); },
+    // Dia mais antigo (anterior a hoje) com movimentos e sem fecho, na unidade indicada
+    // ou em qualquer uma. Só bloqueia a unidade a que pertence.
+    caixaBloqueado: function (unidade) {
+      var hoje = ymdLocal(new Date()), dias = {}, self = this;
       this.load().pagamentos.forEach(function (p) {
         var d = diaLocal(p.data);
-        if (d && d < hoje) dias[d] = true;
+        if (d && d < hoje && (!unidade || p.unidade === unidade)) dias[d + "|" + (p.unidade || "")] = d;
       });
-      var self = this;
-      var abertos = Object.keys(dias).filter(function (d) { return !self.caixaDiaFechado(d); }).sort();
+      var fechado = {};
+      (this.load().fechos || []).forEach(function (f) { if (self._fechoTotal(f)) fechado[diaLocal(f.data) + "|" + (f.unidade || "*")] = 1; });
+      var abertos = Object.keys(dias).filter(function (k) { return !fechado[k] && !fechado[dias[k] + "|*"]; }).map(function (k) { return dias[k]; }).sort();
       return abertos.length ? abertos[0] : null;
+    },
+    // Um fecho não se apaga: a Direcção reabre-o com motivo e tudo fica no histórico.
+    reabrirFecho: function (id, motivo) {
+      var f = this.fechoById(id), a = this.auth() || {}; motivo = String(motivo || "").trim();
+      if (!f) return { error: "Fecho não encontrado." };
+      if (f.estado === "reaberto") return { error: "Este fecho já está reaberto." };
+      if (motivo.length < 5) return { error: "Escreva o motivo da reabertura." };
+      f.estado = "reaberto"; f.reabertoPor = a.nome || a.user || ""; f.reabertoEm = this.now(); f.motivoReabertura = motivo;
+      return { fecho: this.saveFecho(f) };
     },
 
     // ---- Estágios ----------------------------------------------------------

@@ -24,12 +24,15 @@
     lancarNotas: DIRECCAO.concat(["professor"]),
     documentos: DIRECCAO.concat(["secretaria"]),
     verValores: DIRECCAO.concat(["secretaria", "financeiro"]),
-    turmas: DIRECCAO.concat(["secretaria", "coordenador"])
+    turmas: DIRECCAO.concat(["secretaria", "coordenador"]), programa: DIRECCAO.concat(["secretaria", "coordenador"]), pessoal: DIRECCAO
   };
   function pode(a) { return (PODE[a] || []).indexOf(perfil()) >= 0; }
   var TABS = [
     ["confirmar", "Confirmar pagamentos", ["admin", "directora", "secretaria", "financeiro"]],
     ["turmas", "Turmas", ["admin", "directora", "secretaria", "coordenador", "professor"]],
+    ["passagem", "Passagem de módulo", ["admin", "directora"]],
+    ["programa", "Disciplinas e horários", ["admin", "directora", "secretaria", "coordenador"]],
+    ["contas", "Acesso ao portal", ["admin", "directora"]],
     ["situacao", "Situação", ["admin", "directora", "secretaria", "financeiro", "coordenador", "coordenador_estagios", "professor", "delegado"]],
     ["estagios", "Estágios", ["admin", "directora", "secretaria", "coordenador", "coordenador_estagios"]],
     ["escalas", "Escalas", ["admin", "directora", "secretaria", "coordenador", "coordenador_estagios"]],
@@ -58,8 +61,9 @@
   function btn(txt, accao, id, cls) {
     return '<button class="btn ' + (cls || "btn-light") + '" data-acad="' + accao + '"' + (id ? ' data-id="' + U.esc(id) + '"' : "") + ">" + U.esc(txt) + "</button>";
   }
+  var COL = new Intl.Collator("pt");
   function estudantesOrdenados() {
-    return D.estudantes().slice().sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome)); });
+    return D.estudantes().slice().sort(function (a, b) { return COL.compare(a.nome || "", b.nome || ""); });
   }
   function nomeEst(id) { var e = D.estudanteById(id); return e ? e.nome : "—"; }
   function nomeHosp(id) { var h = D.registoById(id); return h ? h.nome : "—"; }
@@ -215,10 +219,27 @@
         var ids = o.estudantes || [];
         D.estudantes().forEach(function (e) {
           var dentro = ids.indexOf(e.id) >= 0;
-          if (dentro) { e.turma = o.nome; e.inicioAulas = o.inicioAulas; e.modulo = o.modulo; e.delegado = e.id === o.delegadoId; D.saveEstudante(e); }
+          // Quem já passou de módulo não volta atrás por se editar a turma: isso faz-se em Passagem de módulo.
+          if (dentro) { var del = e.id === o.delegadoId, passou = (e.historicoModulos || []).length; var novo = { turma: o.nome, inicioAulas: passou ? e.inicioAulas : o.inicioAulas, modulo: passou ? e.modulo : o.modulo, delegado: del };
+            if (Object.keys(novo).some(function (k) { return e[k] !== novo[k]; })) { Object.assign(e, novo); D.saveEstudante(e); } }
           else if (e.turma === o.nome) { e.turma = ""; e.delegado = false; D.saveEstudante(e); }
         });
       } },
+    disciplina: { tipo: "disciplina", titulo: "disciplina", pode: "programa",
+      campos: [{ k: "nome", label: "Disciplina", req: true }, { k: "curso", label: "Curso", type: "select", req: true, options: function () { return D.cursosOrdenados().map(function (c) { return c.nome; }); } },
+        { k: "modulo", label: "Módulo", type: "select", req: true, options: function () { return ["1", "2", "3"]; } }, { k: "professor", label: "Professor" }],
+      validar: function (o, atual) { return D.registos("disciplina").some(function (d) { return d.id !== (atual || {}).id && d.curso === o.curso && String(d.modulo) === o.modulo && D._normNome(d.nome) === D._normNome(o.nome); }) ? "Esta disciplina já existe neste curso e módulo." : ""; } },
+    horario: { tipo: "horario", titulo: "aula no horário", pode: "programa",
+      campos: [{ k: "turma", label: "Turma", type: "select", req: true, options: function () { return D.turmasAcademicas().map(function (t) { return t.nome; }); } },
+        { k: "dia", label: "Dia", type: "select", req: true, options: function () { return ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"]; } }, { k: "inicio", label: "Início", type: "time", req: true }, { k: "fim", label: "Fim", type: "time", req: true },
+        { k: "disciplina", label: "Disciplina", req: true }, { k: "professor", label: "Professor" }, { k: "sala", label: "Sala" }],
+      validar: function (o, atual) {
+        if (o.fim <= o.inicio) return "A hora de fim tem de ser depois da hora de início.";
+        var ch = D.registos("horario").filter(function (h) { return h.id !== (atual || {}).id && h.dia === o.dia && h.inicio < o.fim && o.inicio < h.fim && (h.turma === o.turma || (o.professor && D._normNome(h.professor) === D._normNome(o.professor))); })[0];
+        return ch ? "Choca com " + ch.disciplina + " (" + ch.turma + ", " + ch.inicio + "–" + ch.fim + ")." : "";
+      } },
+    pessoal: { tipo: "pessoal", titulo: "professor ou funcionário", pode: "pessoal",
+      campos: [{ k: "nome", label: "Nome completo", req: true }, { k: "funcao", label: "Função", req: true }, { k: "unidade", label: "Unidade", type: "select", options: function () { return (D.load().unidades || []).slice(); } }, { k: "contacto", label: "Telefone" }, { k: "disciplinas", label: "Disciplinas" }] },
     provas: { tipo: "provas", titulo: "prova no calendário", pode: "publicarNotas",
       campos: [
         { k: "turma", label: "Turma (vazio = todas)", type: "select", options: function () { return D.turmasAcademicas().map(function (t) { return t.nome; }); } },
@@ -248,6 +269,65 @@
       pode("turmas") ? btn("Criar turma", "novo:turma", "", "btn-primary") : "");
   };
 
+  ABA.programa = function () {
+    var ord = function (k) { return function (a, b) { return String(a[k]).localeCompare(String(b[k])); }; };
+    return cartao("Disciplinas por curso e módulo", tabela(["Curso", "Módulo", "Disciplina", "Professor", ""], D.registos("disciplina").sort(ord("curso")).map(function (d) { return [U.esc(d.curso), U.esc(d.modulo), U.esc(d.nome), U.esc(d.professor || "—"), accoesLinha("disciplina", d)]; }), "Ainda não há disciplinas. Sem elas, a passagem de módulo só confere as notas lançadas."), pode("programa") ? btn("Nova disciplina", "novo:disciplina", "", "btn-primary") : "") +
+      cartao("Horário das turmas", tabela(["Turma", "Dia", "Horas", "Disciplina", "Professor", "Sala", ""], D.registos("horario").sort(ord("turma")).map(function (h) { return [U.esc(h.turma), U.esc(h.dia), U.esc(h.inicio + "–" + h.fim), U.esc(h.disciplina), U.esc(h.professor || "—"), U.esc(h.sala || "—"), accoesLinha("horario", h)]; }), "Ainda não há horários."), pode("programa") ? btn("Nova aula", "novo:horario", "", "btn-primary") : "") +
+      cartao("Professores e funcionários", tabela(["Nome", "Função", "Unidade", "Disciplinas", ""], D.registos("pessoal").sort(ord("nome")).map(function (p) { return [U.esc(p.nome), U.esc(p.funcao), U.esc(p.unidade || "—"), U.esc(p.disciplinas || "—"), accoesLinha("pessoal", p)]; }), "Ainda não há registos."), pode("pessoal") ? btn("Acrescentar", "novo:pessoal", "", "btn-primary") : "");
+  };
+
+  /* ---- Passagem de módulo: individual e por turma ---- */
+  ABA.passagem = function () {
+    var p = st.passagem = st.passagem || { turma: "", modulo: "" }, ts = D.turmasAcademicas();
+    if (!ts.some(function (t) { return t.nome === p.turma; })) p.turma = ts.length ? ts[0].nome : "";
+    var t = ts.filter(function (x) { return x.nome === p.turma; })[0], es = (t ? t.estudantes : []).filter(function (e) { return e.estado !== "concluído" && (!p.modulo || String(e.modulo || "1") === p.modulo); });
+    var barra = '<div class="toolbar"><div class="field"><label>Turma</label><select id="acadPasTurma">' + ts.map(function (x) { return "<option" + (x.nome === p.turma ? " selected" : "") + ">" + U.esc(x.nome) + "</option>"; }).join("") + '</select></div>' +
+      '<div class="field"><label>Módulo</label><select id="acadPasMod"><option value="">Todos</option>' + ["1", "2", "3"].map(function (m) { return "<option" + (m === p.modulo ? " selected" : "") + ">" + m + "</option>"; }).join("") + "</select></div></div>";
+    var podem = 0, linhas = es.map(function (e) {
+      var a = D.avaliarPassagem(e); if (a.pode) podem++;
+      var ap = a.notas.filter(function (n) { return n.estado === "Aprovado"; }).length;
+      return ['<input type="checkbox" class="acad-pas" value="' + U.esc(e.id) + '"' + (a.pode ? " checked" : " disabled") + ' aria-label="Escolher ' + U.esc(e.nome) + '">', U.esc(e.nome) + '<br><small class="help">' + U.esc(e.matricula || "") + "</small>",
+        a.conclusao ? "3 → conclusão" : a.de + " → " + a.para, ap + " de " + Math.max(a.notas.length, D.disciplinasPrevistas(e.curso, a.de).length) + " com positiva", U.esc(a.tipoEstagio + ": " + a.estagio), kz(a.divida), a.valor ? kz(a.valor) : "—",
+        a.pode ? badge("Pode passar", "ok") : badge("Não pode", "danger") + "<br><small>" + U.esc(a.motivos.join("; ")) + "</small>" + (a.avisos.length ? '<br><small class="help">' + U.esc(a.avisos.join("; ")) + "</small>" : ""),
+        a.pode ? btn(a.conclusao ? "Concluir" : "Passar", "passar", e.id, "btn-primary") : btn("Autorizar excepção", "passarExc", e.id)];
+    });
+    var hist = D.registos("passagem").slice().sort(function (a, b) { return String(a.registadoEm) < String(b.registadoEm) ? 1 : -1; }).slice(0, 50).map(function (r) {
+      return [U.dataPT(r.em), U.esc(r.estudante), U.esc(r.curso), U.esc(r.de + " → " + r.para), r.cumpria ? badge("Cumpria tudo", "ok") : badge("Por autorização", "warn") + "<br><small>" + U.esc(r.autorizacao + " — faltava: " + (r.faltava || []).join("; ")) + "</small>", U.esc(r.por)]; });
+    return cartao("Passagem de módulo", barra + '<p class="help">Exige actualização paga e confirmada, mensalidades e práticas em dia, estágio do módulo concluído e positiva às disciplinas. Notas, pagamentos e módulos anteriores ficam guardados.</p>' +
+      tabela(["", "Estudante", "Passagem", "Notas", "Estágio", "Dívida", "Actualização", "Situação", ""], linhas, "Sem estudantes nesta turma e módulo."), podem ? btn("Passar os escolhidos", "passarTurma", "", "btn-primary") : "") +
+      cartao("Histórico de passagens", tabela(["Data", "Estudante", "Curso", "Módulo", "Requisitos", "Autorizou"], hist, "Ainda não houve passagens."));
+  };
+  function passarVarios(ids, autorizacao) {
+    var ok = 0, falhas = [];
+    return ids.reduce(function (p, id) { return p.then(function () { return D.passarModulo(id, { autorizacao: autorizacao }).then(function () { ok++; }, function (e) { falhas.push(nomeEst(id) + ": " + e.message); }); }); }, Promise.resolve()).then(function () {
+      C.toast(ok + " estudante(s) passaram." + (falhas.length ? " " + falhas.length + " não: " + falhas.slice(0, 3).join(" · ") : ""), falhas.length ? "err" : "ok"); V.acadRefresh(); return { ok: ok, falhas: falhas };
+    });
+  }
+
+  /* ---- Contas do portal do estudante ---- */
+  ABA.contas = function () {
+    if (!window.MidasUsers) return cartao("Acesso ao portal", C.empty("", "Só disponível com a base de dados ligada."));
+    var c = st.contas, q = D._normNome(st.buscaConta || "");
+    if (!c) { st.contas = []; window.MidasUsers.contasEstudantes().then(function (l) { st.contas = l; V.acadRefresh(); }, function (e) { C.toast(e.message, "err"); }); c = []; }
+    var porEst = {}; c.forEach(function (x) { porEst[x.estudante_id] = x; });
+    var es = estudantesOrdenados().filter(function (e) { return !q || D._normNome(e.nome + " " + e.matricula + " " + D.turmaDe(e)).indexOf(q) >= 0; }), n = es.length;
+    var linhas = es.slice(0, 50).map(function (e) { var x = porEst[e.id];
+      return [U.esc(e.nome), U.esc(e.matricula || ""), U.esc(D.turmaDe(e)), !x ? badge("Sem acesso", "off") : !x.ativo ? badge("Desactivado", "danger") : x.tentativas_bi >= 5 ? badge("Bloqueado: BI errado 5 vezes", "danger") : x.trocar_senha ? badge("À espera do 1.º acesso", "warn") : badge("Activo", "ok"),
+        !x ? btn("Criar acesso", "contaCriar", e.id, "btn-primary") : btn("Repor senha", "contaRepor", e.id) + " " + btn(x.ativo ? "Desactivar" : "Activar", "contaEstado", x.id)]; });
+    return cartao("Acesso ao portal do estudante", '<p class="help">O estudante entra com o número e a senha provisória, confirma o BI e escolhe a sua senha. Quem a esquece pede aqui uma nova. A senha provisória só aparece uma vez.</p>' +
+      '<div class="toolbar"><div class="search-box"><input id="acadBuscaConta" placeholder="Pesquisar por nome, número ou turma…" value="' + U.esc(st.buscaConta || "") + '"></div></div>' + tabela(["Estudante", "Número", "Turma", "Acesso", ""], linhas, "Sem estudantes.") + (n > 50 ? '<p class="help">A mostrar 50 de ' + n + ". Use a pesquisa.</p>" : ""));
+  };
+  function senhaProvisoria() { var a = new Uint32Array(8); window.crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return "23456789abcdefghjkmnpqrstuvwxyz"[x % 31]; }).join(""); }
+  function contaSenha(id, repor) {
+    var e = D.estudanteById(id), s = senhaProvisoria(), M = window.MidasUsers;
+    if (!e.bi) { C.toast("Falta o número do BI na ficha. Sem ele o estudante não consegue confirmar o primeiro acesso.", "err"); return; }
+    (repor ? M.reporEstudante(id, s) : M.criarEstudante(id, s)).then(function (r) {
+      if (r && r.error) throw new Error(r.error);
+      C.modal({ title: "Senha provisória de " + e.nome, body: "<p>Número: <strong>" + U.esc(e.matricula) + '</strong></p><p>Senha provisória: <strong id="contaSenhaTxt" style="font-size:22px;letter-spacing:2px">' + s + '</strong></p><p class="help">Entregue-a só ao próprio. Não volta a aparecer.</p>', footer: '<button class="btn btn-primary" onclick="App.closeModal()">Já entreguei</button>' });
+      st.contas = null; V.acadRefresh();
+    }).catch(function (x) { C.toast(x.message, "err"); });
+  }
+
   ABA.confirmar = function () {
     var cfg = D.cfgAcademico();
     var pend = D.pagamentosPorConfirmar();
@@ -266,18 +346,21 @@
   };
 
   ABA.situacao = function () {
-    var q = D._normNome(st.busca);
+    var q = D._normNome(st.busca), POR = 100;
     var mostraValores = pode("verValores");
     var linhas = [];
-    estudantesOrdenados().forEach(function (e) {
-      if (q && D._normNome(e.nome + " " + (e.matricula || "") + " " + D.turmaDe(e)).indexOf(q) < 0) return;
+    // Mostra uma página de cada vez: com 10.000 estudantes, desenhar tudo demorava 3,6 s.
+    var lista = estudantesOrdenados().filter(function (e) { return !q || D._normNome(e.nome + " " + (e.matricula || "") + " " + D.turmaDe(e)).indexOf(q) >= 0; });
+    if (st.sitFiltro) lista = lista.filter(function (e) { var s = D.situacao(e), p = s.plano; return st.sitFiltro === "atraso" ? p.emAtraso > 0 : st.sitFiltro === "suspenso" ? s.suspenso : st.sitFiltro === "aguardar" ? p.aguardarConfirmacao > 0 : s.divida === 0; });
+    var total = lista.length, paginas = Math.max(1, Math.ceil(total / POR)); st.sitPag = Math.min(Math.max(1, st.sitPag || 1), paginas);
+    lista.slice((st.sitPag - 1) * POR, st.sitPag * POR).forEach(function (e) {
       var s = D.situacao(e), p = s.plano;
       var estado = s.suspenso ? badge("Suspenso", "danger") : s.bloqueado ? badge("Bloqueado", "danger")
         : p.aguardarConfirmacao ? badge("A aguardar confirmação", "warn") : s.excepcao ? badge("Com excepção", "info")
-        : p.dividaMultas > 0 ? badge("Multas por pagar", "warn") : badge("Em dia", "ok");
+        : p.dividaMultas > 0 ? badge("Multas por pagar", "warn") : s.praticasEmAtraso ? badge("Práticas por pagar", "warn") : badge("Em dia", "ok");
       var linha = [U.esc(e.nome) + '<br><small class="help">' + U.esc(e.matricula || "") + "</small>", U.esc(D.turmaDe(e)), estado, String(p.emAtraso)];
       if (mostraValores) {
-        linha.push(kz(p.dividaMensalidades), kz(p.dividaMultas), "<strong>" + kz(p.total) + "</strong>");
+        linha.push(kz(p.dividaMensalidades), kz(p.dividaMultas), kz(s.dividaPraticas || 0), "<strong>" + kz(s.divida) + "</strong>");
         var tel = e.whatsapp || e.contacto;
         var msg = "Olá, " + e.nome + ". Aqui é a Secretaria do Grupo Midas Angola. " + (p.emAtraso
           ? "Tem " + p.emAtraso + " mensalidade(s) em atraso, no total de " + kz(p.total) + " com multa. Regularize para voltar às aulas e às provas."
@@ -286,10 +369,12 @@
       }
       linhas.push(linha);
     });
-    var heads = ["Estudante", "Turma", "Situação", "Em atraso"].concat(mostraValores ? ["Mensalidades", "Multas", "Total", "WhatsApp"] : []);
+    var heads = ["Estudante", "Turma", "Situação", "Em atraso"].concat(mostraValores ? ["Mensalidades", "Multas", "Práticas", "Total", "WhatsApp"] : []);
     return cartao("Situação dos estudantes",
-      '<div class="toolbar"><div class="search-box"><input id="acadBusca" placeholder="Pesquisar por nome, número ou turma…" value="' + U.esc(st.busca) + '"></div></div>' +
-      '<div id="acadSitTable">' + tabela(heads, linhas, "Sem estudantes.") + "</div>");
+      '<div class="toolbar"><div class="search-box"><input id="acadBusca" placeholder="Pesquisar por nome, número ou turma…" value="' + U.esc(st.busca) + '"></div><div class="field"><label>Mostrar</label><select id="acadSitFiltro">' +
+      [["", "Todos"], ["atraso", "Com mensalidade em atraso"], ["suspenso", "Suspensos"], ["aguardar", "A aguardar confirmação"], ["dia", "Sem dívida"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (st.sitFiltro || "") ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div></div>" +
+      '<div id="acadSitTable">' + tabela(heads, linhas, "Sem estudantes.") + "</div>" +
+      '<div class="toolbar"><span class="help">' + (total ? ((st.sitPag - 1) * POR + 1) + "–" + Math.min(total, st.sitPag * POR) + " de " + total + " estudantes" : "") + "</span>" + (paginas > 1 ? (st.sitPag > 1 ? btn("Anteriores", "sitPag", String(st.sitPag - 1)) : "") + " " + (st.sitPag < paginas ? btn("Seguintes", "sitPag", String(st.sitPag + 1)) : "") : "") + "</div>");
   };
 
   ABA.estagios = function () {
@@ -472,7 +557,11 @@
       num("limiteFaltas", "Faltas que suspendem o estágio", c.limiteFaltas) + num("valorFalta", "Valor de cada falta (Kz)", c.valorFalta) +
       '<div class="field" style="grid-column:1/-1"><label>Feriados (uma data por linha, AAAA-MM-DD)</label><textarea name="feriados" rows="4">' + U.esc((c.feriados || []).join("\n")) + "</textarea>" +
       '<span class="help">Se o dia 10 cair num feriado, o prazo passa para o primeiro dia útil seguinte.</span></div>' +
-      '<div class="fieldset-title" style="grid-column:1/-1">Preços</div>' + precos + "</form>" +
+      num("bonusIndicacao", "Bónus por inscrição indicada (Kz)", c.bonusIndicacao) +
+      '<div class="fieldset-title" style="grid-column:1/-1">Preços</div>' + precos +
+      '<div class="fieldset-title" style="grid-column:1/-1">Meses de aulas práticas por curso e módulo</div><p class="help" style="grid-column:1/-1;margin:0">Vazio = por configurar: recebe-se o pagamento, mas não se gera dívida. «Começa no mês» conta a partir do início do módulo.</p>' +
+      D.cursosOrdenados().filter(function (x) { return Number(x.valorMensalidade) > 0 || D._mesesDuracao(x.duracao) === c.nMensalidades; }).map(function (x) { return ["1", "2", "3"].map(function (m) { var k = window.MidasModulos.chavePratica(x.nome, m), v = c.praticas[k] || {};
+        return '<div class="field"><label>' + U.esc(x.nome + " · módulo " + m) + '</label><div style="display:flex;gap:6px"><input type="number" min="0" max="18" data-prat="' + U.esc(k) + '" placeholder="meses" aria-label="Meses" value="' + (v.meses == null ? "" : v.meses) + '"><input type="number" min="1" max="18" data-prat-ini="' + U.esc(k) + '" placeholder="começa no mês" aria-label="Começa no mês" value="' + (v.inicio || "") + '"></div></div>'; }).join(""); }).join("") + "</form>" +
       '<div style="margin-top:14px">' + btn("Guardar regras e preços", "guardarCfg", "", "btn-primary") + "</div>");
   };
 
@@ -493,7 +582,7 @@
     var novo = document.createElement("div");
     novo.innerHTML = V.academico();
     root.innerHTML = novo.querySelector("#acadRoot").innerHTML;
-    if (foco === "acadBusca") { var b = document.getElementById("acadBusca"); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
+    if (foco === "acadBusca" || foco === "acadBuscaConta") { var b = document.getElementById(foco); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
   };
 
   /* ---- Acções ------------------------------------------------------------- */
@@ -591,12 +680,14 @@
   function guardarCfg() {
     var f = document.getElementById("acadCfg");
     var o = { precos: {} };
-    ["valorMensalidade", "valorMulta", "nMensalidades", "limiteSuspensao", "limiteFaltas", "valorFalta"].forEach(function (k) { o[k] = Number(f.querySelector('[name="' + k + '"]').value) || 0; });
+    ["valorMensalidade", "valorMulta", "nMensalidades", "limiteSuspensao", "limiteFaltas", "valorFalta", "bonusIndicacao"].forEach(function (k) { o[k] = Number(f.querySelector('[name="' + k + '"]').value) || 0; });
     var fer = f.querySelector('[name="feriados"]').value.split(/\s+/).filter(Boolean);
     var mau = fer.filter(function (d) { return !/^\d{4}-\d{2}-\d{2}$/.test(d); })[0];
     if (mau) { C.toast("Data de feriado inválida: " + mau + ". Use AAAA-MM-DD.", "err"); return; }
     o.feriados = fer;
     Array.prototype.forEach.call(f.querySelectorAll("[data-preco]"), function (i) { o.precos[i.getAttribute("data-preco")] = Number(i.value) || 0; });
+    o.praticas = {};
+    Array.prototype.forEach.call(f.querySelectorAll("[data-prat]"), function (i) { var k = i.getAttribute("data-prat"), v = i.value.trim(); if (v !== "") o.praticas[k] = { meses: Number(v), inicio: Number(f.querySelector('[data-prat-ini="' + k + '"]').value) || 1 }; });
     D.saveCfgAcademico(o);
     C.toast("Regras e preços guardados.", "ok"); V.acadRefresh();
   }
@@ -619,6 +710,13 @@
     if (a === "toggleConfirmacao" && pode("config")) { D.saveCfgAcademico({ confirmacaoObrigatoria: !D.cfgAcademico().confirmacaoObrigatoria }); V.acadRefresh(); return; }
     if (a === "colocar" && pode("colocar")) { colocar(); return; }
     if (a === "colocacaoEstado" && pode("colocar")) { colocacaoEstado(id); return; }
+    if (a === "sitPag") { st.sitPag = Number(id); V.acadRefresh(); return; }
+    if (a === "passar" && pode("config")) { C.confirm("Passar " + nomeEst(id) + "? Fica registado no histórico.", function () { passarVarios([id]); }); return; }
+    if (a === "passarTurma" && pode("config")) { var ids = Array.prototype.map.call(document.querySelectorAll(".acad-pas:checked"), function (i) { return i.value; }); if (!ids.length) { C.toast("Escolha pelo menos um estudante.", "err"); return; } C.confirm("Passar " + ids.length + " estudante(s)?", function () { passarVarios(ids); }); return; }
+    if (a === "passarExc" && pode("config")) { var av = D.avaliarPassagem(D.estudanteById(id)); V.pedirMotivo("Autorizar passagem de " + nomeEst(id), "Falta: " + av.motivos.join("; ") + ". A passagem fica registada como excepção, com o seu nome.", "Autorizar e passar", function (m) { if (String(m).trim().length < 5) return { error: "Escreva o motivo." }; passarVarios([id], m); return {}; }, function () {}); return; }
+    if (a === "contaCriar" && pode("config")) { contaSenha(id, false); return; }
+    if (a === "contaRepor" && pode("config")) { contaSenha(id, true); return; }
+    if (a === "contaEstado" && pode("config")) { var cx = (st.contas || []).filter(function (x) { return x.id === id; })[0]; window.MidasUsers.setActive(id, !cx.ativo).then(function (r) { if (r && r.error) throw new Error(r.error); st.contas = null; V.acadRefresh(); }).catch(function (x) { C.toast(x.message, "err"); }); return; }
     if (a === "listaEstagio") { listaEstagio(); return; }
     if (a === "guardarPresencas") { guardarPresencas(); return; }
     if (a === "abrirPauta") { st.notas.disciplina = (document.getElementById("acadNotaDisc").value || "").trim(); V.acadRefresh(); return; }
@@ -633,10 +731,13 @@
     else if (id === "acadPresRef") { st.pres.ref = ev.target.value; V.acadRefresh(); }
     else if (id === "acadPresData") { st.pres.data = ev.target.value; V.acadRefresh(); }
     else if (id === "acadNotaTurma") { st.notas.turma = ev.target.value; V.acadRefresh(); }
+    else if (id === "acadSitFiltro") { st.sitFiltro = ev.target.value; st.sitPag = 1; V.acadRefresh(); }
+    else if (id === "acadPasTurma") { st.passagem.turma = ev.target.value; V.acadRefresh(); }
+    else if (id === "acadPasMod") { st.passagem.modulo = ev.target.value; V.acadRefresh(); }
     else if (id === "acadNotaMod") { st.notas.modulo = ev.target.value; V.acadRefresh(); }
   }
   var _busca = U.debounce(function () { V.acadRefresh(); }, 250);
-  function onInput(ev) { if (ev.target.id === "acadBusca") { st.busca = ev.target.value; _busca(); } }
+  function onInput(ev) { if (ev.target.id === "acadBusca") { st.busca = ev.target.value; st.sitPag = 1; _busca(); } else if (ev.target.id === "acadBuscaConta") { st.buscaConta = ev.target.value; _busca(); } }
 
   // Liga os eventos uma só vez, por delegação no documento.
   var _ligado = false;

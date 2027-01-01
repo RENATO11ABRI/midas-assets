@@ -93,7 +93,7 @@
     var set = (D.db().settings.academico) || {};
     var est = Object.assign({}, e, { turma: D.turmaDe(e) });
     return M.construir({
-      est: est, plano: s.plano, bloqueios: s.bloqueios, registos: D.registos(), regras: R, cfg: cfg,
+      est: est, plano: s.plano, praticas: D.praticasDe(e), recibos: D.pagamentosDeEstudante(e.id).concat(D.anulados().filter(function (p) { return p.estudanteId === e.id; })), bloqueios: s.bloqueios, registos: D.registos(), regras: R, cfg: cfg,
       contactoUnidade: (set.contactos && set.contactos[e.unidade]) || "",
       dadosBancarios: set.dadosBancarios || null, lidos: lidos(e.matricula)
     });
@@ -116,7 +116,7 @@
     // Os cálculos são os mesmos da equipa, feitos sobre a ficha recebida; nada é gravado neste aparelho.
     D.save = function () {};
     var db = D.load();
-    db.estudantes = [d.estudante]; db.pagamentos = d.pagamentos || []; db.registos = d.registos || [];
+    db.estudantes = [d.estudante]; D.repartirPagamentos(d.pagamentos); db.registos = d.registos || [];
     db.cursos = d.curso ? [d.curso] : [];
     db.settings.academico = d.academico || {};
     return local(d.estudante.id);
@@ -134,17 +134,31 @@
   function carregarDoServidor() {
     return pedir("/rest/v1/rpc/portal_dados", {}, sessao.token).then(function (r) {
       if (r.status === 404) throw new Error("A entrada dos estudantes ainda não está ligada. Fale com a Secretaria.");
+      if (r.status === 401) { var x = new Error("A sessão terminou. Entre de novo."); x.sessao = true; throw x; }
       if (!r.ok || !r.j) throw new Error("Não foi possível abrir a sua ficha. Fale com a Secretaria.");
       estado.trocarSenha = !!r.j.trocarSenha;
-      return modeloDoServidor(r.j);
+      return r.j.estudante ? modeloDoServidor(r.j) : null;
     });
   }
-  function trocarSenha(nova) {
-    if (!nova || nova.length < 8) return Promise.reject(new Error("A senha nova tem de ter pelo menos 8 caracteres."));
+  function senhaFraca(s, numero) {
+    if (!s || s.length < 8) return "A senha nova tem de ter pelo menos 8 caracteres.";
+    if (!/[a-z]/i.test(s) || !/\d/.test(s)) return "Use letras e números na senha.";
+    if (numero && s.toLowerCase().indexOf(String(numero).toLowerCase()) >= 0) return "A senha não pode ser o seu número de estudante.";
+    return "";
+  }
+  function mudarSenha(nova) {
     return pedir("/auth/v1/user", { password: nova }, sessao.token, "PUT").then(function (r) {
-      if (!r.ok) throw new Error("Não foi possível mudar a senha. Escolha outra senha.");
-      return pedir("/rest/v1/rpc/portal_senha_trocada", {}, sessao.token);
-    }).then(function () { estado.trocarSenha = false; });
+      if (!r.ok) throw new Error(r.j && /different|same/i.test(r.j.msg || r.j.message || "") ? "Escolha uma senha diferente da actual." : "Não foi possível mudar a senha. Escolha outra.");
+    });
+  }
+  // Primeiro acesso: confirma o BI na base, escolhe a senha e só depois vê a ficha.
+  function activar(bi, nova) {
+    return pedir("/rest/v1/rpc/portal_confirmar_bi", { p_bi: bi }, sessao.token).then(function (r) {
+      if (!r.ok) throw new Error((r.j && r.j.message) || "Não foi possível confirmar o BI.");
+      if (r.j !== true) throw new Error("O número do BI não confere com a sua ficha. Ao fim de 5 tentativas o acesso fica bloqueado.");
+      return mudarSenha(nova);
+    }).then(function () { return pedir("/rest/v1/rpc/portal_senha_trocada", {}, sessao.token); })
+      .then(function (r) { if (!r.ok) throw new Error("Não foi possível concluir. Tente de novo."); return carregarDoServidor(); });
   }
 
   /* ---- Ecrãs ---------------------------------------------------------------- */
@@ -193,6 +207,7 @@
         "<div class='p-nota'>Certificado, declaração, carteira profissional e cartão</div>") +
       cartao("avisos", "Avisos", naoLidos ? tag(naoLidos + " por ler", "aviso") : tag("Tudo lido", "ok"),
         "<div class='p-nota'>" + (m.avisos[0] ? esc(m.avisos[0].titulo) : "Sem avisos") + "</div>") +
+      cartao("horario", "Horário", "", "<div class='p-nota'>" + (m.horario && m.horario.length ? m.horario.length + " aulas por semana" : "Por publicar") + "</div>") +
       cartao("dados", "Os meus dados", "", "<div class='p-nota'>" + esc(m.estudante.turma || m.estudante.curso) + "</div>");
   }
 
@@ -202,12 +217,17 @@
       var h = "<h2>Pagamentos</h2><div class='p-card'>" +
         linha("Situação", tag(p.estado, p.estado === "Em dia" ? "ok" : p.estado === "Em atraso" ? "mau" : "aviso")) +
         linha("Mensalidades em dívida", kz(p.dividaMensalidades)) + linha("Multas", kz(p.dividaMultas)) +
+        (p.praticas && p.praticas.length ? linha("Aulas práticas em dívida", kz(p.praticas.reduce(function (s, x) { return s + (x.estado === "Em dívida" ? x.valor : 0); }, 0))) : "") +
         (p.dividaFaltas ? linha("Faltas no estágio", kz(p.dividaFaltas)) : "") +
         linha("Total em dívida", "<strong>" + kz(p.total) + "</strong>") + "</div>";
       h += "<h2>Mensalidades</h2><div class='p-card'>" + p.mensalidades.map(function (x) {
         var cls = x.estado === "Paga" ? "ok" : x.estado === "Em atraso" ? "mau" : x.estado === "A aguardar confirmação" ? "aviso" : "";
         return linha("N.º " + x.n + " · até " + dataPT(x.vencimento), tag(x.estado, cls) + (x.multa ? "<br><span class='p-nota'>multa " + kz(x.multa) + "</span>" : ""));
       }).join("") + "</div>";
+      if (p.praticas && p.praticas.length) h += "<h2>Meses de práticas</h2><div class='p-card'>" + p.praticas.map(function (x) {
+        return linha("Módulo " + x.modulo + " · " + x.competencia.slice(5) + "/" + x.competencia.slice(0, 4), tag(x.estado, x.estado === "Paga" ? "ok" : x.estado === "Em dívida" ? "mau" : x.estado === "A aguardar confirmação" ? "aviso" : "")); }).join("") + "</div>";
+      if (p.recibos) h += "<h2>Os meus recibos</h2><div class='p-card'>" + (p.recibos.length ? p.recibos.map(function (x) {
+        return linha(x.numero + " · " + dataPT(x.data), kz(x.valor) + "<br>" + tag(x.estado, x.estado === "Recibo" ? "ok" : x.estado === "Anulado" ? "mau" : "aviso") + " <span class='p-nota'>" + esc(x.descricao) + "</span>"); }).join("") : "<p class='p-nota'>Ainda não há pagamentos registados.</p>") + "</div>";
       h += "<h2>Como pagar</h2><div class='p-card'>" + (b
         ? linha("Titular", esc(b.titular || "")) + linha("Banco", esc(b.banco || "")) + linha("IBAN", esc(b.iban || "")) + "<p class='p-nota' style='margin-top:10px'>" + esc(b.instrucoes || "") + "</p>"
         : "<p class='p-nota'>Peça os dados bancários na Secretaria da sua unidade.</p>") +
@@ -258,11 +278,17 @@
           (a.lido ? "" : "<button class='p-btn sec' data-lido='" + esc(a.id) + "'>Li este aviso</button>") + "</div>";
       }).join("") : "<div class='p-card'><p class='p-nota'>Sem avisos.</p></div>");
     },
+    horario: function (m) {
+      return "<h2>Horário da turma</h2>" + (m.horario && m.horario.length ? "<div class='p-card'>" + m.horario.map(function (h) { return linha(h.dia + " · " + h.inicio + "–" + h.fim, "<strong>" + esc(h.disciplina) + "</strong><br><span class='p-nota'>" + esc([h.professor, h.sala].filter(Boolean).join(" · ")) + "</span>"); }).join("") + "</div>" : "<div class='p-card'><p class='p-nota'>O horário ainda não foi publicado.</p></div>");
+    },
     dados: function (m) {
       var e = m.estudante;
       return "<h2>Os meus dados</h2><div class='p-card'>" + linha("Nome", esc(e.nome)) + linha("Número de estudante", esc(e.numero)) + linha("Curso", esc(e.curso)) +
         linha("Unidade", esc(e.unidade)) + linha("Horário", esc(e.horario || "—")) + linha("Turma", esc(e.turma || "—")) + linha("Módulo", esc(e.modulo || "—")) +
         linha("Geração", esc(e.geracao || "—")) + "</div>" +
+        (m.modulosFeitos && m.modulosFeitos.length ? "<h2>Módulos feitos</h2><div class='p-card'>" + m.modulosFeitos.map(function (x) { return linha("Módulo " + x.de, "até " + dataPT(x.em)); }).join("") + "</div>" : "") +
+        (m.indicacoes && m.indicacoes.length ? "<h2>As minhas indicações</h2><div class='p-card'>" + m.indicacoes.map(function (x) { return linha(x.indicado, kz(x.valor) + " " + tag(x.estado, x.estado === "Pago" ? "ok" : "aviso")); }).join("") + "</div>" : "") +
+        (estado.origem === "servidor" ? "<h2>Mudar a senha</h2><form id='pMudar' class='p-card' novalidate><div class='p-campo'><label for='mNova'>Senha nova</label><input id='mNova' type='password' autocomplete='new-password'></div><div class='p-campo'><label for='mNova2'>Repita a senha</label><input id='mNova2' type='password' autocomplete='new-password'></div><div class='p-erro' role='alert'></div><button class='p-btn sec' type='submit'>Mudar a senha</button></form>" : "") +
         (m.contactoUnidade ? "<div class='p-card'>" + linha("Recepção da unidade", esc(m.contactoUnidade)) + "</div>" : "") +
         "<p class='p-nota'>Se algum dado estiver errado, peça a correcção na Secretaria. O portal é só de consulta.</p>";
     }
@@ -293,6 +319,12 @@
   });
   app.addEventListener("submit", function (ev) {
     ev.preventDefault();
+    if (ev.target.id === "pMudar") {
+      var f = ev.target, er = f.querySelector(".p-erro"), n1 = document.getElementById("mNova").value;
+      er.textContent = n1 !== document.getElementById("mNova2").value ? "As duas senhas não são iguais." : senhaFraca(n1, estado.modelo.estudante.numero); if (er.textContent) return;
+      mudarSenha(n1).then(function () { f.innerHTML = "<p role='status'>Senha mudada. Use-a na próxima entrada.</p>"; }, function (x) { er.textContent = x.message; }); return;
+    }
+    if (ev.target.id !== "pForm") return;
     var num = document.getElementById("pNum").value.trim(), senha = document.getElementById("pSenha").value;
     var erro = document.getElementById("pErro");
     if (!num || !senha) { erro.textContent = "Escreva o número de estudante e a senha."; return; }
@@ -304,22 +336,25 @@
     erro.textContent = "A entrar…";
     servidor(num, senha).then(function (m) {
       if (!estado.trocarSenha) { abrir(m, "servidor", null); return; }
-      // Primeira activação: a senha entregue pela Secretaria tem de ser trocada antes de ver a ficha.
-      app.innerHTML = "<h1>Escolha a sua senha</h1><p class='p-sub'>É o seu primeiro acesso. Escolha uma senha só sua, com pelo menos 8 caracteres.</p>" +
-        "<div class='p-card'><div class='p-campo'><label for='pNova'>Senha nova</label><input id='pNova' type='password' autocomplete='new-password'></div>" +
+      app.innerHTML = "<h1>Primeiro acesso</h1><p class='p-sub'>Confirme o seu número do BI e escolha uma senha só sua, com pelo menos 8 caracteres, letras e números.</p>" +
+        "<form id='pActivar' class='p-card' novalidate><div class='p-campo'><label for='pBi'>Número do BI</label><input id='pBi' autocomplete='off' autocapitalize='characters'></div>" +
+        "<div class='p-campo'><label for='pNova'>Senha nova</label><input id='pNova' type='password' autocomplete='new-password'></div>" +
         "<div class='p-campo'><label for='pNova2'>Repita a senha</label><input id='pNova2' type='password' autocomplete='new-password'></div>" +
-        "<div id='pErro2' class='p-erro' role='alert'></div><button class='p-btn' id='pGuardarSenha' type='button'>Guardar e entrar</button></div>";
-      document.getElementById("pGuardarSenha").onclick = function () {
-        var a1 = document.getElementById("pNova").value, a2 = document.getElementById("pNova2").value, e2 = document.getElementById("pErro2");
-        if (a1 !== a2) { e2.textContent = "As duas senhas não são iguais."; return; }
-        trocarSenha(a1).then(function () { abrir(m, "servidor", null); }, function (x) { e2.textContent = x.message; });
+        "<div id='pErro2' class='p-erro' role='alert'></div><button class='p-btn' id='pGuardarSenha' type='submit'>Guardar e entrar</button></form>";
+      document.getElementById("pActivar").onsubmit = function (x) {
+        x.preventDefault(); x.stopPropagation();
+        var v = function (i) { return document.getElementById(i).value; }, e2 = document.getElementById("pErro2"), b = document.getElementById("pGuardarSenha");
+        e2.textContent = !v("pBi").trim() ? "Escreva o número do BI." : v("pNova") !== v("pNova2") ? "As duas senhas não são iguais." : senhaFraca(v("pNova"), num); if (e2.textContent) return;
+        b.disabled = true; activar(v("pBi"), v("pNova")).then(function (m2) { abrir(m2, "servidor", null); }, function (er) { b.disabled = false; e2.textContent = er.message; });
       };
     }, function (e) { erro.textContent = e.message || "Não foi possível entrar."; });
   });
   function sair() {
+    // Termina a sessão também no servidor: a chave deixa de servir.
+    if (sessao) pedir("/auth/v1/logout?scope=local", {}, sessao.token).catch(function () {});
     sessao = null; estado.modelo = null;
     if (VER && (window.MIDAS_CONFIG || {}).demo) { location.href = "index.html"; return; } // demonstração: volta à escolha do perfil
-    if (estado.origem === "servidor") { location.reload(); return; }
+    D.load().estudantes = []; D.load().pagamentos = []; D.load().registos = []; estado.origem = ""; estado.trocarSenha = false;
     entrar();
   }
   document.getElementById("pSair").addEventListener("click", sair);

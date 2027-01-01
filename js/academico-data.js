@@ -9,18 +9,25 @@
 (function (window) {
   "use strict";
   var D = window.MidasData;
-  var Cob = window.MidasCobranca, R = window.MidasRegras;
+  var Cob = window.MidasCobranca, R = window.MidasRegras, Mod = window.MidasModulos;
   if (!D) return;
 
   var TIPOS = ["hospital", "colocacao", "escala", "presenca", "pratica", "nota",
     "documento", "aviso", "excepcao", "provas",
-    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal"];
+    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "transferencia", "passagem"];
 
   function lista() { var db = D.load(); if (!Array.isArray(db.registos)) db.registos = []; return db.registos; }
 
   D.TIPOS_REGISTO = TIPOS.slice();
   D.registos = function (tipo) {
     return lista().filter(function (r) { return !tipo || r.tipo === tipo; });
+  };
+  // Índice por tipo e estudante: a lista completa só se percorre uma vez por alteração.
+  var _ri = null, _riRef = null, _riN = -1;
+  D.registosDe = function (tipo, estId) {
+    var arr = lista();
+    if (_riRef !== arr || _riN !== arr.length) { _ri = {}; arr.forEach(function (r) { if (r.estudanteId) { var k = r.tipo + "|" + r.estudanteId; (_ri[k] = _ri[k] || []).push(r); } }); _riRef = arr; _riN = arr.length; }
+    return (_ri[tipo + "|" + estId] || []).slice();
   };
   D.registoById = function (id) { return lista().filter(function (r) { return r.id === id; })[0]; };
   D.saveRegisto = function (obj) {
@@ -54,6 +61,8 @@
     tiposDocumento: ["Certificado", "Declaração", "Carteira profissional", "Cartão"],
     estadosDocumento: ["Pedido", "Em preparação", "Pronto para levantar", "Entregue"],
     confirmacaoObrigatoria: true,
+    praticas: {},          // "curso|módulo" → { meses, inicio }: definido pelo Director
+    bonusIndicacao: 10000,
     precos: {}
   };
   D.cfgAcademico = function () {
@@ -131,6 +140,54 @@
     return { confirmado: conf, porConfirmar: pend };
   };
 
+  /* ---- Aulas práticas por mês, curso e módulo ------------------------------ */
+  // Módulos já feitos e o actual, com a data em que cada um começou.
+  D.modulosDe = function (est) {
+    var h = (est.historicoModulos || []).map(function (x) { return { modulo: String(x.de), desde: x.desde || "" }; });
+    if (est.estado !== "concluído") h.push({ modulo: String(est.modulo || "1"), desde: est.moduloDesde || (String(est.modulo || "1") === "1" ? (est.inicioAulas || est.dataMatricula || "") : "") });
+    return h;
+  };
+  function ehPratica(l) { return tem(l.texto, ["pratica"]); }
+  function pagasPratica(est, modulo) {
+    var out = [], velhos = [];
+    D.pagamentosDeEstudante(est.id).forEach(function (p) {
+      if (p.anulado) return;
+      var cs = (p.competencias || []).filter(function (c) { return c.indexOf("P:" + modulo + ":") === 0; });
+      cs.forEach(function (c) { out.push({ competencia: c.slice(4 + String(modulo).length - 1), confirmado: D.pagamentoConfirmado(p), recibo: p.recibo }); });
+      // Lançamentos anteriores a esta regra: sem mês, contam para os primeiros meses do módulo.
+      if (!(p.competencias || []).some(function (c) { return c.charAt(0) === "P"; }) && String(p.modulo || "1") === String(modulo)) {
+        var v = linhas(p).filter(ehPratica).reduce(function (s, l) { return s + l.valor; }, 0);
+        if (v) velhos.push({ v: v, p: p });
+      }
+    });
+    if (velhos.length) {
+      var unit = R.preco("Aula prática", est, D.cfgAcademico()), m0 = D.modulosDe(est).filter(function (x) { return x.modulo === String(modulo); })[0];
+      velhos.forEach(function (x) {
+        var n = Math.max(1, Math.floor(x.v / unit)), k = Mod.mesIdx((m0 && m0.desde) || x.p.data);
+        while (n) { var c = Mod.mesYM(k++); if (!out.some(function (o) { return o.competencia === c; })) { out.push({ competencia: c, confirmado: D.pagamentoConfirmado(x.p), recibo: x.p.recibo }); n--; } }
+      });
+    }
+    return out;
+  }
+  function hojeYMD() { return String(D.now()).slice(0, 10); }
+  D.planoPraticas = function (est, modulo, hoje) {
+    var cfg = D.cfgAcademico(), ms = D.modulosDe(est), x = ms.filter(function (m) { return m.modulo === String(modulo); })[0] || { modulo: String(modulo || "1"), desde: "" };
+    return Mod.planoPraticas({ curso: est.curso, modulo: x.modulo, inicioModulo: x.desde, hoje: hoje || hojeYMD(), cfg: cfg, valor: R.preco("Aula prática", est, cfg), pagas: pagasPratica(est, x.modulo) });
+  };
+  D.praticasDe = function (est, hoje) { return D.modulosDe(est).map(function (m) { return D.planoPraticas(est, m.modulo, hoje); }); };
+  D._competenciasPratica = function (est, ls, mes, dia) {
+    var total = ls.filter(function (l) { return ehPratica({ texto: (l.categoria || "") + " " + (l.emolumento || "") }); }).reduce(function (s, l) { return s + (Number(l.valorPago) || 0); }, 0);
+    if (!total) return null;
+    var cfg = D.cfgAcademico(), mod = String(est.modulo || "1"), x = D.modulosDe(est).slice(-1)[0] || {};
+    var r = Mod.competenciasPratica({ total: total, mes: /^\d{4}-\d{2}/.test(String(mes || "")) ? mes : "", curso: est.curso, modulo: mod, inicioModulo: x.desde, hoje: dia, cfg: cfg, valor: R.preco("Aula prática", est, cfg), pagas: pagasPratica(est, mod) });
+    return r.erro ? r : { competencias: r.competencias.map(function (c) { return "P:" + mod + ":" + c; }) };
+  };
+  D.definirPraticas = function (curso, modulo, meses, inicio) {
+    var s = D.cfgAcademico().praticas, k = Mod.chavePratica(curso, modulo), o = Object.assign({}, s);
+    if (meses === "" || meses == null) delete o[k]; else o[k] = { meses: Number(meses), inicio: Number(inicio) || 1, definidoPor: (D.auth() || {}).nome || "", em: D.now() };
+    return D.saveCfgAcademico({ praticas: o });
+  };
+
   /* ---- Situação do estudante (cobrança + bloqueios) ---------------------- */
   D.situacao = function (est, hoje) {
     var cfg = D.cfgAcademico();
@@ -163,16 +220,21 @@
       trancadoEm: est.trancadoEm, pagamentos: pags, multasPagas: multasPagas,
       limiteSuspensao: cfg.limiteSuspensao
     });
-    var excepcao = D.registos("excepcao").filter(function (x) {
-      return x.estudanteId === est.id && x.activa !== false && x.autorizadoPor && x.nota;
+    var excepcao = D.registosDe("excepcao", est.id).filter(function (x) {
+      return x.activa !== false && x.autorizadoPor && x.nota;
     })[0] || null;
-    var pratica = D.pagoPor(est.id, ["pratica"]);
-    var bloq = R.bloqueios(excepcao ? 0 : plano.emAtraso, pratica.confirmado > 0);
+    // Práticas: com meses definidos, está em dia quem não deve nenhum mês; sem definição, quem pagou o mês corrente.
+    var prs = Object.keys(cfg.praticas || {}).length ? D.praticasDe(est, hoje) : [], dividaPr = 0, mesesPr = 0;
+    prs.forEach(function (p) { dividaPr += p.divida; mesesPr += p.emAtraso; });
+    var act = prs[prs.length - 1], mesHoje = String(hoje || hojeYMD()).slice(0, 7);
+    var pagoPr = act && !act.porConfigurar ? act.emAtraso === 0 && act.aguardar === 0
+      : pagasPratica(est, String(est.modulo || "1")).some(function (x) { return x.competencia === mesHoje && x.confirmado; });
+    var bloq = R.bloqueios(excepcao ? 0 : plano.emAtraso, pagoPr);
     return {
       plano: plano, bloqueios: bloq, excepcao: excepcao,
       bloqueado: !excepcao && plano.bloqueado,
       suspenso: !excepcao && plano.suspenso,
-      divida: plano.total, precoPorConfigurar: false
+      divida: plano.total + dividaPr, dividaPraticas: dividaPr, praticasEmAtraso: mesesPr, precoPorConfigurar: false
     };
   };
 
@@ -201,9 +263,53 @@
     if (k.dev) itens.push({ categoria: "Inscrição", descricao: "Inscrição", valorPrevisto: k.dev, vencimento: "", valorPago: k.pagoInsc, saldo: k.insc, estado: k.insc ? (k.pagoInsc ? "Parcial" : "Em Falta") : "Pago" });
     k.s.plano.itens.forEach(function (i) { var pg = i.estado === "Paga" || i.estado === "A aguardar confirmação";
       itens.push({ categoria: "Propina", descricao: "Mensalidade " + i.n, valorPrevisto: i.valor, vencimento: i.vencimento, valorPago: pg ? i.valor : 0, saldo: pg ? 0 : i.valor, estado: nome[i.estado] || i.estado }); });
+    (D.praticasDe(est) || []).forEach(function (pr) { if (!pr.porConfigurar) pr.itens.forEach(function (i) { var pg = i.estado !== "Em dívida" && i.estado !== "A vencer"; if (i.estado === "A vencer") return;
+      itens.push({ categoria: "Aula prática", descricao: "Prática " + i.competencia + " (módulo " + pr.modulo + ")", valorPrevisto: i.valor, vencimento: i.competencia + "-01", valorPago: pg ? i.valor : 0, saldo: pg ? 0 : i.valor, estado: pg ? "Pago" : "Atrasado" }); }); });
     if (k.s.plano.multasGeradas) itens.push({ categoria: "Multa", descricao: "Multas por atraso", valorPrevisto: k.s.plano.multasGeradas, vencimento: "", valorPago: k.s.plano.multasPagas, saldo: k.s.plano.dividaMultas, estado: k.s.plano.dividaMultas ? "Atrasado" : "Pago" });
     var prev = itens.reduce(function (s, i) { return s + i.valorPrevisto; }, 0);
     return { itens: itens, totalPrevisto: prev, totalPago: itens.reduce(function (s, i) { return s + i.valorPago; }, 0), totalDivida: k.vencido + k.futuro };
+  };
+
+  /* ---- Passagem de módulo ---------------------------------------------------- */
+  D.disciplinasPrevistas = function (curso, modulo) { return D.registos("disciplina").filter(function (d) { return d.curso === curso && String(d.modulo) === String(modulo) && !d.anulado; }).map(function (d) { return d.nome; }); };
+  D.avaliarPassagem = function (est, hoje) {
+    var mod = String(est.modulo || "1"), s = D.situacao(est, hoje), cfg = D.cfgAcademico();
+    var notas = D.registosDe("nota", est.id).filter(function (n) { return String(n.modulo) === mod; }).map(function (n) { return { disciplina: n.disciplina, estado: R.notaDisciplina(n, cfg).estado }; });
+    var tipo = Mod.ESTAGIO_DO_MODULO[mod];
+    var col = D.registosDe("colocacao", est.id).filter(function (c) { return D._normNome(c.tipoEstagio) === D._normNome(tipo) && c.estado !== "Desistiu"; })[0];
+    // A actualização tem de ter sido paga enquanto estava neste módulo (uma por passagem).
+    var conf = 0, pend = 0;
+    D.pagamentosDeEstudante(est.id).forEach(function (p) {
+      if (p.anulado || String(p.modulo || "1") !== mod) return;
+      linhas(p).forEach(function (l) { if (tem(l.texto, ["actualizacao", "atualizacao"])) { if (D.pagamentoConfirmado(p)) conf += l.valor; else pend += l.valor; } });
+    });
+    var valor = R.preco("Actualização de módulo", est, cfg);
+    var docs = (est.documentosEntregues ? ["bi", "fotografias", "capa", "certificado"].filter(function (k) { return !est.documentosEntregues[k]; }) : []);
+    var a = Mod.avaliarPassagem({ modulo: mod, estado: est.estado, notas: notas, disciplinasPrevistas: D.disciplinasPrevistas(est.curso, mod), estagioConcluido: !!(col && col.estado === "Concluído"),
+      actualizacaoPaga: conf >= valor, actualizacaoPorConfirmar: conf < valor && conf + pend >= valor, mensalidadesEmAtraso: s.plano.emAtraso, praticasEmDivida: s.praticasEmAtraso || 0, documentosEmFalta: docs });
+    return Object.assign(a, { valor: a.conclusao ? 0 : valor, divida: s.divida, notas: notas, estagio: col ? col.estado || "Colocado" : "Sem colocação", tipoEstagio: tipo, excepcaoActiva: !!s.excepcao });
+  };
+  /* Passa um estudante. Com requisitos em falta exige autorização escrita da Direcção.
+     Notas, pagamentos e módulos anteriores ficam como estavam. Devolve Promise. */
+  D.passarModulo = function (estId, o) {
+    o = o || {};
+    var est = D.estudanteById(estId), a = D.auth() || {}, quem = a.nome || a.user || "", P = window.MidasPerfil;
+    if (P && !P.direccao()) return Promise.reject(new Error("Só a Direcção passa estudantes de módulo."));
+    if (!est) return Promise.reject(new Error("Estudante não encontrado."));
+    if (est.estado === "concluído") return Promise.reject(new Error("Este estudante já concluiu."));
+    var av = D.avaliarPassagem(est), motivo = String(o.autorizacao || "").trim(), data = o.data || hojeYMD();
+    if (!av.pode && motivo.length < 5) return Promise.reject(new Error("Não pode passar: " + av.motivos.join("; ") + "."));
+    if (data > hojeYMD()) return Promise.reject(new Error("A data não pode ser no futuro."));
+    var actual = D.modulosDe(est).slice(-1)[0] || {};
+    var linha = { de: av.de, para: av.para, desde: actual.desde || "", em: data, turmaAnterior: est.turma || "", por: quem, registadoEm: D.now(), cumpria: av.pode, faltava: av.motivos, autorizacao: av.pode ? "" : motivo, notas: av.notas, estagio: av.estagio, divida: av.divida };
+    var alt = { historicoModulos: (est.historicoModulos || []).concat([linha]) };
+    if (av.conclusao) { alt.estado = "concluído"; alt.concluidoEm = data; } else { alt.modulo = av.para; alt.moduloDesde = data; }
+    if (o.turma) alt.turma = o.turma;
+    var reg = Object.assign({ tipo: "passagem", estudanteId: est.id, estudante: est.nome, curso: est.curso || "", unidade: est.unidade || "" }, linha);
+    return (D._passarNaBase ? D._passarNaBase(est, av.de, alt, reg) : Promise.resolve()).then(function () {
+      if (D._passarNaBase) { Object.assign(est, alt); D.load().registos.push(reg); } else { D.saveEstudante(Object.assign(est, alt)); D.saveRegisto(reg); }
+      return av;
+    });
   };
 
   // Estágio: pode ser colocado?

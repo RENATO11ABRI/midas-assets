@@ -50,6 +50,9 @@
   // login pode ser email real OU nome de utilizador (sem "@")
   function loginParaEmail(login) {
     login = (login || "").trim().toLowerCase();
+    // A equipa entra com o telefone: 923 000 000, +244923000000 e 923000000 são a mesma conta.
+    var tel = login.replace(/[\s().+-]/g, "").replace(/^(00)?244(?=9\d{8}$)/, "");
+    if (/^9\d{8}$/.test(tel)) login = tel;
     return login.indexOf("@") >= 0 ? login : login + "@" + DOMINIO_INTERNO;
   }
 
@@ -160,24 +163,48 @@
   // verdade até a cache ser recuperada (reload depois de resolvido).
   function modoProtegido() { return !!(D.estaProtegido && D.estaProtegido()); }
 
+  // Um registo de cada vez: duas gravações seguidas do mesmo registo chegam à base pela
+  // ordem em que foram feitas. Antes, a mais antiga podia chegar depois e apagar a mais recente.
+  var _emCurso = {};
+  function porOrdem(chave, fn) {
+    var p = Promise.resolve(_emCurso[chave]).then(fn, fn);
+    _emCurso[chave] = p;
+    p.then(function () { if (_emCurso[chave] === p) delete _emCurso[chave]; }, function () {});
+    return p;
+  }
+  var COM_REGRAS = { registos: 1, fechos: 1, pagamentos: 1 }; // a base valida: uma recusa é definitiva
+  // A base recusou: o ecrã volta a mostrar o que está na base, e diz porquê.
+  function reporDaBase(table, id, msg) {
+    return sb.from(table).select("dados").eq("id", id).maybeSingle().then(function (r) {
+      if (r.error) return;
+      var db = D.db(), d = r.data && r.data.dados, tira = function (k) { db[k] = (db[k] || []).filter(function (x) { return x.id !== id; }); };
+      tira(table); if (table === "pagamentos") tira("anulados");
+      if (d) (table === "pagamentos" && d.anulado ? db.anulados : db[table]).push(d);
+      toast("A base recusou: " + msg + " O registo ficou como estava.", "err");
+      if (window.App && window.App.refresh && !document.querySelector("#modalHost.open")) window.App.refresh();
+    });
+  }
   function upsertRow(table, obj) {
-    if (modoProtegido()) return;
-    var op = { kind: "upsert", table: table, obj: obj };
-    if (!navigator.onLine) { enfileirar(op); return; }
-    var row = { id: obj.id, dados: obj, atualizado_em: new Date().toISOString() };
-    var p = sb.from(table).upsert(row)
-      .then(function (res) {
+    if (modoProtegido()) return Promise.resolve();
+    var foto = JSON.parse(JSON.stringify(obj)); // a gravação leva o estado deste momento
+    var op = { kind: "upsert", table: table, obj: foto };
+    if (!navigator.onLine) { enfileirar(op); return Promise.resolve(); }
+    // O histórico de acessos só entra, não se lê nem se altera: insere-se sem actualizar.
+    if (table === "registos" && foto.tipo === "acesso") return sb.from(table).insert({ id: foto.id, dados: foto }).then(function () {}, function () {});
+    var p = porOrdem(table + "|" + foto.id, function () {
+      return sb.from(table).upsert({ id: foto.id, dados: foto, atualizado_em: new Date().toISOString() }).then(function (res) {
         if (!res.error) return;
-        // QUALQUER erro (auth OU servidor) → enfileira, para o registo NUNCA se
-        // perder. A fila volta a tentar e, se o servidor rejeitar de forma
-        // definitiva, fica em "falhas" para revisão (nunca desaparece em silêncio).
+        if (COM_REGRAS[table] && res.status >= 400 && res.status < 500 && !ehErroAuth(res.error)) return reporDaBase(table, foto.id, res.error.message || "operação não permitida.");
+        // Outros erros → fila, para o registo NUNCA se perder. Se o servidor rejeitar de
+        // forma definitiva, fica em "falhas" para revisão (nunca desaparece em silêncio).
         enfileirar(op);
         if (ehErroAuth(res.error)) renovarSessao();
         else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error);
-      })
-      .catch(function () { enfileirar(op); }); // falha de rede -> fila
+      }).catch(function () { enfileirar(op); }); // falha de rede -> fila
+    });
     // O pagamento de um estudante novo espera que a ficha dele chegue à base.
-    if (table === "estudantes") { _fichaACaminho[obj.id] = p; p.then(function () { delete _fichaACaminho[obj.id]; }); }
+    if (table === "estudantes") { _fichaACaminho[foto.id] = p; p.then(function () { delete _fichaACaminho[foto.id]; }); }
+    return p;
   }
   var _fichaACaminho = {};
 
@@ -195,7 +222,7 @@
     if (!n) return;
     var op = { kind: "patch", table: "estudantes", id: est.id, obj: dif };
     if (!navigator.onLine) { enfileirar(op); return; }
-    sb.rpc("fundir_estudante", { p_id: est.id, p_alteracoes: dif }).then(function (res) {
+    porOrdem("estudantes|" + est.id, function () { return sb.rpc("fundir_estudante", { p_id: est.id, p_alteracoes: dif }); }).then(function (res) {
       if (res.error) { enfileirar(op); if (ehErroAuth(res.error)) renovarSessao(); else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error); return; }
       if (res.data) { Object.assign(est, res.data); _orig[est.id] = JSON.stringify(est); }
     });
@@ -529,6 +556,12 @@
     D.deleteRegisto = function (id) { quiet(_baseDeleteRegisto, [id]); if (_registosTabela) deleteRow("registos", id); };
   }
 
+  // Passagem de módulo numa só operação da base: se outra pessoa já passou o estudante, nada muda.
+  D._passarNaBase = function (est, de, alt, reg) {
+    reg.id = reg.id || D.uid("reg"); reg.criadoEm = D.now(); reg.criadoPor = D.auth().nome;
+    return sb.rpc("passar_modulo", { p_id: est.id, p_de: de, p_alteracoes: alt, p_registo: reg }).then(function (r) { if (r.error) throw new Error(r.error.message); });
+  };
+
   D.saveLead = function (l) { var r = quiet(base.saveLead, [l]); upsertRow("leads", r); return r; };
   D.deleteLead = function (id) { quiet(base.deleteLead, [id]); deleteRow("leads", id); };
 
@@ -665,14 +698,7 @@
     screen.hidden = false; screen.classList.add("open");
     screen.innerHTML = '<div class="login-card" role="status"><h1>A abrir o sistema…</h1><p class="login-hint">A ligar à base de dados. Se estiver parada, pode demorar até um minuto.</p></div>';
   }
-  // Fecha a sessão ao fim de 15 minutos sem uso.
-  var _ultimoUso = Date.now();
-  ["click", "keydown", "touchstart", "mousemove"].forEach(function (ev) { document.addEventListener(ev, function () { _ultimoUso = Date.now(); }, { passive: true }); });
-  setInterval(function () {
-    if (!_user || Date.now() - _ultimoUso < 15 * 60000) return;
-    _user = null; document.getElementById("app").hidden = true;
-    sb.auth.signOut({ scope: "local" }).then(function () { location.reload(); }, function () { location.reload(); });
-  }, 15000);
+  // O fim de sessão aos 15 minutos está em perfis.js (vale também na demonstração).
 
   function afterAuth(session, onReady) {
     _user = session.user;
@@ -712,7 +738,7 @@
           '<div class="slogan">' + U.esc(s.slogan) + "</div>" +
         "</div>" +
         '<form id="loginForm" class="login-form">' +
-          '<div class="field"><label>E-mail ou nome de utilizador</label>' +
+          '<div class="field"><label>Telefone ou e-mail</label>' +
             '<input id="loginUser" type="text" autocomplete="username" required autofocus></div>' +
           '<div class="field"><label>Palavra-passe</label>' +
             '<input id="loginPass" type="password" autocomplete="current-password" required></div>' +
@@ -786,9 +812,13 @@
   window.MidasUsers = {
     isAdmin: function () { return _perfil.perfil === "admin"; },
     list: function () { return chamarAdmin({ action: "list" }); },
-    create: function (nome, login, password, perfil) {
-      return chamarAdmin({ action: "create", nome: nome, login: login, password: password, perfil: perfil });
+    create: function (nome, login, password, perfil, unidade) {
+      return chamarAdmin({ action: "create", nome: nome, login: login, password: password, perfil: perfil, unidade: unidade || "" });
     },
+    // Contas do portal: Director e Directora Administrativa (decisão de 31 Dez 2026).
+    contasEstudantes: function () { return sb.from("perfis").select("id,estudante_id,ativo,trocar_senha,bi_confirmado_em,tentativas_bi").eq("perfil", "estudante").then(function (r) { if (r.error) throw new Error(r.error.message); return r.data || []; }); },
+    criarEstudante: function (estudanteId, password) { return chamarAdmin({ action: "createStudent", estudanteId: estudanteId, password: password }); },
+    reporEstudante: function (estudanteId, password) { return chamarAdmin({ action: "resetStudent", estudanteId: estudanteId, password: password }); },
     setRole: function (userId, perfil) { return chamarAdmin({ action: "setRole", userId: userId, perfil: perfil }); },
     setActive: function (userId, ativo) { return chamarAdmin({ action: "setActive", userId: userId, ativo: ativo }); },
     setPassword: function (userId, password) { return chamarAdmin({ action: "setPassword", userId: userId, password: password }); },

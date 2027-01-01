@@ -449,7 +449,7 @@
       }).join("") + "</tbody></table>";
     };
     return '<div class="print-sheet" id="fechoDoc">' +
-      '<div class="ps-head"><div><h2>Fecho de Caixa</h2><div>' + U.dataPT(fc.data) + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
+      '<div class="ps-head"><div><h2>Fecho de Caixa</h2><div>' + U.dataPT(fc.data) + " · " + U.esc(fc.unidade || "Todas as unidades") + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       "<h4>Totais por forma de pagamento</h4>" +
       "<table><tbody>" +
@@ -459,6 +459,9 @@
         "<tr><th>Total geral</th><th style='text-align:right'>" + U.moeda(fc.totalGeral || 0) + "</th></tr>" +
         "<tr><td>Nº de recibos</td><td style='text-align:right'>" + (fc.numRecibos || 0) + "</td></tr>" +
       "</tbody></table>" +
+      (fc.resultado ? "<h4>Resultado do dia</h4><table><tbody>" + [["Receita bruta", "entradas", ""], ["Despesas", "despesas", "− "], ["Bónus de indicação", "bonus", "− "], ["Devoluções", "devolucoes", "− "], ["Saldo líquido", "saldo", ""]].map(function (k) { return "<tr><td>" + k[0] + "</td><td style='text-align:right'>" + k[2] + U.moeda(fc.resultado[k[1]] || 0) + "</td></tr>"; }).join("") +
+        (fc.contado != null ? "<tr><td>Valor contado</td><td style='text-align:right'>" + U.moeda(fc.contado) + "</td></tr><tr><td>Diferença</td><td style='text-align:right'>" + U.moeda(fc.diferenca || 0) + "</td></tr>" : "") + "</tbody></table>" : "") +
+      (fc.responsavel || fc.fechadoPor ? "<p>Responsável da unidade: " + U.esc(fc.responsavel || "—") + " · Fechado por: " + U.esc(fc.fechadoPor || "—") + (fc.fechadoEm ? " em " + U.esc(U.dataHoraPT(fc.fechadoEm)) : "") + "</p>" : "") +
       tabObj("Totais por emolumento", fc.porEmol) +
       tabObj("Totais por funcionário", fc.porFunc) +
       "<h4>Recibos do dia</h4>" +

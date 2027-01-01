@@ -28,7 +28,7 @@
         D.savePagamento({ recibo: o.recibo || D.nextRecibo(), estudanteId: e.id, estudanteNome: e.nome, matricula: e.matricula, curso: e.curso, periodo: e.periodo, unidade: e.unidade, data: o.data + "T12:00:00",
           emolumento: o.emolumento, categoria: o.emolumento, mesReferencia: o.mesReferencia || "", valorPago: o.valor, formaPagamento: o.forma, referencia: o.referencia || "", funcionario: "Importação",
           confirmado: true, confirmadoPor: P.nome(), confirmadoEm: D.now(), importado: true, lote: lote.id });
-        if (o.data < hoje()) dias[o.data] = 1;
+        if (o.data < hoje()) dias[o.data + "|" + (e.unidade || "")] = 1;
       } else if (res.categoria === "notas") {
         D.saveRegisto({ tipo: "nota", estudanteId: e.id, turma: e.turma || "", disciplina: o.disciplina, modulo: String(o.modulo), p1: o.p1, p2: o.p2, exame: o.exame, recurso: o.recurso, publicada: false, lote: lote.id });
       } else if (res.categoria === "faltas") {
@@ -38,10 +38,11 @@
       }
     });
     // Pagamentos antigos: os dias importados ficam com o caixa fechado, senão o sistema bloqueia o trabalho de hoje.
-    Object.keys(dias).forEach(function (d) {
-      if (D.caixaDiaFechado(d)) return;
-      var r = D.resumoCaixa(d, "");
-      D.saveFecho({ data: d, funcionario: "Todos", totais: r.totais, porEmol: r.porEmol, porFunc: r.porFunc, totalGeral: r.totalGeral, numRecibos: r.recibos.length,
+    Object.keys(dias).forEach(function (k) {
+      var d = k.slice(0, 10), un = k.slice(11);
+      if (D.caixaDiaFechado(d, un)) return;
+      var r = D.resumoCaixa(d, "", un);
+      D.saveFecho({ data: d, unidade: un, estado: "fechado", fechadoPor: P.nome(), fechadoEm: D.now(), funcionario: "Todos", totais: r.totais, porEmol: r.porEmol, porFunc: r.porFunc, totalGeral: r.totalGeral, numRecibos: r.recibos.length,
         recibos: r.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
         observacoes: "Fecho criado pela importação de pagamentos antigos.", importacao: true, lote: lote.id });
     });
