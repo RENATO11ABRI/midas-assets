@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Copia a base para um ficheiro cifrado e prova que a cópia se consegue repor. Só lê a base de origem.
+# JUNTAR (opcional): pasta com o índice dos ficheiros e a configuração, que segue dentro da mesma cópia cifrada.
 # Variáveis: ORIGEM (ligação à base), TESTE (base vazia e descartável), PALAVRA_PASSE. Uso: ./copiar.sh <pasta de saída>
 set -euo pipefail
 : "${ORIGEM:?Falta ORIGEM}" "${TESTE:?Falta TESTE}" "${PALAVRA_PASSE:?Falta PALAVRA_PASSE}"
@@ -24,6 +25,7 @@ echo "\\q" >&"${FOTO[1]}"; wait "$foto_pid" || true
 unset PGOPTIONS
 grep -q '^tabela|public\.estudantes|' "$tmp/c/manifesto.txt" || { echo "A cópia não tem a tabela de estudantes."; exit 1; }
 
+if [ -n "${JUNTAR:-}" ]; then mkdir "$tmp/c/juntos"; cp "$JUNTAR"/* "$tmp/c/juntos/"; fi
 nome="midas-$(date -u +%Y-%m-%d-%H%M).tar.gpg"
 tar -C "$tmp/c" -cf - . | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o "$saida/$nome.parcial" 3<<<"$PALAVRA_PASSE"
 

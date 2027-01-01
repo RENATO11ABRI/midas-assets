@@ -18,6 +18,8 @@
     // Turmas com estudantes activos (antes contava os cursos, não as turmas).
     var turmasAbertas = D.turmas().filter(function (tm) { return tm.total > 0; }).length;
 
+    // A Secretaria vê só os totais do dia da sua unidade (decisão de 31 Dez 2026).
+    var soDia = !!window.MidasPerfil && window.MidasPerfil.e("secretaria");
     var hoje = U.hoje(), mes = U.ym(U.agoraISO()), ano = (U.agoraISO() || "").slice(0, 4);
     // Só conta como recebido o que a Direcção já confirmou; o resto aparece à parte.
     var confirmados = db.pagamentos.filter(function (p) { return p.confirmado !== false && !p.anulado; });
@@ -63,7 +65,7 @@
         '<div class="page-actions">' +
           '<button class="btn btn-primary" data-go="matricula">Nova Matrícula</button>' +
           '<button class="btn" data-go="recibos">Emitir Recibo</button>' +
-          '<button class="btn" data-go="relatorios">Relatórios</button>' +
+          (!window.MidasPerfil || window.MidasPerfil.podeRota("relatorios") ? '<button class="btn" data-go="relatorios">Relatórios</button>' : "") +
         "</div></div>" +
 
       '<div class="grid stats">' +
@@ -76,9 +78,9 @@
 
       '<div class="grid stats mt">' +
         V._stat("Recebido hoje", U.moeda(recHoje), { icon: "wallet", accent: "gold" }) +
-        V._stat("Recebido no mês", U.moeda(recMes), { icon: "trend", accent: "green" }) +
+        (soDia ? "" : V._stat("Recebido no mês", U.moeda(recMes), { icon: "trend", accent: "green" }) +
         V._stat("Recebido no ano", U.moeda(recAno), { icon: "calendar", accent: "green" }) +
-        V._stat("Total recebido", U.moeda(totalRec), { icon: "wallet", accent: "gold" }) +
+        V._stat("Total recebido", U.moeda(totalRec), { icon: "wallet", accent: "gold" })) +
         (porConfirmar > 0 ? V._stat("Por confirmar", U.moeda(porConfirmar), { icon: "alert", accent: "danger", go: "academico" }) : "") +
       "</div>" +
 
@@ -86,10 +88,10 @@
         V._stat("Cursos ativos", cursosAtivos, { icon: "book" }) +
         V._stat("Turmas abertas", turmasAbertas, { icon: "layers" }) +
         V._stat("Pagamentos de hoje", pagsHoje.length, { icon: "receipt" }) +
-        V._stat("Pagamentos registados", db.pagamentos.length, { icon: "receipt" }) +
+        (soDia ? "" : V._stat("Pagamentos registados", db.pagamentos.length, { icon: "receipt" })) +
       "</div>" +
 
-      '<div class="grid two-col mt">' +
+      (soDia ? "" : '<div class="grid two-col mt">' +
         '<div class="card"><div class="card-head"><h3>Receita por mês</h3></div>' + C.chartBars(chartMes, { moeda: true }) + "</div>" +
         '<div class="card"><div class="card-head"><h3>Receita por curso</h3></div>' + C.chartBars(chartCurso, { moeda: true }) + "</div>" +
       "</div>" +
@@ -100,7 +102,7 @@
       '<div class="grid two-col mt">' +
         '<div class="card"><div class="card-head"><h3>Top devedores</h3></div>' + C.chartBars(chartDevedores, { moeda: true, vazio: "Sem dívidas registadas." }) + "</div>" +
         '<div class="card"><div class="card-head"><h3>Recebido por unidade</h3></div>' + V._dashAgg("unidade") + "</div>" +
-      "</div>" +
+      "</div>") +
 
       '<div class="grid two-col mt">' +
         '<div class="card"><div class="card-head"><h3>Matrículas recentes</h3>' +
@@ -195,8 +197,8 @@
       '<form id="formMatricula"><div class="form-grid">' +
         '<div class="fieldset-title">Dados do estudante</div>' +
         V._f("nome", "Nome completo do estudante", "text", e.nome, true) +
-        V._f("dataNascimento", "Data de nascimento", "date", e.dataNascimento) +
-        V._f("bi", "Número do BI", "text", e.bi) +
+        V._f("dataNascimento", "Data de nascimento", "date", e.dataNascimento, !editing) +
+        V._f("bi", "Número do BI", "text", e.bi, !editing) +
         V._f("contacto", "Contacto principal", "tel", e.contacto, true) +
         V._f("whatsapp", "WhatsApp", "tel", e.whatsapp) +
         V._f("morada", "Morada", "text", e.morada) +
@@ -209,7 +211,7 @@
         '<div class="field"><label>Curso <span class="req">*</span></label>' +
           '<select name="curso" id="selCurso" required>' + cursoOpts + "</select>" +
           '<span class="help">Ao escolher o curso, os valores preenchem automaticamente.</span></div>' +
-        V._fselect("unidade", "Unidade / Polo", db.unidades, e.unidade) +
+        V._fselect("unidade", "Unidade / Polo", db.unidades, e.unidade, !editing) +
         V._fselect("periodo", "Período", db.periodos, e.periodo) +
         V._fselect("tipoCurso", "Tipo de curso", db.tiposCurso, e.tipoCurso) +
         V._f("duracao", "Duração do curso", "text", e.duracao) +
@@ -535,9 +537,11 @@
   /* =======================================================================
      4. CURSOS
      ======================================================================= */
+  // A base só deixa a Direcção criar, mudar ou apagar cursos.
+  function podeMexerCursos() { return !window.MidasPerfil || window.MidasPerfil.direccao(); }
   V.cursos = function () {
     return C.pageHead("Cursos", "Tabelas pré-definidas de cursos, valores e turmas",
-      '<button class="btn btn-primary" id="novoCurso">Novo Curso</button>' +
+      (podeMexerCursos() ? '<button class="btn btn-primary" id="novoCurso">Novo Curso</button>' : "") +
       '<button class="btn btn-light" id="expCursoCsv">Exportar CSV</button>') +
       '<div class="card">' +
         '<div class="toolbar">' +
@@ -570,14 +574,14 @@
           : "<td class='text-right num'>" + U.moeda(c.valorMensalidade) + "</td>" +
             "<td class='text-right num'><strong>" + U.moeda(D.totalCurso(c)) + "</strong></td>") +
         "<td>" + C.estadoBadge(c.estado) + "</td>" +
-        '<td><div class="row-actions">' +
+        (podeMexerCursos() ? '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-curso-edit="' + c.id + '">Editar</button>' +
           '<button class="btn btn-danger btn-sm" data-curso-del="' + c.id + '">Eliminar</button>' +
-        "</div></td></tr>";
+        "</div></td>" : "") + "</tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
       "<th>Curso</th><th>Tipo</th><th>Duração</th><th>Período / Regime</th>" +
-      '<th class="text-right">Mensalidade</th><th class="text-right">Total</th><th>Estado</th><th>Ações</th>' +
+      '<th class="text-right">Mensalidade</th><th class="text-right">Total</th><th>Estado</th>' + (podeMexerCursos() ? "<th>Ações</th>" : "") +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
       '<p class="help mt">' + list.length + " curso(s).</p>";
   };
@@ -666,7 +670,7 @@
      5. PAGAMENTOS
      ======================================================================= */
   V.pagamentos = function () {
-    return C.pageHead("Pagamentos", "Registe pagamentos e gere recibos. Ao registar um pagamento, o estudante é criado automaticamente se ainda não existir.",
+    return C.pageHead("Pagamentos", "Registe pagamentos e gere recibos. O estudante tem de estar matriculado primeiro, em Nova Matrícula.",
       '<button class="btn btn-primary" id="novoPag">Registar Pagamento</button>' +
       '<button class="btn btn-light" id="expPagCsv">Exportar CSV</button>' +
       '<button class="btn btn-light" id="expPagPdf">Relatório PDF</button>') +
@@ -1385,7 +1389,7 @@
           ? '<div class="tab" data-tab="utilizadores">Utilizadores</div>' : "") +
         (!window.MidasUsers || ["admin", "directora"].indexOf(D.auth().perfil) >= 0
           ? '<div class="tab" data-tab="importar">Importar</div>' : "") +
-        (window.MidasAudit && ["admin", "directora"].indexOf(D.auth().perfil) >= 0
+        (window.MidasAudit && window.MidasAudit.podeVer()
           ? '<div class="tab" data-tab="auditoria">Auditoria</div>' : "") +
         '<div class="tab" data-tab="dados">Dados (backup)</div>' +
       '</div><div id="cfgContent"></div>';
@@ -1546,19 +1550,40 @@
           '<button class="btn btn-light" data-lista-add="' + key + '">Adicionar</button></div></div>';
       }).join("") + "</div>";
   };
+  V.mudarMinhaSenha = function () {
+    var c = function (n, l, a) { return '<div class="field" style="grid-column:1/-1"><label for="ms_' + n + '">' + l + '</label><input id="ms_' + n + '" type="password" autocomplete="' + a + '"></div>'; };
+    C.modal({
+      title: "Mudar a minha senha",
+      body: '<form id="msForm" class="form-grid">' + c("a", "Senha actual", "current-password") + c("n", "Senha nova", "new-password") + c("r", "Repita a senha nova", "new-password") +
+        '</form><p class="help">Pelo menos 8 caracteres, com letras e números.</p><p id="msErro" class="help" role="alert" style="color:var(--danger)"></p>',
+      footer: '<button class="btn btn-light" id="msNao">Cancelar</button><button class="btn btn-primary" id="msSim">Mudar senha</button>',
+      onOpen: function () {
+        var g = function (i) { return document.getElementById(i); }, bt = g("msSim");
+        g("msNao").onclick = C.closeModal;
+        var ir = function () {
+          var a = g("ms_a").value, n = g("ms_n").value, e = !a ? "Escreva a senha actual." : n.length < 8 || !/[0-9]/.test(n) || !/[a-zA-Z]/.test(n) ? "A senha nova precisa de 8 ou mais caracteres, com letras e números." :
+            n !== g("ms_r").value ? "As duas senhas novas não são iguais." : n === a ? "A senha nova tem de ser diferente da actual." : "";
+          g("msErro").textContent = e; if (e || bt.disabled) return;
+          bt.disabled = true;
+          D.mudarMinhaSenha(a, n).then(function () { C.closeModal(); C.toast("Senha mudada. Use a nova na próxima entrada.", "ok"); },
+            function (x) { bt.disabled = false; if (g("msErro")) g("msErro").textContent = x.message; });
+        };
+        bt.onclick = ir; g("msForm").onsubmit = function (ev) { ev.preventDefault(); ir(); };
+        Array.prototype.forEach.call(g("msForm").querySelectorAll("input"), function (i) { i.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); ir(); } }; });
+        g("ms_a").focus();
+      }
+    });
+  };
   V.cfgConta = function () {
     var a = D.auth();
     return '<form id="formConta" class="card"><div class="card-head"><h3>A minha conta</h3></div>' +
-      '<p class="help">A autenticação é gerida pelo Supabase. Aqui pode atualizar o nome a mostrar ' +
-      "e a sua palavra-passe. O e-mail/utilizador e o perfil são definidos pelo administrador.</p>" +
+      '<p class="help">Aqui pode mudar o nome a mostrar. A senha muda-se em «Mudar a minha senha», no fundo do menu. ' +
+      "O e-mail e o perfil são definidos pelo administrador.</p>" +
       '<div class="form-grid">' +
         '<div class="field"><label>E-mail / utilizador</label><input value="' + U.esc(a.user || "—") + '" disabled></div>' +
         '<div class="field"><label>Perfil</label><input value="' + U.esc(a.perfil || "—") + '" disabled></div>' +
         '<div class="field"><label>Nome a mostrar</label><input name="nome" value="' + U.esc(a.nome || "") + '"></div>' +
         '<div class="field"></div>' +
-        '<div class="fieldset-title">Alterar palavra-passe</div>' +
-        '<div class="field"><label>Nova palavra-passe</label><input type="password" name="novaPass" autocomplete="new-password" placeholder="(deixe vazio para manter)"></div>' +
-        '<div class="field"><label>Confirmar nova palavra-passe</label><input type="password" name="novaPass2" autocomplete="new-password"></div>' +
       "</div>" +
       '<div class="form-actions">' +
         '<button type="button" class="btn btn-light" id="contaSair">Terminar sessão</button>' +

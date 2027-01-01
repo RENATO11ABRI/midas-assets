@@ -11,7 +11,7 @@
 | `docs`, `supabase` e `test` | Não são servidos (404) |
 | Entrada com a conta da Direcção | Por fazer pelo Director |
 
-**Até a 010 entrar, não se registam estudantes nem pagamentos reais:** declarações, estágios, talões, matrículas e fechos ficam sem número.
+**A 010 entrou na base oficial às 16h51**, por decisão do Director às 16h48; cópias externas às 16h50 e às 16h54, repostas iguais. Estudantes e pagamentos reais continuam a esperar por ordem dele.
 
 Regresso: publicação `dpl_BWNST3NqEhtnPJFYRSckKcEe1UXn` no Vercel (`670fc18`).
 

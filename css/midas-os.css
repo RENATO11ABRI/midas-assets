@@ -146,3 +146,12 @@ table.data td .row-actions .btn { white-space: nowrap; }
 @media (max-width: 1180px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .crumbs span:first-child, .crumbs .sep { display: none; } .crumbs .here { white-space: nowrap; } }
 textarea, #view input[type="file"] { background-color: var(--panel); color: var(--ink); font-family: inherit; }
+
+/* Caixas de selecção junto do nome; presenças por extenso no telemóvel. */
+.field .acad-check input { width: auto; height: auto; padding: 0; flex: none; }
+@media (max-width: 640px) {
+  table.data .acad-check { display: flex; margin: 0; padding: 7px 0; white-space: nowrap; }
+  table.data:has(.acad-check) th, table.data:has(.acad-check) td { padding-left: 8px; padding-right: 8px; letter-spacing: 0; }
+}
+#senhaBtn { color: #fff; margin-bottom: 8px; }
+#senhaBtn:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); }

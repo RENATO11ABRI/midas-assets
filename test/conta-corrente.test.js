@@ -142,3 +142,21 @@ test("excepção com «Válida até»: vale até ao próprio dia e deixa de vale
   const suspenso = (ate) => { x.ate = ate; D.saveRegisto(x); return D.situacao(D.estudanteById(e.id)).suspenso; }, hoje = D.now().slice(0, 10);
   assert.deepStrictEqual([suspenso(""), suspenso(hoje), suspenso(dia(-2)), suspenso(dia(3))], [false, false, true, false]);
 });
+
+test("N-34: devolver parte do uniforme abate no uniforme; devolver um mês pago continua a pedir conferência", () => {
+  const e = novo({}); paga(e, "Inscrição", 17500);
+  const u = paga(e, "Uniforme", 20000, { recibo: "REC-2026-800001" }), a = conta(e);
+  assert.equal(u.recibo, "REC-2026-800001");
+  D.saveRegisto({ tipo: "devolucao", estudanteId: e.id, valor: 5000, reciboOrigem: "rec-2026-800001" });
+  const b = conta(e);
+  assert.deepStrictEqual([b.porImputar, b.emolumentosAdicionais, b.devolucoes, b.vencida, b.saldo], [0, 15000, 5000, a.vencida, a.saldo]);
+  D.saveRegisto({ tipo: "devolucao", estudanteId: e.id, valor: 1000 });
+  assert.equal(D.contaCorrente(e).certo, false);
+});
+test("Sessão guardada: só abre sem senha com actividade há menos de 15 minutos", () => {
+  global.localStorage = w.localStorage;
+  const P = w.MidasPerfil, k = "midas_ultima_actividade";
+  delete s[k]; assert.equal(P.sessaoCaducou(), true);
+  s[k] = String(Date.now() - 14 * 60000); assert.equal(P.sessaoCaducou(), false);
+  s[k] = String(Date.now() - 15 * 60000); assert.equal(P.sessaoCaducou(), true);
+});

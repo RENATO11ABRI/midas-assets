@@ -261,7 +261,7 @@
 
   function afterCursos() {
     V.renderCursosTable();
-    document.getElementById("novoCurso").onclick = function () { V.editarCurso(null); };
+    if (document.getElementById("novoCurso")) document.getElementById("novoCurso").onclick = function () { V.editarCurso(null); };
     document.getElementById("cursoSearch").addEventListener("input", U.debounce(V.renderCursosTable, 150));
     document.getElementById("cursoFiltroTipo").addEventListener("change", V.renderCursosTable);
     document.getElementById("cursoFiltroEstado").addEventListener("change", V.renderCursosTable);
@@ -542,17 +542,12 @@
       ev.preventDefault();
       var fd = new FormData(ev.target);
       var nome = (fd.get("nome") || "").trim();
-      var p1 = fd.get("novaPass"), p2 = fd.get("novaPass2");
-      if (p1 || p2) {
-        if (p1 !== p2) { C.toast("As palavras-passe não coincidem.", "err"); return; }
-        if (p1.length < 6) { C.toast("A palavra-passe deve ter pelo menos 6 caracteres.", "err"); return; }
-      }
-      D.definirCredenciais(null, nome, p1 || null);
+      D.definirCredenciais(null, nome, null);
       D.save();
       var chip = document.getElementById("userChip");
       var a = D.auth();
       if (chip) chip.textContent = "" + (a.nome || a.user);
-      C.toast("Conta atualizada." + (p1 ? " Palavra-passe alterada." : ""), "ok");
+      C.toast("Conta actualizada.", "ok");
     });
   }
   function wireUtilizadores() {
@@ -1294,6 +1289,8 @@
       setAparencia("theme", document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
     };
     setupAppearance();
+    var senha = document.getElementById("senhaBtn");
+    if (senha && D.mudarMinhaSenha) { senha.hidden = false; senha.onclick = function () { closeNav(); V.mudarMinhaSenha(); }; }
     var logout = document.getElementById("logoutBtn");
     if (logout) logout.onclick = function () {
       C.confirm("Terminar a sessão?", function () {

@@ -111,7 +111,7 @@
   function abrirForm(spec, id) {
     var atual = id ? D.registoById(id) : Object.assign({}, spec.defaults || {});
     C.modal({
-      title: (id ? "Editar " : "Novo ") + spec.titulo,
+      title: (id ? "Editar " : /^(aula|colocação|escala|excepção|prova|turma)/.test(spec.titulo) ? "Nova " : "Novo ") + spec.titulo,
       body: '<form id="acadForm" class="form-grid">' + spec.campos.map(function (c) { return campoHTML(c, atual[c.k]); }).join("") +
         '</form><p id="acadErro" class="help" style="color:var(--danger);margin:10px 0 0"></p>',
       footer: '<button class="btn btn-light" id="acadCancel">Cancelar</button><button class="btn btn-primary" id="acadSave">Guardar</button>',
@@ -209,7 +209,7 @@
       campos: [
         { k: "nome", label: "Nome da turma", req: true, help: "Ex.: Enfermagem · Manhã I · Zango 2 · Geração 2026" },
         { k: "curso", label: "Curso", type: "select", req: true, options: function () { return D.cursosOrdenados().map(function (c) { return c.nome; }); } },
-        { k: "unidade", label: "Unidade", type: "select", req: true, options: function () { return (D.load().unidades || []).slice(); } },
+        { k: "unidade", label: "Unidade", type: "select", req: true, options: function () { return (D.load().unidades || []).filter(function (u) { return !window.MidasPerfil || window.MidasPerfil.daMinhaUnidade(u); }); } },
         { k: "periodo", label: "Horário", type: "select", req: true, options: function () { return (D.load().periodos || []).slice(); } },
         { k: "modulo", label: "Módulo actual", type: "select", req: true, options: function () { return ["1", "2", "3"]; } },
         { k: "geracao", label: "Geração", help: "Ex.: Midas27. Serve para os preços por geração." },
@@ -222,6 +222,9 @@
       validar: function (o, atual) {
         var outra = D.registos("turma").filter(function (x) { return x.nome === o.nome && x.id !== (atual || {}).id; })[0];
         if (outra) return "Já existe uma turma com este nome.";
+        // O horário está ligado pelo nome da turma: mudar o nome deixava as aulas soltas.
+        var aulas = atual && atual.nome !== o.nome ? D.aulasDaTurma(atual.id).length : 0;
+        if (aulas) return "Esta turma tem " + aulas + (aulas === 1 ? " aula" : " aulas") + " no horário. Remova-as antes de mudar o nome.";
         if (o.delegadoId && (o.estudantes || []).indexOf(o.delegadoId) < 0) return "O delegado tem de ser um estudante desta turma.";
         return "";
       },
@@ -247,6 +250,8 @@
 
   function accoesLinha(tipo, r) {
     if (!pode(SPEC[tipo].pode)) return "";
+    // Guardar uma turma de outra unidade tirava-lhe os estudantes que a Secretaria não vê.
+    if (tipo === "turma" && window.MidasPerfil && !window.MidasPerfil.daMinhaUnidade(r.unidade)) return "";
     return btn("Editar", "editar:" + tipo, r.id) + " " + btn("Remover", "remover", r.id);
   }
 
@@ -648,7 +653,8 @@
     if (a === "remover") {
       var r = D.registoById(id);
       if (!r || !pode(SPEC[r.tipo].pode)) return;
-      C.confirm("Remover este registo?", function () { D.deleteRegisto(id); C.toast("Removido.", "ok"); V.acadRefresh(); }, { danger: true, yes: "Remover" });
+      var aulas = D.aulasDaTurma(id).length;
+      C.confirm(aulas ? "Remover esta turma e " + (aulas === 1 ? "a sua aula" : "as suas " + aulas + " aulas") + " do horário?" : "Remover este registo?", function () { D.deleteRegisto(id); C.toast("Removido.", "ok"); V.acadRefresh(); }, { danger: true, yes: "Remover" });
       return;
     }
     if (a === "confirmarPag" && pode("confirmar")) {
