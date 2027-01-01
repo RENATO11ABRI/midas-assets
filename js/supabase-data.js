@@ -516,7 +516,7 @@
   D.saveEstagio = function (e) { var r = quiet(base.saveEstagio, [e]); upsertRow("estagios", r); return r; };
   D.deleteEstagio = function (id) { quiet(base.deleteEstagio, [id]); deleteRow("estagios", id); };
 
-  // Registos dos módulos novos (tabela `registos`, criada por supabase/academico.sql).
+  // Registos dos módulos novos (tabela `registos`, criada por supabase/migracoes/003_registos_academicos.sql).
   var _baseSaveRegisto = D.saveRegisto ? D.saveRegisto.bind(D) : null;
   var _baseDeleteRegisto = D.deleteRegisto ? D.deleteRegisto.bind(D) : null;
   if (_baseSaveRegisto) {

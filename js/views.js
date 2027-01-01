@@ -15,11 +15,8 @@
     var estudantes = db.estudantes;
     var totalRec = D.totalRecebido();
     var cursosAtivos = db.cursos.filter(function (c) { return c.estado === "ativo"; }).length;
-    var turmas = {};
-    db.cursos.filter(function (c) { return c.estado === "ativo"; }).forEach(function (c) {
-      turmas[c.nome + "|" + c.periodo + "|" + c.unidade] = true;
-    });
-    var turmasAbertas = Object.keys(turmas).length;
+    // Turmas com estudantes activos (antes contava os cursos, não as turmas).
+    var turmasAbertas = D.turmas().filter(function (tm) { return tm.total > 0; }).length;
 
     var hoje = U.hoje(), mes = U.ym(U.agoraISO()), ano = (U.agoraISO() || "").slice(0, 4);
     var pagsHoje = db.pagamentos.filter(function (p) { return U.ymd(p.data) === hoje; });
@@ -979,7 +976,7 @@
   /* =======================================================================
      5b. FECHO DE CAIXA
      ======================================================================= */
-  V._FORMAS_FECHO = ["Dinheiro", "TPA", "Transferência", "Multicaixa Express"];
+  V._FORMAS_FECHO = ["Transferência", "Depósito", "TPA do Midas"];
   V._resumoCaixa = function (ymd, funcionario) { return D.resumoCaixa(ymd, funcionario); };
   // Tabela "chave → valor (moeda)" para os detalhes do fecho.
   V._tabelaTotais = function (titulo, obj) {
