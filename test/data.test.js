@@ -250,16 +250,80 @@ test("numInput lê campos type=number com ponto decimal (sem milhares)", functio
   assert.strictEqual(U.numInput("abc"), 0);
 });
 
-test("migrarReferenciasCurso migra estudantes/pagamentos e preserva a dívida", function () {
+test("renomearCurso: estudantes e registos mudam, pagamentos ficam intactos, a dívida mantém-se (N-48)", async function () {
   const db = D.db();
-  db.cursos = [{ id: "c1", nome: "Flebotomia Avançada", valorTotal: 35000 }]; // já renomeado
-  db.estudantes = [{ id: "e1", nome: "Ana", curso: "Flebotomia" }];
-  db.pagamentos = [{ id: "p1", estudanteId: "e1", curso: "Flebotomia", valorPago: 10000 }];
-  const n = D.migrarReferenciasCurso("Flebotomia", "Flebotomia Avançada");
-  assert.strictEqual(n, 2); // 1 estudante + 1 pagamento
-  assert.strictEqual(db.estudantes[0].curso, "Flebotomia Avançada");
-  assert.strictEqual(db.pagamentos[0].curso, "Flebotomia Avançada");
-  assert.strictEqual(D.saldoDevedor(db.estudantes[0]), 25000); // dívida sobrevive
+  db.cursos = [{ id: "c1", nome: "Flebotomia", valorTotal: 35000 }, { id: "c2", nome: "Logística", valorTotal: 25000 }];
+  db.estudantes = Array.from({ length: 500 }, (_, i) => ({ id: "e" + i, nome: "Ana " + i, curso: "Flebotomia" }));
+  db.pagamentos = db.estudantes.map((e, i) => ({ id: "p" + i, estudanteId: e.id, curso: "Flebotomia", valorPago: i % 2 ? 10000 : 35000 }));
+  db.registos = [{ id: "r1", tipo: "turma", curso: "Flebotomia", nome: "T1" }, { id: "r2", tipo: "nota", turma: "Flebotomia · Manhã" }, { id: "r3", tipo: "turma", curso: "Logística" }];
+  const antes = db.estudantes.map((e) => D.saldoDevedor(e)), recibos = JSON.stringify(db.pagamentos);
+  const r = await D.renomearCurso("c1", "Flebotomia Avançada");
+  assert.deepStrictEqual(r, { estudantes: 500, registos: 2 });
+  assert.deepStrictEqual(db.estudantes.map((e) => D.saldoDevedor(e)), antes);
+  assert.strictEqual(antes.reduce((s, v) => s + v, 0), 250 * 25000);
+  assert.strictEqual(JSON.stringify(db.pagamentos), recibos);
+  assert.strictEqual(D.nomeCursoActual("Flebotomia"), "Flebotomia Avançada");
+  assert.deepStrictEqual(db.registos.map((x) => x.curso || x.turma), ["Flebotomia Avançada", "Flebotomia Avançada · Manhã", "Logística"]);
+  await assert.rejects(D.renomearCurso("c2", "flebotomia"), /já foi do curso/);
+  await assert.rejects(D.renomearCurso("c2", "Flebotomia avançada"), /Já existe/);
+  db.registos = [];
+});
+
+test("curso e unidade com histórico não se eliminam (N-49, N-50)", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "Novo", nomesAnteriores: ["Velho"] }, { id: "c2", nome: "Vazio" }];
+  db.estudantes = []; db.pagamentos = [{ id: "p", curso: "Velho", unidade: "Viana" }];
+  assert.throws(() => D.deleteCurso("c1"), /não pode ser eliminado/);
+  D.deleteCurso("c2");
+  assert.deepStrictEqual(db.cursos.map((c) => c.id), ["c1"]);
+  assert.strictEqual(D.referenciasUnidade("Viana").total, 1);
+  assert.strictEqual(D.referenciasUnidade("Benguela").total, 0);
+});
+
+test("repor o catálogo não muda os cursos que existem", function () {
+  const db = D.db();
+  db.cursos = [{ id: "c1", nome: "Enfermagem Geral", nomesAnteriores: ["Curso Médio de Enfermagem"], valorMensalidade: 13000 }];
+  D.reporCatalogo();
+  assert.strictEqual(db.cursos[0].valorMensalidade, 13000);
+  assert.ok(!db.cursos.some((c) => c.nome === "Curso Médio de Enfermagem"));
+  assert.ok(db.cursos.length > 10);
+});
+
+test("documento: formato do BI, outro documento declarado e repetido em qualquer unidade (N-53, N-54)", function () {
+  const db = D.db();
+  db.estudantes = [{ id: "a", matricula: "M1", bi: "001234567la041", unidade: "Viana" }];
+  assert.match(D.erroDocumento("00TESTE7"), /9 algarismos/);
+  assert.match(D.erroDocumento(""), /Indique/);
+  assert.match(D.erroDocumento("001234567 LA-041"), /Já existe.*M1/);
+  assert.strictEqual(D.erroDocumento("001234567LA041", "BI", "a"), "");
+  assert.strictEqual(D.erroDocumento("001234568LA041"), "");
+  assert.match(D.erroDocumento("N12"), /9 algarismos/);
+  assert.strictEqual(D.erroDocumento("N1234567", "Passaporte"), "");
+  assert.match(D.erroDocumento("N1", "Outro"), /entre 5 e 20/);
+});
+
+test("pagamento com data antiga não bloqueia a Secretaria (N-51)", async function () {
+  const db = D.db(), dias = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); };
+  db.cursos = []; db.fechos = []; db.pagamentos = [];
+  db.estudantes = [{ id: "e1", nome: "Ana", unidade: "Viana" }];
+  const p = await D.criarPagamento(db.estudantes[0], { data: dias(3) + "T10:00:00", emolumento: "Outros", valorPago: 100 });
+  assert.ok(p.registadoEm);
+  assert.strictEqual(D.caixaPorFechar("Viana"), null);
+  delete p.registadoEm;
+  assert.ok(D.caixaPorFechar("Viana"));
+  p.anulado = true;
+  assert.strictEqual(D.caixaPorFechar("Viana"), null);
+  window.MidasPerfil = { direccao: () => false };
+  await assert.rejects(D.criarPagamento(db.estudantes[0], { data: dias(30), valorPago: 200 }), /mais de 7 dias/);
+  window.MidasPerfil = { direccao: () => true };
+  await assert.rejects(D.criarPagamento(db.estudantes[0], { data: dias(3650), valorPago: 200 }), /mais de um ano/);
+  await D.criarPagamento(db.estudantes[0], { data: dias(30), valorPago: 200 });
+  delete window.MidasPerfil;
+});
+
+test("senha: 8 caracteres com letras e números (N-59)", function () {
+  ["123456", "12345678", "abcdefgh", "abc1234", ""].forEach((s) => assert.ok(U.erroSenha(s), s));
+  assert.strictEqual(U.erroSenha("Luanda26"), "");
 });
 
 test("criarPagamento: total = soma dos itens; rejeita data inválida e dia fechado", async function () {
@@ -644,4 +708,14 @@ test("aptidão: só conta pagamentos confirmados, exame prático não é recurso
   assert.ok(!apto("estagio_concl", [], col("Curricular", "Em curso")));
   assert.ok(!apto("estagio_concl", [], col("Observação", "Concluído")));
   delete db.settings.criteriosAptidao; db.registos = [];
+});
+
+test("o valor de um emolumento só muda com motivo, e fica no histórico (N-52)", function () {
+  const db = D.db();
+  db.emolumentos = [{ id: "x", nome: "Exame Prático", categoria: "Exame Prático", valor: 16000, estado: "ativo" }];
+  assert.match(D.saveEmolumento({ id: "x", nome: "Exame Prático", categoria: "Exame Prático", valor: 1 }).error, /motivo/);
+  assert.strictEqual(D.emolumentoById("x").valor, 16000);
+  const r = D.saveEmolumento({ id: "x", nome: "Exame Prático", categoria: "Exame Prático", valor: 17000, motivo: "Novo preço" }).emolumento;
+  assert.strictEqual(r.valor, 17000);
+  assert.deepStrictEqual([r.historicoValor[0].antes, r.historicoValor[0].depois, r.historicoValor[0].motivo], [16000, 17000, "Novo preço"]);
 });

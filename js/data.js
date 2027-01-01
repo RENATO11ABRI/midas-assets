@@ -475,7 +475,13 @@
           (e.unidade || "") === (emo.unidade || "");
       })[0];
       if (dup) return { error: "Já existe este emolumento para o mesmo curso e unidade." };
+      var velho = emo.id ? this.emolumentoById(emo.id) : null, hist = (velho && velho.historicoValor) || undefined;
+      if (velho && (Number(velho.valor) || 0) !== (Number(emo.valor) || 0)) {
+        if (!String(emo.motivo || "").trim()) return { error: "Escreva o motivo da mudança do valor." };
+        hist = (hist || []).concat([{ em: this.now(), por: (this.auth && this.auth() && (this.auth().nome || this.auth().user)) || "", antes: Number(velho.valor) || 0, depois: Number(emo.valor) || 0, motivo: String(emo.motivo).trim() }]);
+      }
       var rec = {
+        historicoValor: hist,
         id: emo.id || this.uid("emo"),
         nome: nome, categoria: emo.categoria || "Outros", valor: Number(emo.valor) || 0,
         curso: emo.curso || "", tipoCurso: emo.tipoCurso || "", unidade: emo.unidade || "",
@@ -547,7 +553,12 @@
       });
     },
     cursoById: function (id) { return this.load().cursos.filter(function (c) { return c.id === id; })[0]; },
-    cursoByNome: function (nome) { return this.load().cursos.filter(function (c) { return c.nome === nome; })[0]; },
+    // Também reconhece um nome que o curso já teve: um pagamento antigo nunca fica sem curso.
+    cursoByNome: function (nome) {
+      var l = this.load().cursos;
+      return l.filter(function (c) { return c.nome === nome; })[0] || (nome ? l.filter(function (c) { return (c.nomesAnteriores || []).indexOf(nome) >= 0; })[0] : undefined);
+    },
+    nomeCursoActual: function (nome) { var c = nome ? this.cursoByNome(nome) : null; return c ? c.nome : (nome || ""); },
     // true quando o estudante referencia um curso que já não existe (eliminado/renomeado)
     cursoEmFalta: function (est) { return !!(est && est.curso && !this.cursoByNome(est.curso)); },
     saveCurso: function (curso) {
@@ -561,41 +572,75 @@
       curso.id = this.uid("crs");
       db.cursos.push(curso); this.save(); return curso;
     },
-    // Conta quantos estudantes/pagamentos referenciam um curso por nome (para
-    // avisar antes de renomear).
-    contarReferenciasCurso: function (nome) {
-      var db = this.load();
-      var e = db.estudantes.filter(function (x) { return x.curso === nome; }).length;
-      var p = db.pagamentos.filter(function (x) { return x.curso === nome; }).length;
-      return { estudantes: e, pagamentos: p };
+    // Um nome serve um só curso, também depois de mudar. Devolve a frase do erro, ou "".
+    erroNomeCurso: function (id, nome) {
+      var n = this._normNome(nome), self = this;
+      var c = this.cursos().filter(function (x) { return x.id !== id && [x.nome].concat(x.nomesAnteriores || []).some(function (y) { return self._normNome(y) === n; }); })[0];
+      return c ? (this._normNome(c.nome) === n ? "Já existe um curso com este nome." : "Este nome já foi do curso «" + c.nome + "».") : "";
     },
-    // Migra as referências de curso por NOME (estudantes/pagamentos) de 'antigo'
-    // para 'novo' — senão a dívida desses estudantes "desaparecia" porque
-    // cursoByNome deixava de encontrar o curso. Usa os save* para espelhar.
-    migrarReferenciasCurso: function (antigo, novo) {
-      var self = this, db = this.load();
-      if (!antigo || !novo || antigo === novo) return 0;
-      var n = 0;
-      db.estudantes.slice().forEach(function (e) {
-        if (e.curso === antigo) { e.curso = novo; self.saveEstudante(e); n++; }
+    // Tudo o que está ligado a um curso: com isto, ele não se elimina.
+    referenciasCurso: function (id) {
+      var db = this.load(), c = this.cursoById(id), r = { estudantes: 0, pagamentos: 0, registos: 0, total: 0 };
+      if (!c) return r;
+      var nomes = [c.nome].concat(c.nomesAnteriores || []), eh = function (x) { return nomes.indexOf(x.curso) >= 0 || x.cursoId === id; };
+      r.estudantes = db.estudantes.filter(eh).length; r.pagamentos = db.pagamentos.filter(eh).length; r.registos = (db.registos || []).filter(eh).length;
+      r.total = r.estudantes + r.pagamentos + r.registos;
+      return r;
+    },
+    // Muda o nome do curso e de tudo o que o guarda por nome, de uma só vez. Os pagamentos ficam como foram
+    // emitidos: o curso lembra os nomes anteriores e continua ligado a eles.
+    renomearCurso: function (id, novo) {
+      var db = this.load(), c = this.cursoById(id), nome = String(novo || "").trim(), r = { estudantes: 0, registos: 0 };
+      var erro = !c ? "Curso não encontrado." : !nome ? "Indique o nome do curso." : this.erroNomeCurso(id, nome);
+      if (erro) return Promise.reject(new Error(erro));
+      var antigo = c.nome, grupo = antigo + " · ";
+      if (antigo === nome) return Promise.resolve(r);
+      // Sem turma, o grupo do estudante chama-se «Curso · Período».
+      var troca = function (v) { return v === antigo ? nome : String(v || "").indexOf(grupo) === 0 ? nome + String(v).slice(antigo.length) : v; };
+      c.nomesAnteriores = (c.nomesAnteriores || []).filter(function (x) { return x !== nome && x !== antigo; }).concat(antigo);
+      c.nome = nome;
+      db.estudantes.forEach(function (e) { if (e.curso === antigo) { e.curso = nome; r.estudantes++; } });
+      (db.registos || []).forEach(function (x) {
+        var mudou = false;
+        ["curso", "turma", "alvo"].forEach(function (k) { var v = x[k] ? troca(x[k]) : x[k]; if (v !== x[k]) { x[k] = v; mudou = true; } });
+        if (mudou) r.registos++;
       });
-      db.pagamentos.slice().forEach(function (p) {
-        if (p.curso === antigo) { p.curso = novo; self.savePagamento(p); n++; }
-      });
-      return n;
+      (db.emolumentos || []).concat(db.leads || []).forEach(function (x) { if (x.curso === antigo) x.curso = nome; });
+      this.save();
+      return Promise.resolve(r);
     },
     deleteCurso: function (id) {
+      if (this.referenciasCurso(id).total) throw new Error("Este curso tem estudantes ou histórico e não pode ser eliminado. Passe-o a inactivo.");
       var db = this.load();
       db.cursos = db.cursos.filter(function (c) { return c.id !== id; });
       this.save();
     },
-    // Repõe o catálogo oficial de cursos (preserva estudantes e pagamentos)
+    // O que está ligado a uma unidade: com isto, ela não sai da lista.
+    referenciasUnidade: function (u) {
+      var db = this.load(), n = function (l) { return (l || []).filter(function (x) { return x.unidade === u; }).length; };
+      var r = { estudantes: n(db.estudantes), pagamentos: n(db.pagamentos), registos: n(db.registos) + n(db.fechos) };
+      r.total = r.estudantes + r.pagamentos + r.registos;
+      return r;
+    },
+    /* Documento de identificação. BI angolano: 9 algarismos, 2 letras, 3 algarismos.
+       Outro documento só quando é declarado. O mesmo número não serve dois estudantes, em nenhuma unidade. */
+    normDocumento: function (v) { return String(v || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); },
+    erroDocumento: function (numero, tipo, idProprio) {
+      var self = this, n = this.normDocumento(numero);
+      if (!n) return "Indique o número do documento.";
+      if (!tipo || tipo === "BI") { if (!/^\d{9}[A-Z]{2}\d{3}$/.test(n)) return "O BI tem 9 algarismos, 2 letras e 3 algarismos. Exemplo: 001234567LA041."; }
+      else if (!/^[0-9A-Z]{5,20}$/.test(n)) return "O número do documento tem de ter entre 5 e 20 letras e algarismos.";
+      var ja = this.estudantes().filter(function (e) { return e.id !== idProprio && e.bi && self.normDocumento(e.bi) === n; })[0];
+      return ja ? "Já existe um estudante com este documento (n.º " + (ja.matricula || "—") + "). Abra a ficha dele em vez de criar outra." : "";
+    },
+    // Acrescenta os cursos oficiais que faltam. Os que existem ficam como estão, com os preços e o nome que a Direcção lhes deu.
     reporCatalogo: function () {
       var db = this.load();
-      db.cursos = seedCursos();
+      var self = this, novos = seedCursos().filter(function (c) { return !self.cursoByNome(c.nome); });
+      db.cursos = db.cursos.concat(novos);
       db.settings.catalogoVersao = CATALOG_VERSION;
       this.save();
-      return db.cursos;
+      return novos;
     },
 
     // ---- Estudantes --------------------------------------------------------
@@ -690,6 +735,9 @@
       if (dia > ymdLocal(new Date())) {
         return Promise.reject(new Error("A data do pagamento não pode ser no futuro (" + dia + ")."));
       }
+      var P = window.MidasPerfil, atras = Math.round((Date.parse(ymdLocal(new Date())) - Date.parse(dia)) / 86400000);
+      if (P && !P.direccao() && atras > 7) return Promise.reject(new Error("A data do pagamento (" + dia + ") tem mais de 7 dias. Corrija-a; se estiver certa, só a Direcção o pode registar."));
+      if (P && atras > 366) return Promise.reject(new Error("A data do pagamento (" + dia + ") tem mais de um ano. Corrija-a; o histórico antigo entra por «Importar do Excel»."));
       if (!est || !est.id || !this.estudanteById(est.id)) return Promise.reject(new Error("Escolha um estudante já matriculado."));
       var linhasP = (extra.itens && extra.itens.length) ? extra.itens : [{ categoria: extra.categoria, emolumento: extra.emolumento, valorPago: extra.valorPago }];
       if (linhasP.some(function (l) { return !(Number(l.valorPago) > 0); })) return Promise.reject(new Error("Cada linha do pagamento tem de ter um valor maior do que zero."));
@@ -717,7 +765,7 @@
           estudanteId: est.id, estudanteNome: est.nome, matricula: est.matricula,
           contacto: est.contacto, curso: est.curso, periodo: est.periodo,
           unidade: est.unidade, tipoCurso: est.tipoCurso, duracao: est.duracao, regime: est.regime,
-          data: data,
+          data: data, registadoEm: self.now(),
           emolumentoId: itens && itens.length === 1 ? itens[0].emolumentoId : (extra.emolumentoId || ""),
           emolumento: resumoEmol,
           categoria: itens ? (itens[0].categoria || "") : (extra.categoria || ""),
@@ -860,6 +908,8 @@
       var hoje = ymdLocal(new Date()), self = this, vistos = {}, lista = [];
       this.load().pagamentos.forEach(function (p) {
         var d = diaLocal(p.data), u = p.unidade || "", k = d + "|" + u;
+        // Lançado depois do próprio dia: avisa a Direcção (alertas), mas não pára a Secretaria.
+        if (p.anulado || (p.registadoEm && diaLocal(p.registadoEm) > d)) return;
         if (!d || d >= hoje || vistos[k] || (unidade && u !== unidade)) return;
         vistos[k] = true;
         if (!self.caixaDiaFechado(d, u)) lista.push({ dia: d, unidade: u });

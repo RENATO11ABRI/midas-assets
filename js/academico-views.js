@@ -537,6 +537,8 @@
     if (foco === "acadBusca") { var b = document.getElementById("acadBusca"); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
   };
 
+  V.acadAbrirTab = function (t) { st.tab = t; };
+
   /* ---- Acções ------------------------------------------------------------- */
   function colocar() {
     var cfg = D.cfgAcademico();
@@ -568,7 +570,12 @@
       onOpen: function () {
         document.getElementById("ceNo").onclick = C.closeModal;
         document.getElementById("ceOk").onclick = function () {
-          var nota = document.getElementById("ceNota").value;
+          var nota = document.getElementById("ceNota").value, novoE = document.getElementById("ceEstado").value;
+          // Voltar de uma desistência é colocar de novo: os requisitos conferem-se outra vez.
+          if (c.estado === "Desistiu" && novoE !== "Desistiu") {
+            var av = D.avaliarColocacao(D.estudanteById(c.estudanteId), c.tipoEstagio);
+            if (!av.pode) { C.toast("Não pode voltar ao estágio: " + av.motivos.join("; ") + ".", "err"); return; }
+          }
           c.estado = document.getElementById("ceEstado").value;
           c.nota = nota === "" ? "" : Math.max(0, Math.min(20, Number(nota)));
           c.notaPublicada = document.getElementById("cePub").checked && c.nota !== "";

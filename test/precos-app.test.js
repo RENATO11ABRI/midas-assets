@@ -153,3 +153,28 @@ test("isenção da inscrição tira-a da dívida; subir a inscrição não cobra
   D.confirmarPreco(D.guardarPreco({ artigo: "Inscrição", estudanteId: e.id, desconto: 100, natureza: "Isenção", motivo: "isento pela Direcção", vigenteDe: dia(-1) }).id);
   assert.strictEqual(D.resumoCobranca(e).total, d0 - 17500);
 });
+
+test("valor de cada artigo: nunca acima do preço oficial, em partes só onde se permite (N-52)", () => {
+  papel("admin");
+  const e = novoEst({ unidade: "Benguela" }), it = (nome, v) => [{ emolumento: nome, categoria: nome, valorPago: v }], erro = (n, v, x) => D.erroValorArtigo(x || e, it(n, v));
+  assert.strictEqual(erro("Estágio Preliminar", 35000), "");
+  assert.match(erro("Estágio Preliminar", 35001), /preço oficial/);
+  assert.strictEqual(erro("Estágio Preliminar", 20000), "");
+  assert.match(D.faltaNoArtigo(e, it("Estágio Preliminar", 1)), /Faltam 34/);
+  assert.strictEqual(erro("Inscrição", 17500), "");
+  assert.match(erro("Inscrição", 20000), /preço oficial/);
+  assert.strictEqual(erro("Túnica", 40000), "");
+  assert.match(erro("Túnica", 25000), /preço oficial/);
+  assert.match(erro("Aula Prática", 5000), /meses inteiros/);
+  assert.strictEqual(erro("Aula Prática", 30000), "");
+  assert.match(erro("Multa", 2500), /preço oficial/);
+  assert.strictEqual(erro("Multa", 4000), "");
+  assert.strictEqual(erro("Falta ao Estágio", 750), "");
+  const del = novoEst({ unidade: "Benguela", delegado: true });
+  assert.strictEqual(erro("Estágio Curricular", 59500, del), "");
+  assert.match(erro("Estágio Curricular", 70000, del), /preço oficial/);
+  D.savePagamento({ estudanteId: e.id, categoria: "Estágio Preliminar", emolumento: "Estágio Preliminar", valorPago: 20000, data: D.now(), confirmado: false });
+  assert.match(erro("Estágio Preliminar", 15001), /já estão pagos 20/);
+  assert.strictEqual(erro("Estágio Preliminar", 15000), "");
+  assert.strictEqual(erro("Inscrição", 17500, { curso: enf.nome, unidade: "Viana" }), "");
+});

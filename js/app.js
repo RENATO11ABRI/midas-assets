@@ -440,7 +440,7 @@
   }
   function wireEstagios() {
     V.renderEstagios();
-    document.getElementById("estagioNovo").onclick = function () { V.editarEstagio(null); };
+    document.getElementById("estagioNovo").onclick = function () { if (V.acadAbrirTab) V.acadAbrirTab("estagios"); App.navigate("academico"); };
     ["estagioSearch", "estagioFiltroCurso", "estagioFiltroTipo", "estagioFiltroEstado"].forEach(function (id) {
       var el = document.getElementById(id);
       el.addEventListener(el.tagName === "INPUT" ? "input" : "change", U.debounce(V.renderEstagios, 150));
@@ -481,7 +481,6 @@
       else if (tab === "conta") { content.innerHTML = V.cfgConta(); wireConta(); }
       else if (tab === "utilizadores") { content.innerHTML = V.cfgUtilizadores(); wireUtilizadores(); }
       else if (tab === "auditoria") { content.innerHTML = V.cfgAuditoria(); wireAuditoria(); }
-      else if (tab === "importar") { content.innerHTML = V.cfgImportar(); wireImportar(); }
       else { content.innerHTML = V.cfgDados(); wireDados(); }
     }
     tabs.addEventListener("click", function (e) {
@@ -569,6 +568,8 @@
     document.getElementById("formNovoUser").addEventListener("submit", function (ev) {
       ev.preventDefault();
       var fd = new FormData(ev.target);
+      var erroS = U.erroSenha(fd.get("password"));
+      if (erroS) { C.toast(erroS, "err"); return; }
       var btn = ev.target.querySelector("button[type=submit]");
       btn.disabled = true; btn.textContent = "A criar…";
       MU.create((fd.get("nome") || "").trim(), (fd.get("login") || "").trim(), fd.get("password"), fd.get("perfil"))
@@ -595,9 +596,9 @@
       var t = e.target;
       var idPass = t.getAttribute && t.getAttribute("data-user-pass");
       if (idPass) {
-        var np = window.prompt("Nova senha para este utilizador (mín. 6 caracteres):");
+        var np = window.prompt("Nova senha para este utilizador (8 ou mais caracteres, com letras e números):");
         if (np === null) return;
-        if (np.length < 6) { C.toast("Senha demasiado curta.", "err"); return; }
+        if (U.erroSenha(np)) { C.toast(U.erroSenha(np), "err"); return; }
         MU.setPassword(idPass, np).then(function () { C.toast("Senha redefinida.", "ok"); })
           .catch(function (err) { C.toast(err.message, "err"); });
         return;
@@ -617,97 +618,6 @@
         }, { danger: true, yes: "Eliminar" });
       }
     });
-  }
-
-  function wireImportar() {
-    var registos = [];   // registos validados, prontos a importar
-    var fileEl = document.getElementById("impFile");
-    if (fileEl) fileEl.onchange = function (e) {
-      var f = e.target.files[0]; if (!f) return;
-      var rd = new FileReader();
-      rd.onload = function () { document.getElementById("impText").value = rd.result; };
-      rd.readAsText(f);
-    };
-
-    function chave(s) { return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
-
-    document.getElementById("impPrever").onclick = function () {
-      var tipo = document.getElementById("impTipo").value;
-      var linhas = U.parseCSV(document.getElementById("impText").value);
-      var host = document.getElementById("impPreview");
-      registos = [];
-      if (linhas.length < 2) { host.innerHTML = C.empty("", "Cole dados com cabeçalho + pelo menos 1 linha."); document.getElementById("impImportar").disabled = true; return; }
-      var headers = linhas[0].map(chave);
-      var idx = function (nome) { return headers.indexOf(nome); };
-      var get = function (linha, nome) { var i = idx(nome); return i >= 0 ? String(linha[i] || "").trim() : ""; };
-      var avisos = [];
-      for (var li = 1; li < linhas.length; li++) {
-        var l = linhas[li];
-        if (tipo === "Estudantes") {
-          var nome = get(l, "nome");
-          if (!nome) { avisos.push("Linha " + (li + 1) + ": sem nome (ignorada)."); continue; }
-          var dup = D.estudantesSemelhantes(nome, get(l, "contacto"), get(l, "bi")).length > 0;
-          registos.push({
-            _tipo: "estudante", _dup: dup,
-            nome: nome, contacto: get(l, "contacto"), curso: get(l, "curso"), bi: get(l, "bi"),
-            whatsapp: get(l, "whatsapp"), periodo: get(l, "periodo"), unidade: get(l, "unidade"),
-            tipoCurso: get(l, "tipocurso"), regime: get(l, "regime"),
-            dataMatricula: get(l, "datamatricula") || U.hoje(), estado: get(l, "estado") || "ativo"
-          });
-        } else {
-          var ref = get(l, "estudante") || get(l, "nome") || get(l, "matricula");
-          var valor = U.parseMoeda(get(l, "valor") || get(l, "valorpago"));
-          var est = V.resolverEstudante(ref);
-          if (!est) { avisos.push("Linha " + (li + 1) + ": estudante \"" + ref + "\" não encontrado (ignorada)."); continue; }
-          if (!(valor > 0)) { avisos.push("Linha " + (li + 1) + ": valor inválido (ignorada)."); continue; }
-          registos.push({
-            _tipo: "pagamento", est: est, valor: valor,
-            categoria: get(l, "categoria") || get(l, "emolumento") || "Outros",
-            emolumento: get(l, "emolumento") || get(l, "categoria") || "Outros",
-            forma: get(l, "forma") || get(l, "formapagamento"),
-            data: get(l, "data") || U.hoje()
-          });
-        }
-      }
-      var rows = registos.slice(0, 50).map(function (r) {
-        if (r._tipo === "estudante") return "<tr><td>" + U.esc(r.nome) + (r._dup ? ' <span class="badge warn">possível duplicado</span>' : "") + "</td><td>" + U.esc(r.contacto) + "</td><td>" + U.esc(r.curso) + "</td></tr>";
-        return "<tr><td>" + U.esc(r.est.nome) + "</td><td>" + U.esc(r.categoria) + "</td><td class='text-right num'>" + U.moeda(r.valor) + "</td></tr>";
-      }).join("");
-      var head = tipo === "Estudantes" ? "<th>Nome</th><th>Contacto</th><th>Curso</th>" : "<th>Estudante</th><th>Categoria</th><th class='text-right'>Valor</th>";
-      host.innerHTML =
-        (avisos.length ? '<div class="login-err" style="position:static">' + avisos.slice(0, 10).map(U.esc).join("<br>") + (avisos.length > 10 ? "<br>…" : "") + "</div>" : "") +
-        "<p class='help mt'>" + registos.length + " registo(s) prontos a importar" + (registos.length > 50 ? " (a mostrar 50)" : "") + ".</p>" +
-        (registos.length ? '<div class="table-wrap"><table class="data"><thead><tr>' + head + "</tr></thead><tbody>" + rows + "</tbody></table></div>" : "");
-      document.getElementById("impImportar").disabled = !registos.length;
-    };
-
-    document.getElementById("impImportar").onclick = function () {
-      if (!registos.length) return;
-      if (V.caixaBloqueadoModal()) return;   // exige fecho do caixa do dia anterior
-      var btn = document.getElementById("impImportar");
-      btn.disabled = true; btn.textContent = "A importar…";
-      // importação sequencial (aloca matrícula/recibo de forma atómica por registo)
-      var i = 0, okN = 0;
-      function passo() {
-        if (i >= registos.length) {
-          C.toast("Importação concluída: " + okN + " registo(s).", "ok");
-          btn.textContent = "Importar"; App.refresh();
-          return;
-        }
-        var r = registos[i++];
-        var prox = function () { okN++; passo(); };
-        var falha = function () { passo(); };
-        if (r._tipo === "estudante") {
-          D.alocarInscricao().then(function (num) {
-            return D.gravarNovoEstudante({ matricula: num.matricula, numMatricula: num.numMatricula, nome: r.nome, contacto: r.contacto, curso: r.curso, bi: r.bi, whatsapp: r.whatsapp, periodo: r.periodo, unidade: r.unidade, tipoCurso: r.tipoCurso, regime: r.regime, dataMatricula: r.dataMatricula, estado: r.estado });
-          }).then(prox).catch(falha);
-        } else {
-          var emo = D.emolumentosAtivos().filter(function (x) { return x.nome === r.emolumento || x.categoria === r.categoria; })[0];
-          V._criarPagamento(r.est, { emolumentoId: emo ? emo.id : "", emolumento: r.emolumento, categoria: r.categoria, valorPago: r.valor, formaPagamento: r.forma, data: r.data }).then(prox).catch(falha);
-        }
-      }
-      passo();
-    };
   }
 
   function wireAuditoria() {
@@ -745,7 +655,7 @@
       reader.readAsText(file);
     };
     document.getElementById("bkCatalogo").onclick = function () {
-      C.confirm("Repor o catálogo de cursos oficial? Adiciona/atualiza os cursos oficiais — não apaga cursos personalizados nem estudantes/pagamentos.", function () {
+      C.confirm("Repor o catálogo de cursos oficial? Acrescenta os cursos oficiais que faltam. Os cursos que já existem ficam como estão.", function () {
         D.reporCatalogo(); C.toast("Catálogo de cursos atualizado.", "ok"); App.refresh();
       }, { yes: "Repor catálogo" });
     };
@@ -844,8 +754,14 @@
       if (v("nome").length > 120 || v("nome").split(/\s+/).length < 2) return "Escreva o nome completo (até 120 letras).";
       if (!/^(\+?244)?9\d{8}$/.test(v("contacto").replace(/[\s-]/g, ""))) return "O contacto tem de ter 9 dígitos e começar por 9.";
       if (v("desconto") && U.numInput(v("desconto")) < 0) return "O desconto não pode ser negativo.";
+      if (!v("dataMatricula") || v("dataMatricula") > U.hoje()) return "A data da matrícula não pode ficar vazia nem estar no futuro.";
+      var ficha = editing ? D.estudanteById(v("id")) || {} : {};
+      // Uma ficha antiga só volta a ser validada quando o documento muda.
+      if (!editing || D.normDocumento(v("bi")) !== D.normDocumento(ficha.bi) || (v("documentoTipo") || "BI") !== (ficha.documentoTipo || "BI")) {
+        var erroD = editing && !v("bi") && !ficha.bi ? "" : D.erroDocumento(v("bi"), v("documentoTipo"), editing ? ficha.id : "");
+        if (erroD) return erroD;
+      }
       if (editing) return "";
-      if (!v("bi")) return "Indique o número do BI.";
       if (!v("unidade")) return "Escolha a unidade.";
       var n = v("dataNascimento"); if (!n) return "Indique a data de nascimento.";
       var idade = (Date.now() - new Date(n + "T00:00:00").getTime()) / 31557600000;
@@ -864,6 +780,20 @@
       var editing = !!fd.get("id");
       var erroF = validarFicha(fd, editing);
       if (erroF) { C.toast(erroF, "err"); return; }
+      var cursoE = D.cursoByNome(curso), anterior = editing ? D.estudanteById(fd.get("id")) || {} : {};
+      if (!cursoE && curso !== anterior.curso) { C.toast("Escolha um curso do catálogo.", "err"); return; }
+      // Desconto e valores da ficha: só a Direcção os muda. Os outros perfis ficam com os do curso.
+      var dir = !window.MidasPerfil || window.MidasPerfil.direccao();
+      var valores = dir ? { desconto: U.numInput(fd.get("desconto")), valorInscricao: U.numInput(fd.get("valorInscricao")), valorMatricula: U.numInput(fd.get("valorMatricula")) }
+        : editing ? { desconto: anterior.desconto, valorInscricao: anterior.valorInscricao, valorMatricula: anterior.valorMatricula }
+        : { desconto: 0, valorInscricao: Number((cursoE || {}).valorInscricao) || 0, valorMatricula: Number((cursoE || {}).valorMatricula) || 0 };
+      if (cursoE && D.totalCurso && D.totalCurso(cursoE) > 0 && valores.desconto > D.totalCurso(cursoE)) { C.toast("O desconto passa do valor do curso (" + U.moeda(D.totalCurso(cursoE)) + ").", "err"); return; }
+      // O pagamento confere-se antes de gravar a ficha: se o valor estiver errado, nada fica a meio.
+      if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.erroValorArtigo) {
+        var emoP = D.emolumentoById(fd.get("emolumentoId")) || { nome: "Inscrição", categoria: "Inscrição" };
+        var erroV = D.erroValorArtigo({ curso: curso, unidade: fd.get("unidade"), dataMatricula: fd.get("dataMatricula") }, [{ emolumentoId: emoP.id, emolumento: emoP.nome, categoria: emoP.categoria, valorPago: U.numInput(fd.get("valorPago")) }]);
+        if (erroV) { C.toast(erroV + " Nada foi gravado.", "err"); return; }
+      }
       if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO(), fd.get("unidade") || "")) {
         C.toast("O caixa de hoje já está fechado: não é possível receber esta inscrição. Nada foi gravado.", "err"); return;
       }
@@ -892,22 +822,22 @@
         var est = {
           id: fd.get("id") || undefined,
           matricula: numeroMat.matricula, numMatricula: numeroMat.numMatricula || undefined,
-          nome: nome, bi: fd.get("bi"), dataNascimento: fd.get("dataNascimento"),
+          nome: nome, bi: D.normDocumento(fd.get("bi")), documentoTipo: fd.get("documentoTipo") || "BI", dataNascimento: fd.get("dataNascimento"),
           contacto: contacto, whatsapp: fd.get("whatsapp"), morada: fd.get("morada"),
           encarregado: fd.get("encarregado"), encarregadoContacto: fd.get("encarregadoContacto"),
           curso: curso, unidade: fd.get("unidade"), periodo: fd.get("periodo"),
           tipoCurso: fd.get("tipoCurso"), duracao: fd.get("duracao"), regime: fd.get("regime"),
           dataMatricula: fd.get("dataMatricula") || U.hoje(),
-          valorInscricao: U.numInput(fd.get("valorInscricao")),
-          valorMatricula: U.numInput(fd.get("valorMatricula")),
+          valorInscricao: valores.valorInscricao, valorMatricula: valores.valorMatricula,
           valorPago: U.numInput(fd.get("valorPago")),
           formaPagamento: fd.get("formaPagamento"),
           emolumentoId: fd.get("emolumentoId"),
           funcionario: fd.get("funcionario"),
           estado: fd.get("estado") || "ativo",
-          desconto: U.numInput(fd.get("desconto")),
+          desconto: valores.desconto,
           observacoes: fd.get("observacoes")
         };
+        if (editing) est = Object.assign({}, anterior, est); // turma, módulo e o resto da ficha não passam por este formulário
         return Promise.resolve(editing ? D.saveEstudante(est) : D.gravarNovoEstudante(est)).then(function (g) { est = g || est; seguir(est); });
       }).catch(function (e) {
         C.toast("Erro ao gravar a matrícula: " + (e && e.message ? e.message : e), "err");
@@ -1121,9 +1051,17 @@
     }
     if ((id = t.getAttribute("data-curso-edit"))) { V.editarCurso(id); return; }
     if ((id = t.getAttribute("data-curso-del"))) {
-      var crs = D.cursoById(id);
+      var crs = D.cursoById(id), refC = D.referenciasCurso(id);
+      if (refC.total) {
+        C.modal({ title: "Este curso não pode ser eliminado",
+          body: "<p>" + U.esc(crs.nome) + " tem " + refC.estudantes + " estudante(s), " + refC.pagamentos + " pagamento(s) e " + refC.registos + " registo(s) académico(s). Eliminá-lo apagava a ligação às dívidas.</p><p>Passe-o a inactivo: deixa de aceitar matrículas e guarda o histórico.</p>",
+          footer: '<button class="btn btn-light" onclick="App.closeModal()">Fechar</button>' + (crs.estado === "inativo" ? "" : '<button class="btn btn-primary" id="cursoInactivo">Passar a inactivo</button>'),
+          onOpen: function () { var b = document.getElementById("cursoInactivo"); if (b) b.onclick = function () { D.saveCurso(Object.assign({}, crs, { estado: "inativo" })); C.closeModal(); C.toast("Curso inactivo.", "ok"); V.renderCursosTable(); }; } });
+        return;
+      }
       C.confirm("Eliminar o curso " + (crs ? crs.nome : "") + "?", function () {
-        D.deleteCurso(id); C.toast("Curso eliminado.", "ok"); V.renderCursosTable();
+        try { D.deleteCurso(id); C.toast("Curso eliminado.", "ok"); } catch (e) { C.toast(e.message, "err"); }
+        V.renderCursosTable();
       }, { danger: true, yes: "Eliminar" });
       return;
     }
@@ -1151,6 +1089,9 @@
     if ((id = t.getAttribute("data-em-toggle"))) { D.toggleEmolumento(id); V.renderEmolumentos(); return; }
     if ((id = t.getAttribute("data-em-del"))) {
       var emo = D.emolumentoById(id);
+      if (D.pagamentos().some(function (p) { return p.emolumentoId === id || (p.itens || []).some(function (i) { return i.emolumentoId === id; }); })) {
+        C.toast("Este emolumento já tem pagamentos e não pode ser eliminado. Use «Desativar».", "err"); return;
+      }
       C.confirm("Eliminar o emolumento " + (emo ? emo.nome : "") + "?", function () {
         D.deleteEmolumento(id); C.toast("Emolumento eliminado.", "ok"); V.renderEmolumentos();
       }, { danger: true, yes: "Eliminar" });
@@ -1174,13 +1115,6 @@
       return;
     }
     if ((id = t.getAttribute("data-apt-view"))) { V.aptidaoDetalhe(id); return; }
-    if ((id = t.getAttribute("data-estagio-edit"))) { V.editarEstagio(id); return; }
-    if ((id = t.getAttribute("data-estagio-del"))) {
-      C.confirm("Eliminar este estágio?", function () {
-        D.deleteEstagio(id); C.toast("Estágio eliminado.", "ok"); V.renderEstagios();
-      }, { danger: true, yes: "Eliminar" });
-      return;
-    }
     if ((id = t.getAttribute("data-lixo-restore"))) {
       D.restaurarLixo(id); C.toast("Registo restaurado.", "ok");
       V.renderLixo();
@@ -1192,15 +1126,24 @@
       var input = document.getElementById("add_" + addKey);
       var val = (input.value || "").trim();
       if (!val) { C.toast("Escreva um valor.", "err"); return; }
-      var db = D.db(); db[addKey] = db[addKey] || []; db[addKey].push(val); D.save();
+      var db = D.db(); db[addKey] = db[addKey] || [];
+      if (db[addKey].some(function (x) { return D._normNome(x) === D._normNome(val); })) { C.toast("«" + val + "» já está na lista.", "err"); return; }
+      db[addKey].push(val); D.save();
       C.toast("Adicionado.", "ok"); reloadCfgListas();
       return;
     }
     var delKey = t.getAttribute("data-lista-del");
     if (delKey) {
       var idx = parseInt(t.getAttribute("data-idx"), 10);
-      var db2 = D.db(); db2[delKey].splice(idx, 1); D.save();
-      C.toast("Removido.", "ok"); reloadCfgListas();
+      var db2 = D.db(), valor = db2[delKey][idx];
+      if (delKey === "unidades") {
+        var refU = D.referenciasUnidade(valor);
+        if (refU.total) { C.toast("A unidade «" + valor + "» tem " + refU.estudantes + " estudante(s), " + refU.pagamentos + " pagamento(s) e " + refU.registos + " registo(s). Não pode ser removida.", "err"); return; }
+      }
+      C.confirm("Remover «" + U.esc(valor) + "» da lista?", function () {
+        var l = D.db()[delKey], i = l.indexOf(valor); if (i >= 0) l.splice(i, 1);
+        D.save(); C.toast("Removido.", "ok"); reloadCfgListas();
+      }, { danger: true, yes: "Remover" });
       return;
     }
   });

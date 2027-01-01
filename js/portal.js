@@ -147,7 +147,7 @@
   }
   function trocarSenha(nova, bi) {
     if (!String(bi || "").trim()) return Promise.reject(new Error("Escreva o número do seu BI."));
-    if (!nova || nova.length < 8) return Promise.reject(new Error("A senha nova tem de ter pelo menos 8 caracteres."));
+    if (!nova || nova.length < 8 || !/[0-9]/.test(nova) || !/[A-Za-zÀ-ÿ]/.test(nova)) return Promise.reject(new Error("A senha nova precisa de 8 ou mais caracteres, com letras e números."));
     return pedir("/rest/v1/rpc/portal_activar", { p_bi: bi }, sessao.token).then(function (r) {
       if (r.j && r.j.code === "PT429") throw new Error(r.j.message); // demasiadas tentativas: a base diz o que fazer
       if (!r.ok) throw new Error("Não foi possível confirmar o BI agora. Tente de novo dentro de momentos.");
@@ -330,7 +330,7 @@
     servidor(num, senha).then(function (m) {
       if (!estado.trocarSenha) { abrir(m, "servidor", null); return; }
       // Primeira activação: a senha entregue pela Secretaria tem de ser trocada antes de ver a ficha.
-      app.innerHTML = "<h1>Escolha a sua senha</h1><p class='p-sub'>É o seu primeiro acesso. Escolha uma senha só sua, com pelo menos 8 caracteres.</p>" +
+      app.innerHTML = "<h1>Escolha a sua senha</h1><p class='p-sub'>É o seu primeiro acesso. Escolha uma senha só sua, com 8 ou mais caracteres, letras e números.</p>" +
         "<div class='p-card'><div class='p-campo'><label for='pBI'>Número do seu BI</label><input id='pBI' autocomplete='off' autocapitalize='characters'></div>" +
         "<div class='p-campo'><label for='pNova'>Senha nova</label><input id='pNova' type='password' autocomplete='new-password'></div>" +
         "<div class='p-campo'><label for='pNova2'>Repita a senha</label><input id='pNova2' type='password' autocomplete='new-password'></div>" +

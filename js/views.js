@@ -50,7 +50,7 @@
     // Os gráficos de receita contam só o dinheiro confirmado, como os indicadores (REC-03).
     var mPorMes = agg(confirmados, function (p) { return U.ym(p.data); }, function (p) { return p.valorPago; });
     var chartMes = Object.keys(mPorMes).sort().slice(-12).map(function (k) { return { label: U.mesAno(k + "-01"), value: mPorMes[k] }; });
-    var mCurso = agg(confirmados, function (p) { return p.curso; }, function (p) { return p.valorPago; });
+    var mCurso = agg(confirmados, function (p) { return D.nomeCursoActual(p.curso); }, function (p) { return p.valorPago; });
     var chartCurso = Object.keys(mCurso).map(function (k) { return { label: k, value: mCurso[k] }; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 8);
     var mForma = agg(confirmados, function (p) { return p.formaPagamento; }, function (p) { return p.valorPago; });
     var chartForma = Object.keys(mForma).map(function (k) { return { label: k, value: mForma[k] }; }).sort(function (a, b) { return b.value - a.value; });
@@ -184,11 +184,13 @@
     var nextMat = editing ? e.matricula : D.peekMatricula();
 
     var cursoOpts = '<option value="">— Selecione o curso —</option>' +
-      D.cursosOrdenados().map(function (c) {
+      D.cursosOrdenados().filter(function (c) { return c.estado !== "inativo" || c.nome === e.curso; }).map(function (c) {
         return '<option value="' + U.esc(c.nome) + '"' + (e.curso === c.nome ? " selected" : "") + ">" +
           U.esc(c.nome) + "</option>";
       }).join("");
 
+    // Preços e descontos: a Secretaria vê, só a Direcção muda.
+    var soDir = function (h) { return !window.MidasPerfil || window.MidasPerfil.direccao() ? h : h.replace("<input ", '<input readonly title="Só a Direcção muda este valor" '); };
     return C.pageHead("Nova Matrícula", "Cadastro, impressão e arquivo da ficha de matrícula",
       editing ? '<button class="btn btn-light" data-go="estudantes">Voltar</button>' : "") +
       // ---- 1. Formulário ----
@@ -198,7 +200,8 @@
         '<div class="fieldset-title">Dados do estudante</div>' +
         V._f("nome", "Nome completo do estudante", "text", e.nome, true) +
         V._f("dataNascimento", "Data de nascimento", "date", e.dataNascimento, !editing) +
-        V._f("bi", "Número do BI", "text", e.bi, !editing) +
+        V._fselect("documentoTipo", "Documento", ["BI", "Passaporte", "Outro"], e.documentoTipo || "BI") +
+        V._f("bi", "Número do documento", "text", e.bi, !editing) +
         V._f("contacto", "Contacto principal", "tel", e.contacto, true) +
         V._f("whatsapp", "WhatsApp", "tel", e.whatsapp) +
         V._f("morada", "Morada", "text", e.morada) +
@@ -220,9 +223,9 @@
         '<div class="fieldset-title">Matrícula e pagamento</div>' +
         V._f("dataMatricula", "Data da matrícula", "date", e.dataMatricula || U.hoje(), true) +
         V._fselect("estado", "Estado", ["ativo", "pendente", "desistente", "concluído"], e.estado || "ativo") +
-        V._f("desconto", "Desconto / Bolsa (Kz)", "number", e.desconto) +
-        V._f("valorInscricao", "Valor da inscrição (Kz)", "number", e.valorInscricao) +
-        V._f("valorMatricula", "Valor da matrícula (Kz)", "number", e.valorMatricula) +
+        soDir(V._f("desconto", "Desconto / Bolsa (Kz)", "number", e.desconto)) +
+        soDir(V._f("valorInscricao", "Valor da inscrição (Kz)", "number", e.valorInscricao)) +
+        soDir(V._f("valorMatricula", "Valor da matrícula (Kz)", "number", e.valorMatricula)) +
         V._f("valorPago", "Valor pago (Kz)", "number", e.valorPago) +
         V._fselect("formaPagamento", "Forma de pagamento", db.formasPagamento, e.formaPagamento) +
         '<div class="field"><label>Tipo de pagamento (emolumento)</label>' +
@@ -305,7 +308,7 @@
       var ctx = [];
       if (e.curso) ctx.push(e.curso);
       if (e.unidade) ctx.push(e.unidade);
-      var label = e.nome + (ctx.length ? " (" + ctx.join(" · ") + ")" : "") + (e.valor ? " — " + U.moeda(e.valor) : "");
+      var label = e.nome + (ctx.length ? " (" + ctx.join(" · ") + ")" : "") + (D.emolumentoValor(e.id) ? " — " + U.moeda(D.emolumentoValor(e.id)) : "");
       return '<option value="' + e.id + '" data-valor="' + (Number(e.valor) || 0) + '" data-nome="' + U.esc(e.nome) +
         '" data-categoria="' + U.esc(e.categoria) + '"' + (e.id === selectedId ? " selected" : "") + ">" + U.esc(label) + "</option>";
     }).join("");
@@ -636,26 +639,25 @@
             valorTotal: U.numInput(fd.get("valorTotal")),
             unidade: fd.get("unidade"), estado: fd.get("estado") || "ativo"
           };
-          // Renomear um curso existente: migrar as referências (estudantes e
-          // pagamentos guardam o curso por nome) para a dívida não desaparecer.
           var antes = curso.id ? D.cursoById(curso.id) : null;
-          var nomeAntigo = antes ? antes.nome : null;
-          var renomeou = nomeAntigo && nomeAntigo !== nome;
+          var renomeou = antes && antes.nome !== nome;
+          var erroN = D.erroNomeCurso(curso.id, nome);
+          if (erroN) { C.toast(erroN, "err"); return; }
+          var botao = document.getElementById("saveCurso");
+          // O nome muda primeiro, com tudo o que lhe está ligado; só depois se gravam os outros campos.
           var gravar = function () {
-            D.saveCurso(curso);
-            if (renomeou) {
-              var n = D.migrarReferenciasCurso(nomeAntigo, nome);
-              C.toast("Curso guardado. " + n + " referência(s) atualizada(s).", "ok");
-            } else {
-              C.toast("Curso guardado.", "ok");
-            }
-            C.closeModal(); V.renderCursosTable();
+            botao.disabled = true;
+            (renomeou ? D.renomearCurso(curso.id, nome) : Promise.resolve(null)).then(function (r) {
+              D.saveCurso(curso);
+              C.toast(r ? "Curso guardado. " + r.estudantes + " estudante(s) passaram para o novo nome, com as mesmas dívidas." : "Curso guardado.", "ok");
+              C.closeModal(); V.renderCursosTable();
+            }).catch(function (e) { botao.disabled = false; C.toast("O nome não mudou e nada foi alterado: " + e.message, "err"); });
           };
           if (renomeou) {
-            var refs = D.contarReferenciasCurso(nomeAntigo);
-            if (refs.estudantes + refs.pagamentos > 0) {
-              C.confirm("Renomear “" + U.esc(nomeAntigo) + "” para “" + U.esc(nome) + "”? " +
-                refs.estudantes + " estudante(s) e " + refs.pagamentos + " pagamento(s) serão atualizados para o novo nome.",
+            var refs = D.referenciasCurso(curso.id);
+            if (refs.total > 0) {
+              C.confirm("Renomear “" + U.esc(antes.nome) + "” para “" + U.esc(nome) + "”? " +
+                refs.estudantes + " estudante(s) e os registos académicos passam para o novo nome. Os " + refs.pagamentos + " pagamento(s) conservam o nome com que foram emitidos e continuam ligados ao curso.",
                 gravar, { yes: "Renomear e atualizar" });
               return;
             }
@@ -696,7 +698,7 @@
     var de = document.getElementById("pagDe").value;
     var ate = document.getElementById("pagAte").value;
     return D.pagamentos().filter(function (p) {
-      if (fc && p.curso !== fc) return false;
+      if (fc && D.nomeCursoActual(p.curso) !== fc) return false;
       if (fem && p.emolumento !== fem) return false;
       if (fu && p.unidade !== fu) return false;
       var d = U.ymd(p.data);
@@ -914,6 +916,15 @@
             return;
           }
           var btn = document.getElementById("savePag");
+          // Pagamento em partes: quem recebe confirma o que fica a faltar.
+          var parte = payE && D.erroValorArtigo && !D.erroValorArtigo(payE, itens) ? D.faltaNoArtigo(payE, itens) : "";
+          if (parte && btn.dataset.parteOk !== parte) { btn.dataset.parteOk = parte; btn.textContent = "Confirmar pagamento em partes"; C.toast(parte + " Se for um pagamento em partes, carregue outra vez.", "err"); return; }
+          // Data antiga: a Direcção confirma antes de gravar, para um ano trocado não passar.
+          var dataP = fd.get("data") || "", atras = dataP ? Math.round((Date.parse(U.hoje()) - Date.parse(dataP)) / 86400000) : 0;
+          if (atras > 7 && btn.dataset.dataOk !== dataP && (!window.MidasPerfil || window.MidasPerfil.direccao())) {
+            btn.dataset.dataOk = dataP; btn.textContent = "Confirmar a data " + U.dataPT(dataP);
+            C.toast("Este pagamento tem data de há " + atras + " dias. Se estiver certa, carregue outra vez.", "err"); return;
+          }
           var restore = function () { if (btn) { btn.disabled = false; btn.textContent = "Registar e gerar recibo"; } };
           var contacto = fd.get("contacto") || "", curso = fd.get("curso") || "";
 
@@ -1238,8 +1249,9 @@
         byC[e.curso].mat++;
       });
       D.pagamentosRecebidos().filter(function (p) { return inRange(p.data); }).forEach(function (p) {
-        byC[p.curso] = byC[p.curso] || { mat: 0, pago: 0 };
-        byC[p.curso].pago += Number(p.valorPago) || 0;
+        var nc = D.nomeCursoActual(p.curso);
+        byC[nc] = byC[nc] || { mat: 0, pago: 0 };
+        byC[nc].pago += Number(p.valorPago) || 0;
       });
       var ck = Object.keys(byC).sort();
       var gMat = 0, gPago = 0;
@@ -1387,8 +1399,6 @@
         '<div class="tab" data-tab="conta">Conta e segurança</div>' +
         (window.MidasUsers && D.auth().perfil === "admin"
           ? '<div class="tab" data-tab="utilizadores">Utilizadores</div>' : "") +
-        (!window.MidasUsers || ["admin", "directora"].indexOf(D.auth().perfil) >= 0
-          ? '<div class="tab" data-tab="importar">Importar</div>' : "") +
         (window.MidasAudit && window.MidasAudit.podeVer()
           ? '<div class="tab" data-tab="auditoria">Auditoria</div>' : "") +
         '<div class="tab" data-tab="dados">Dados (backup)</div>' +
@@ -1496,6 +1506,7 @@
   V.editarEmolumento = function (id) {
     var db = D.db();
     var e = id ? D.emolumentoById(id) : {};
+    var artigo = id && D.artigoDoEmolumento ? D.artigoDoEmolumento(e.nome + " " + (e.categoria || "")) : "";
     var cursoOpts = '<option value="">Todos / Não aplicável</option>' +
       D.cursosOrdenados().map(function (c) { return '<option value="' + U.esc(c.nome) + '"' + (e.curso === c.nome ? " selected" : "") + ">" + U.esc(c.nome) + "</option>"; }).join("");
     C.modal({
@@ -1503,7 +1514,9 @@
       body: '<form id="formEmol"><div class="form-grid">' +
         '<div class="field"><label>Nome do emolumento <span class="req">*</span></label><input name="nome" required value="' + U.esc(e.nome || "") + '"></div>' +
         '<div class="field"><label>Categoria</label><select name="categoria">' + U.optionList(D.categoriasEmolumento(), e.categoria || "Outros") + "</select></div>" +
-        '<div class="field"><label>Valor padrão (Kz)</label><input type="number" name="valor" min="0" step="0.01" value="' + (Number(e.valor) || 0) + '"></div>' +
+        (artigo ? '<div class="field"><label>Preço oficial</label><input type="text" readonly value="' + U.esc(U.moeda(D.emolumentoValor(id))) + '"><span class="help">Muda-se em Finanças e Stock, separador Preços, e fica no histórico.</span></div>'
+          : '<div class="field"><label>Valor padrão (Kz)</label><input type="number" name="valor" min="0" step="0.01" value="' + (Number(e.valor) || 0) + '"></div>' +
+            (id ? '<div class="field"><label>Motivo, se mudar o valor</label><input name="motivo"></div>' : "")) +
         '<div class="field"><label>Estado</label><select name="estado">' + U.optionList(["ativo", "inativo"], e.estado || "ativo") + "</select></div>" +
         '<div class="field"><label>Curso associado (opcional)</label><select name="curso">' + cursoOpts + "</select></div>" +
         '<div class="field"><label>Tipo de curso (opcional)</label><select name="tipoCurso"><option value="">—</option>' + U.optionList(db.tiposCurso, e.tipoCurso) + "</select></div>" +
@@ -1519,7 +1532,7 @@
           var fd = new FormData(document.getElementById("formEmol"));
           var res = D.saveEmolumento({
             id: fd.get("id") || undefined, nome: fd.get("nome"), categoria: fd.get("categoria"),
-            valor: U.numInput(fd.get("valor")), curso: fd.get("curso"), tipoCurso: fd.get("tipoCurso"),
+            valor: artigo ? e.valor : U.numInput(fd.get("valor")), motivo: fd.get("motivo") || "", curso: fd.get("curso"), tipoCurso: fd.get("tipoCurso"),
             unidade: fd.get("unidade"), estado: fd.get("estado"), observacoes: fd.get("observacoes")
           });
           if (res.error) { C.toast(res.error, "err"); return; }
@@ -1603,7 +1616,7 @@
         '<div class="field"><label>Nome de utilizador ou email <span class="req">*</span></label>' +
           '<input name="login" required placeholder="ex.: maria  ou  maria@exemplo.com"></div>' +
         '<div class="field"><label>Senha <span class="req">*</span></label>' +
-          '<input name="password" type="text" required minlength="6" placeholder="mín. 6 caracteres"></div>' +
+          '<input name="password" type="text" required minlength="8" placeholder="8 ou mais, com letras e números"></div>' +
         '<div class="field"><label>Perfil</label><select name="perfil">' +
           U.optionList(V.PERFIS, "secretaria") + "</select></div>" +
       "</div>" +
@@ -1634,22 +1647,6 @@
       "<th>Utilizador</th><th>Perfil</th><th>Unidade</th><th>Estado</th><th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
       '<p class="help mt">' + users.length + " utilizador(es).</p>";
-  };
-
-  V.cfgImportar = function () {
-    return '<div class="card"><div class="card-head"><h3>Importação em massa</h3></div>' +
-      '<p class="help">Cole dados CSV (ou carregue um ficheiro <code>.csv</code>). A 1ª linha são os cabeçalhos.<br>' +
-      "<strong>Estudantes:</strong> <code>nome;contacto;curso;bi;whatsapp;periodo;unidade;dataMatricula;estado</code><br>" +
-      "<strong>Pagamentos:</strong> <code>estudante;valor;categoria;forma;data</code> (estudante = nome ou n.º de estudante)</p>" +
-      '<div class="form-grid">' +
-        '<div class="field"><label>Tipo de dados</label><select id="impTipo">' + U.optionList(["Estudantes", "Pagamentos"]) + "</select></div>" +
-        '<div class="field"><label>Ficheiro CSV</label><input type="file" accept=".csv,text/csv" id="impFile"></div>' +
-      "</div>" +
-      '<div class="field full"><label>Ou colar CSV aqui</label><textarea id="impText" rows="6" placeholder="nome;contacto;curso&#10;Maria Silva;923000000;Curso Médio de Enfermagem"></textarea></div>' +
-      '<div class="form-actions">' +
-        '<button class="btn btn-light" id="impPrever">Pré-visualizar</button>' +
-        '<button class="btn btn-primary" id="impImportar" disabled>Importar</button>' +
-      '</div><div id="impPreview"></div></div>';
   };
 
   V.cfgAuditoria = function () {
@@ -1774,14 +1771,23 @@
         '<div class="tab" data-tab="aptidao">Aptidão para Defesa</div>' +
       '</div><div id="midasContent"></div>';
   };
-  V.ESTAGIO_TIPOS = ["Preliminar", "Curricular"];
-  V.ESTAGIO_ESTADOS = ["Por iniciar", "A decorrer", "Concluído", "Reprovado"];
+  // Uma só fonte: as colocações de «Académico e Estágios». As fichas do módulo antigo só se consultam.
+  V.estagiosTodos = function () {
+    return (D.registos ? D.registos("colocacao") : []).map(function (c) {
+      var e = D.estudanteById(c.estudanteId) || {}, h = D.registoById(c.hospitalId);
+      return { id: c.id, estudanteId: c.estudanteId, estudanteNome: e.nome || "—", matricula: e.matricula || "", contacto: e.contacto || "", curso: e.curso || "", tipo: c.tipoEstagio, estado: c.estado || "Colocado",
+        local: h ? h.nome : "", supervisor: c.supervisor || "", dataInicio: c.inicio || c.dataInicio || "", dataFim: c.fim || "" };
+    }).concat(D.estagios());
+  };
+  V.ESTAGIO_TIPOS = ["Observação", "Preliminar", "Curricular"];
+  V.ESTAGIO_ESTADOS = ["Colocado", "Em curso", "Concluído", "Suspenso", "Desistiu"];
   V.estagiosTab = function () {
     return '<div class="card"><div class="card-head"><h3>Estágios</h3>' +
       '<div class="flex" style="gap:8px">' +
         '<button class="btn btn-light" id="estagioCsv">Exportar CSV</button>' +
         '<button class="btn btn-light" id="estagioPdf">Imprimir mapa</button>' +
-        '<button class="btn btn-primary" id="estagioNovo">Novo estágio</button></div></div>' +
+        '<button class="btn btn-primary" id="estagioNovo">Colocar ou alterar</button></div></div>' +
+      '<p class="help">São os mesmos estágios de «Académico e Estágios». Colocar um estudante e mudar o estado faz-se lá, onde o sistema confere os pagamentos.</p>' +
       '<div class="toolbar">' +
         '<div class="search-box"><input id="estagioSearch" placeholder="Pesquisar por estudante, matrícula, local, supervisor..."></div>' +
         '<div class="field"><label>Curso</label><select id="estagioFiltroCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
@@ -1794,7 +1800,7 @@
     var g = function (id) { var el = document.getElementById(id); return el ? el.value : ""; };
     var q = (g("estagioSearch") || "").toLowerCase();
     var fcur = g("estagioFiltroCurso"), ft = g("estagioFiltroTipo"), fe = g("estagioFiltroEstado");
-    return D.estagios().filter(function (e) {
+    return V.estagiosTodos().filter(function (e) {
       if (fcur && e.curso !== fcur) return false;
       if (ft && e.tipo !== ft) return false;
       if (fe && e.estado !== fe) return false;
@@ -1817,35 +1823,33 @@
   };
   V._estagioEstadoBadge = function (estado) {
     var cls = (estado || "").toLowerCase().indexOf("conclu") >= 0 ? "ok"
-      : (estado === "Reprovado" ? "danger" : (estado === "A decorrer" ? "info" : "off"));
+      : (estado === "Reprovado" || estado === "Suspenso" ? "danger" : (estado === "A decorrer" || estado === "Em curso" || estado === "Colocado" ? "info" : "off"));
     return '<span class="badge ' + cls + '">' + U.esc(estado || "—") + "</span>";
   };
   V.renderEstagios = function () {
-    var todos = D.estagios();
+    var todos = V.estagiosTodos();
     var list = V._estagiosFiltrados();
     var host = document.getElementById("estagioTable");
     var cont = function (f) { return todos.filter(f).length; };
     var statsHtml = '<div class="grid stats mb">' +
       V._stat("Total", todos.length, { icon: "book" }) +
-      V._stat("Em curso", cont(function (e) { return e.estado === "A decorrer"; }), { icon: "trend", accent: "info" }) +
+      V._stat("Em curso", cont(function (e) { return e.estado === "Em curso" || e.estado === "A decorrer"; }), { icon: "trend", accent: "info" }) +
       V._stat("Concluídos", cont(function (e) { return (e.estado || "").toLowerCase().indexOf("conclu") >= 0; }), { icon: "userCheck", accent: "green" }) +
       V._stat("Curriculares", cont(function (e) { return e.tipo === "Curricular"; }), { icon: "cap" }) +
       V._stat("Preliminares", cont(function (e) { return e.tipo === "Preliminar"; }), { icon: "layers" }) + "</div>";
     if (!list.length) { host.innerHTML = statsHtml + C.empty("", "Nenhum estágio encontrado."); return; }
     var rows = list.map(function (e) {
-      var semFim = !e.dataFim && (e.estado === "A decorrer" || e.estado === "Por iniciar");
+      var semFim = !e.dataFim && /^(A decorrer|Por iniciar|Em curso|Colocado)$/.test(e.estado);
       return "<tr><td><strong>" + U.esc(e.estudanteNome) + "</strong><br><small>" + U.esc(e.matricula || "") + " · " + U.esc(e.curso || "") + "</small></td>" +
         '<td><span class="badge gold">' + U.esc(e.tipo) + "</span></td>" +
         "<td>" + U.esc(e.local || "—") + "<br><small>" + U.esc(e.supervisor || "") + "</small></td>" +
         "<td>" + U.dataPT(e.dataInicio) + "<br><small>até " + U.dataPT(e.dataFim) +
           (semFim ? ' <span class="badge warn">⚠ sem término</span>' : "") + "</small></td>" +
         "<td>" + V._duracaoEstagio(e) + "</td>" +
-        "<td>" + V._estagioEstadoBadge(e.estado) + "</td>" +
-        '<td><div class="row-actions"><button class="btn btn-light btn-sm" data-estagio-edit="' + e.id + '">Editar</button>' +
-        '<button class="btn btn-danger btn-sm" data-estagio-del="' + e.id + '">Eliminar</button></div></td></tr>';
+        "<td>" + V._estagioEstadoBadge(e.estado) + "</td></tr>";
     }).join("");
     host.innerHTML = statsHtml + '<div class="table-wrap"><table class="data"><thead><tr>' +
-      "<th>Estudante</th><th>Tipo</th><th>Local / Supervisor</th><th>Período</th><th>Duração</th><th>Estado</th><th>Ações</th>" +
+      "<th>Estudante</th><th>Tipo</th><th>Local / Supervisor</th><th>Período</th><th>Duração</th><th>Estado</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div><p class='help mt'>" + list.length + " estágio(s).</p>";
   };
   V._mapaEstagiosHTML = function (list) {
@@ -1861,71 +1865,6 @@
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(s.razaoSocial || s.instituicao) + "</strong></div></div>" +
       "<table><thead><tr><th>Estudante</th><th>N.º de estudante</th><th>Curso</th><th>Tipo</th><th>Local</th><th>Supervisor</th><th>Período</th><th>Duração</th><th>Estado</th></tr></thead><tbody>" +
       linhas + "</tbody></table>" + C._docFoot() + "</div>";
-  };
-  V.editarEstagio = function (id) {
-    var e = id ? D.estagioById(id) : {};
-    var estList = D.estudantes().slice().sort(function (a, b) { return a.nome < b.nome ? -1 : 1; })
-      .map(function (x) { return '<option value="' + U.esc(x.nome + " · " + x.matricula) + '"></option>'; }).join("");
-    var f = function (n, l, t, v) {
-      return '<div class="field"><label>' + l + "</label><input type='" + (t || "text") + "' name='" + n + "' id='esg_" + n + "' value='" + (v == null ? "" : U.esc(v)) + "'></div>";
-    };
-    C.modal({
-      title: id ? "Editar Estágio" : "Novo Estágio",
-      body: '<form id="formEstagio">' +
-        '<p class="help" style="margin-top:0">Escreva o nome do estudante — se já existir, os dados são preenchidos. ' +
-        "Pode também escrever manualmente se ainda não estiver cadastrado.</p>" +
-        '<div class="form-grid">' +
-        '<div class="field full"><label>Nome do estudante <span class="req">*</span></label>' +
-          '<input id="esgNome" list="esgList" autocomplete="off" placeholder="Escreva o nome..." value="' + (e.estudanteNome ? U.esc(e.estudanteNome) : "") + '">' +
-          '<datalist id="esgList">' + estList + "</datalist>" +
-          '<input type="hidden" name="estudanteId" id="esgId" value="' + (e.estudanteId || "") + '"></div>' +
-        f("matricula", "N.º de estudante", "text", e.matricula) +
-        f("contacto", "Contacto", "tel", e.contacto) +
-        '<div class="field"><label>Curso</label><input name="curso" id="esg_curso" list="esgCursos" value="' + U.esc(e.curso || "") + '">' +
-          '<datalist id="esgCursos">' + D.cursos().map(function (c) { return '<option value="' + U.esc(c.nome) + '"></option>'; }).join("") + "</datalist></div>" +
-        '<div class="field"><label>Tipo de estágio</label><select name="tipo">' + U.optionList(V.ESTAGIO_TIPOS, e.tipo || "Curricular") + "</select></div>" +
-        '<div class="field"><label>Estado</label><select name="estado">' + U.optionList(V.ESTAGIO_ESTADOS, e.estado || "Por iniciar") + "</select></div>" +
-        f("local", "Local de estágio", "text", e.local) +
-        f("supervisor", "Supervisor", "text", e.supervisor) +
-        f("dataInicio", "Data de início", "date", e.dataInicio) +
-        f("dataFim", "Data de término", "date", e.dataFim) +
-        f("cargaHoraria", "Carga horária", "text", e.cargaHoraria) +
-        '<div class="field full"><label>Observações</label><textarea name="observacoes">' + U.esc(e.observacoes || "") + "</textarea></div>" +
-        "</div>" + (id ? "<input type='hidden' name='id' value='" + id + "'>" : "") + "</form>",
-      footer:
-        '<button class="btn btn-light" onclick="App.closeModal()">Cancelar</button>' +
-        '<button class="btn btn-primary" id="esgSave">Guardar</button>',
-      onOpen: function () {
-        var nome = document.getElementById("esgNome"), hid = document.getElementById("esgId");
-        var setIf = function (idf, v) { var el = document.getElementById(idf); if (el && (!el.value || el.value === "")) el.value = v == null ? "" : v; };
-        nome.addEventListener("input", function () {
-          var s = V.resolverEstudante(this.value);
-          hid.value = s ? s.id : "";
-          if (s) { // preenche (sem apagar o que já estiver)
-            setIf("esg_matricula", s.matricula); setIf("esg_contacto", s.contacto);
-            var cu = document.getElementById("esg_curso"); if (cu && !cu.value) cu.value = s.curso || "";
-          }
-        });
-        document.getElementById("esgSave").onclick = function () {
-          var fd = new FormData(document.getElementById("formEstagio"));
-          var nm = (nome.value || "").split(" · ")[0].trim();
-          if (nm.length < 2) { C.toast("Indique o nome do estudante.", "err"); return; }
-          var est = D.estudanteById(hid.value) || V.resolverEstudante(nome.value);
-          D.saveEstagio({
-            id: fd.get("id") || undefined,
-            estudanteId: est ? est.id : "",
-            estudanteNome: est ? est.nome : nm,
-            matricula: fd.get("matricula") || (est ? est.matricula : ""),
-            contacto: fd.get("contacto") || (est ? est.contacto : ""),
-            curso: fd.get("curso") || (est ? est.curso : ""),
-            tipo: fd.get("tipo"), estado: fd.get("estado"), local: fd.get("local"), supervisor: fd.get("supervisor"),
-            dataInicio: fd.get("dataInicio"), dataFim: fd.get("dataFim"), cargaHoraria: fd.get("cargaHoraria"),
-            observacoes: fd.get("observacoes")
-          });
-          C.closeModal(); C.toast("Estágio guardado.", "ok"); V.renderEstagios();
-        };
-      }
-    });
   };
   V.aptidaoTab = function () {
     var ativos = D.criteriosAptidaoAtivos().map(function (c) { return c.nome; }).join(", ");
