@@ -33,7 +33,7 @@ http.createServer((req, res) => {
   if (!ficheiro.startsWith(RAIZ + path.sep) || /\/\.|\/supabase\//.test(u) || !fs.existsSync(ficheiro) || fs.statSync(ficheiro).isDirectory()) { res.writeHead(404); return res.end("404"); }
   let c = fs.readFileSync(ficheiro);
   if (u.endsWith(".html")) c = String(c).replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/g, "/_supabase.js");
-  if (u === "/js/config.js") { const antes = String(c); c = antes.replace(/var TESTES = \{[^}]*\}/, `var TESTES = { url: "${E.TESTES_URL || BASE}", chave: "${E.TESTES_CHAVE || E.ANON}" }`); if (c === antes) { res.writeHead(500); return res.end("config.js sem TESTES: recuso servir, para não ligar os testes a outra base"); } }
+  if (u === "/js/config.js") { const antes = String(c); c = antes.replace(/var TESTES = \{[^}]*\}/, `var TESTES = { url: "${E.TESTES_URL || BASE}", chave: "${E.TESTES_CHAVE || E.ANON}" }`); if (!/var TESTES = \{[^}]*\}/.test(antes)) { res.writeHead(500); return res.end("config.js sem TESTES: recuso servir, para não ligar os testes a outra base"); } }
   if (u === "/sw.js") c = "self.addEventListener('install',()=>self.skipWaiting())";
   res.writeHead(200, { "Content-Type": TIPOS[path.extname(u)] || "application/octet-stream", "Cache-Control": "no-store" }); res.end(c);
 }).listen(PORTA, "127.0.0.1");
