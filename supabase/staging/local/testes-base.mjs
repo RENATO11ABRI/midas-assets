@@ -110,8 +110,11 @@ if (s1) {
 }
 
 // --- Simultaneidade ---
+// Com a migração 010 o número é dado pela base ao gravar: o contador antigo recusa e os documentos mandam-se sem número.
+const com010 = (await http("GET", "/rest/v1/numeracao?select=serie&limit=1", S)).s === 200;
 const cont = await Promise.all(Array.from({ length: 30 }, (_, i) => rpc("proximo_contador", i % 2 ? Z : V, { p_tipo: "recibo" })));
-ok("SIM-01", "30 recibos pedidos ao mesmo tempo por duas unidades: nenhum número repetido", new Set(cont.map((c) => c.j)).size === 30 && cont.every((c) => c.s === 200), cont.slice(0, 2));
+if (com010) ok("SIM-01", "O contador antigo recusa, para uma página desactualizada não emitir números", cont.every((c) => c.s >= 400), cont.slice(0, 2));
+else ok("SIM-01", "30 recibos pedidos ao mesmo tempo por duas unidades: nenhum número repetido", new Set(cont.map((c) => c.j)).size === 30 && cont.every((c) => c.s === 200), cont.slice(0, 2));
 const imp = await Promise.all(Array.from({ length: 12 }, (_, i) => rpc("registar_impressao", i % 2 ? Z : DA, { p_pagamento: "pz" + x })));
 ok("SIM-02", "12 impressões ao mesmo tempo ficam numeradas de 1 a 12", imp.map((i) => i.j.numero).sort((a, b) => a - b).join() === Array.from({ length: 12 }, (_, i) => i + 1).join(), imp.map((i) => i.j.numero ?? i.j));
 ok("SIM-03", "Dois registos com o mesmo identificador: só entra um", (await Promise.all([1, 2].map(() => por("pagamentos", Z, pag("dup" + x, e1, "Zango 2"))))).filter((q) => q.s === 201).length === 1);
@@ -195,7 +198,7 @@ if ((await rpc("caixa_fechado", S, { p_dia: "2026-11-03", p_unidade: "Viana" }))
   const fec = (id, un, t, o = {}) => ({ id: id + x, dados: { id: id + x, data: dia, funcionario: "Todos", unidade: un, totalGeral: t, estado: "fechado", fechadoEm: agora, ...o } });
   await por("pagamentos", Z, pg("fz", e1, "Zango 2", 1000)); await por("pagamentos", V, pg("fv", e3, "Viana", 700));
   ok("FEC-01", "Não fecha com pagamentos por confirmar", (await por("fechos", DA, fec("f1", "Zango 2", 1000))).s >= 400);
-  await mudar("pagamentos", DA, "id=eq.fz" + x, { dados: pg("fz", e1, "Zango 2", 1000, { confirmado: true }).dados });
+  await mudar("pagamentos", DA, "id=eq.fz" + x, { dados: pg("fz", e1, "Zango 2", 1000, { confirmado: true, ...(com010 ? { recibo: undefined } : {}) }).dados });
   ok("FEC-02", "Fecho com 1 Kz de diferença é recusado", (await por("fechos", DA, fec("f1", "Zango 2", 1001))).s >= 400);
   ok("FEC-03", "A Secretaria não fecha o caixa", recusado(await por("fechos", Z, fec("f1", "Zango 2", 1000))));
   const dois = await Promise.all([por("fechos", DA, fec("f1", "Zango 2", 1000)), por("fechos", DG, fec("f2", "Zango 2", 1000))]);

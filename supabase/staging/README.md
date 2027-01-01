@@ -9,13 +9,13 @@ Criada a 1 Jan 2027 no plano gratuito, sem custos. Projecto `mlyzxxwkmemrmpnxyxk
 
 | Passo | Estado |
 |---|---|
-| 1. Estrutura: `schema`, `extras`, `lixo`, `crm-mensagens` e migrações 001 a 009 | Feito, do commit `66d2091`. Tabelas, colunas, funções, políticas, automatismos e permissões iguais à base local |
-| 2. Funções `admin-users`, `verificar`, `qr`, `lead-submit`, `staging-contas` | Instaladas; cada uma carrega o ficheiro do repositório num commit fixo |
-| 3. Contas fictícias | Ver abaixo |
-| 4. Endereço e chave pública em `TESTES`, no `js/config.js` | Por fazer, Frente 01 |
+| 1. Estrutura: `schema`, `extras`, `lixo`, `crm-mensagens` e migrações 001 a 009 | Feito, do commit `66d2091`, com a `portal_dados` de `bab5dbe`. A 010 não está aplicada. Tabelas, colunas, funções, políticas, automatismos e permissões iguais à base local |
+| 2. Funções `admin-users`, `verificar`, `qr`, `lead-submit`, `midas-acesso`, `staging-contas` | Instaladas; cada uma carrega o ficheiro do repositório num commit fixo |
+| 3. Contas fictícias | Feito: 16 contas, 1 delas desactivada de propósito. Tabela da chave já apagada |
+| 4. Endereço e chave pública em `TESTES`, no `js/config.js` | Por fazer, Frente 01. Testado por fora: 13 de 13 |
 
-Passo 3: criar `public.staging_chave (chave text)` com RLS e sem acesso a `anon`/`authenticated`, pôr lá uma chave aleatória de 32 ou mais
+Para repetir o passo 3: criar `public.staging_chave (chave text)` com RLS e sem acesso a `anon`/`authenticated`, pôr lá uma chave aleatória de 32 ou mais
 caracteres e chamar `staging-contas` com ela. A chave serve uma vez; depois apaga-se a tabela. As senhas guardam-se fora do repositório.
 
 Passo 4, valores (a chave é pública): `url: "https://mlyzxxwkmemrmpnxyxkx.supabase.co"`, `chave: "sb_publishable_9RbYfqZOqesUPJ5z6qxQYw_fKQ5Zb12"`.
-Só depois do passo 3, porque as pré-visualizações deixam de ser demonstração e passam a pedir entrada. Os endereços oficiais continuam na base oficial.
+As pré-visualizações deixam de ser demonstração e passam a pedir entrada. Os endereços oficiais continuam na base oficial.
