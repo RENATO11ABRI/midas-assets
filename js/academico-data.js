@@ -200,6 +200,12 @@
     if (soma < valor) return "O valor ultrapassa as mensalidades que faltam ao estudante (" + soma + " Kz).";
     return "A mensalidade só se paga inteira. A próxima (" + l[0].n + ".ª) é de " + l[0].valor + " Kz" + (l[1] ? "; duas são " + (l[0].valor + l[1].valor) + " Kz." : ".");
   };
+  // Quantas mensalidades inteiras paga `valor` (0 se não forem inteiras).
+  D.contarMensalidades = function (est, valor, quando) {
+    var l = D.mensalidadesAPagar(est, quando) || [], soma = 0;
+    for (var i = 0; i < l.length && soma < valor; i++) soma += l[i].valor;
+    return soma === valor ? i : 0;
+  };
   // O formulário do curso não traz o histórico nem a vigência: conserva-os e regista a mudança de preço.
   var _saveCursoBase = D.saveCurso;
   D.saveCurso = function (c) {
@@ -263,7 +269,9 @@
      Devedores, ficha, extracto, carnê e Situação usam o mesmo cálculo. Os cursos
      sem mensalidade mantêm o cálculo antigo. */
   var _mapaAntigo = D.mapaPropinas.bind(D), _saldoAntigo = D.saldoDevedor.bind(D), _resumoAntigo = D.resumoCobranca.bind(D);
-  function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && Number(c.valorMensalidade) > 0 && D._mesesDuracao(c.duracao) === D.cfgAcademico().nMensalidades ? c : null; }
+  function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && D._mesesDuracao(c.duracao) === D.cfgAcademico().nMensalidades && temPreco(est, c) ? c : null; }
+  // Mensalidade base no curso ou, sem ela, algum preço confirmado que se aplique a este estudante.
+  function temPreco(est, c) { return Number(c.valorMensalidade) > 0 || (D.registos("preco").some(function (r) { return r.cursoId === c.id && r.estado === "Confirmado"; }) && !D._situacaoBase(est).precoPorConfigurar); }
   function contas(est) {
     var c = comMensalidade(est); if (!c) return null;
     var s = D.situacao(est), dev = (Number(c.valorInscricao) || 0) + (Number(c.valorMatricula) || 0);

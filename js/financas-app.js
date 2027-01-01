@@ -23,7 +23,7 @@
     if (!p) throw new Error("Pagamento não encontrado.");
     if (!P.e("admin", "directora", "secretaria")) throw new Error("Este perfil não anula pagamentos.");
     if (!P.daMinhaUnidade(p.unidade)) throw new Error("Este pagamento é de outra unidade.");
-    if (D.diaFechadoPara && D.diaFechadoPara(p.data) && !P.direccao()) throw new Error("O caixa desse dia já está fechado. Só a Direcção pode anular.");
+    if (D.diaFechadoPara && D.diaFechadoPara(p.data, p.unidade || "") && !P.direccao()) throw new Error("O caixa desse dia já está fechado. Só a Direcção pode anular.");
     var o = F.anular(p, motivo, autor(), D.now());
     return D.savePagamento(o);
   };

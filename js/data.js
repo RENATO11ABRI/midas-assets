@@ -676,8 +676,8 @@
       if (erroM) return Promise.reject(new Error(erroM));
       var cursoE = est.curso ? this.cursoByNome(est.curso) : null;
       var mensalidadeActual = cursoE ? Number(cursoE.valorMensalidade) || 0 : 0;
-      if (this.diaFechadoPara(data)) {
-        return Promise.reject(new Error("O caixa do dia " + dia + " já está fechado — reabra o fecho desse dia para registar."));
+      if (this.diaFechadoPara(data, est.unidade || "")) {
+        return Promise.reject(new Error("O caixa do dia " + dia + (est.unidade ? " (" + est.unidade + ")" : "") + " já está fechado — reabra o fecho desse dia para registar."));
       }
       return this.alocarRecibo().then(function (numero) {
         var itens = (extra.itens && extra.itens.length) ? extra.itens : null;
@@ -757,8 +757,8 @@
       return f;
     },
     // Resumo do caixa de um dia (por forma de pagamento, emolumento e funcionário).
-    resumoCaixa: function (ymd, funcionario) {
-      var pags = this.pagamentosDoDia(ymd, funcionario);
+    resumoCaixa: function (ymd, funcionario, unidade) {
+      var pags = this.pagamentosDoDia(ymd, funcionario, unidade);
       // Buckets das formas configuradas (mostram 0 quando não há movimento) +
       // qualquer forma antiga encontrada nos pagamentos (não se perde histórico).
       var totais = {}; (this.load().formasPagamento || DEFAULT_FORMAS).forEach(function (f) { totais[f] = 0; }); totais["Outras"] = 0;
@@ -779,11 +779,12 @@
     // ---- Fecho de caixa ----------------------------------------------------
     fechos: function () { return this.load().fechos || []; },
     fechoById: function (id) { return (this.load().fechos || []).filter(function (f) { return f.id === id; })[0]; },
-    // Pagamentos de um dia (YYYY-MM-DD), opcionalmente de um funcionário
-    pagamentosDoDia: function (ymd, funcionario) {
+    // Pagamentos de um dia (YYYY-MM-DD), opcionalmente de um funcionário e de uma unidade
+    pagamentosDoDia: function (ymd, funcionario, unidade) {
       return this.load().pagamentos.filter(function (p) {
         if (diaLocal(p.data) !== ymd) return false;
         if (funcionario && p.funcionario !== funcionario) return false;
+        if (unidade && unidade !== "Todas" && p.unidade !== unidade) return false;
         return true;
       });
     },
@@ -803,29 +804,38 @@
       db.fechos = (db.fechos || []).filter(function (f) { return f.id !== id; });
       this.save();
     },
-    // Um dia (YYYY-MM-DD) considera-se fechado se houver um fecho "Todos" (ou
-    // sem funcionário) gravado para essa data.
-    caixaDiaFechado: function (ymd) {
-      return (this.load().fechos || []).some(function (f) {
-        return diaLocal(f.data) === ymd && (!f.funcionario || f.funcionario === "Todos");
-      });
+    // O caixa fecha por unidade. Um fecho sem unidade (ou "Todas") fecha o dia em todas.
+    // Só conta o fecho de "Todos" os funcionários; o de um só é um resumo.
+    // Sem indicar a unidade, o dia só está fechado se não faltar nenhuma unidade com movimento.
+    caixaDiaFechado: function (ymd, unidade) {
+      var fs = (this.load().fechos || []).filter(function (f) { return diaLocal(f.data) === ymd && (!f.funcionario || f.funcionario === "Todos"); });
+      var fechada = function (u) { return fs.some(function (f) { return !f.unidade || f.unidade === "Todas" || f.unidade === u; }); };
+      if (unidade !== undefined) return fechada(unidade);
+      return fs.length > 0 && this.pagamentosDoDia(ymd).every(function (p) { return fechada(p.unidade || ""); });
     },
-    // O dia (local) de uma data/timestamp já tem fecho "Todos"?
-    diaFechadoPara: function (data) { return this.caixaDiaFechado(diaLocal(data)); },
-    // Devolve o dia MAIS ANTIGO (anterior a hoje) que teve movimentos mas ainda
-    // não foi fechado — ou null se estiver tudo em ordem. Usado para bloquear
-    // novos movimentos enquanto o caixa do(s) dia(s) anterior(es) não fechar.
-    caixaBloqueado: function () {
-      var hoje = ymdLocal(new Date());
-      var dias = {};
+    // O dia (local) de uma data/timestamp já está fechado nessa unidade?
+    diaFechadoPara: function (data, unidade) { return this.caixaDiaFechado(diaLocal(data), unidade); },
+    // Diz porque não se pode guardar este fecho ("" se pode): o mesmo dinheiro não entra em dois fechos.
+    erroFecho: function (ymd, unidade) {
+      var todas = !unidade || unidade === "Todas";
+      var ja = (this.load().fechos || []).filter(function (f) {
+        return diaLocal(f.data) === ymd && (!f.funcionario || f.funcionario === "Todos") && (todas || !f.unidade || f.unidade === "Todas" || f.unidade === unidade);
+      })[0];
+      return ja ? "O dia " + ymd + " já tem fecho (" + (ja.unidade || "Todas") + "). Elimine-o primeiro se precisar de fechar de novo." : "";
+    },
+    // Dia e unidade MAIS ANTIGOS (antes de hoje) com movimentos por fechar, ou null.
+    // Com a unidade indicada, as outras unidades não bloqueiam.
+    caixaPorFechar: function (unidade) {
+      var hoje = ymdLocal(new Date()), self = this, vistos = {}, lista = [];
       this.load().pagamentos.forEach(function (p) {
-        var d = diaLocal(p.data);
-        if (d && d < hoje) dias[d] = true;
+        var d = diaLocal(p.data), u = p.unidade || "", k = d + "|" + u;
+        if (!d || d >= hoje || vistos[k] || (unidade && u !== unidade)) return;
+        vistos[k] = true;
+        if (!self.caixaDiaFechado(d, u)) lista.push({ dia: d, unidade: u });
       });
-      var self = this;
-      var abertos = Object.keys(dias).filter(function (d) { return !self.caixaDiaFechado(d); }).sort();
-      return abertos.length ? abertos[0] : null;
+      return lista.sort(function (a, b) { return a.dia < b.dia ? -1 : 1; })[0] || null;
     },
+    caixaBloqueado: function (unidade) { var c = this.caixaPorFechar(unidade); return c ? c.dia : null; },
 
     // ---- Estágios ----------------------------------------------------------
     estagios: function () { return this.load().estagios || []; },

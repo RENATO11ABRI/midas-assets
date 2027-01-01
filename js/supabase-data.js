@@ -549,6 +549,17 @@
   };
 
   D.saveFecho = function (f) { var r = quiet(base.saveFecho, [f]); upsertRow("fechos", r); return r; };
+  // Fecho feito no ecrã: a base confere o total e a unidade. Se recusar, não fica guardado aqui.
+  D.gravarFecho = function (f) {
+    if (modoProtegido()) return Promise.reject(new Error("Dados protegidos: o fecho não foi gravado."));
+    if (!navigator.onLine) return Promise.reject(new Error("Sem ligação: o fecho tem de ser conferido pela base. Nada foi gravado."));
+    var r = quiet(base.saveFecho, [f]);
+    return Promise.resolve(sb.from("fechos").insert({ id: r.id, dados: r })).catch(function (e) { return { error: e }; }).then(function (res) {
+      if (!res.error) return r;
+      quiet(base.deleteFecho, [r.id]);
+      throw new Error("O fecho não foi gravado: " + (res.error.message || "sem resposta da base"));
+    });
+  };
   D.deleteFecho = function (id) { quiet(base.deleteFecho, [id]); deleteRow("fechos", id); };
 
   D.saveEstagio = function (e) { var r = quiet(base.saveEstagio, [e]); upsertRow("estagios", r); return r; };

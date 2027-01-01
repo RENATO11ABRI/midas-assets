@@ -92,3 +92,17 @@ test("preço por módulo exige os meses por módulo, e estes não mudam depois d
   D.confirmarPreco(r.id);
   assert.throws(() => D.definirMesesPorModulo(5), /meses passados/);
 });
+
+test("registo de pagamento: preço por mês, mês repetido e valor acima do devido são recusados", async () => {
+  const e = novoEst({ unidade: "Zango 2" });
+  const r = D.guardarPreco({ estudanteId: e.id, valor: 9000, vigenteDe: dia(-300), motivo: "acordo de teste" });
+  D.confirmarPreco(r.id);
+  const reg = (valorPago, mes) => D.criarPagamento(e, { itens: [{ categoria: "Propina", emolumento: "Mensalidade", valorPago }], mesReferencia: mes, formaPagamento: "Depósito" });
+  await assert.rejects(reg(12500, "2026-11"), /só se paga inteira/);
+  const p = await reg(18000, "2026-11");
+  assert.strictEqual(p.mesesPagos, 2);
+  await assert.rejects(reg(9000, "2026-12"), /já está pago/);
+  await assert.rejects(reg(9000 * 17, "2027-01"), /ultrapassa/);
+  assert.strictEqual(D.saldoDevedor(e), D.resumoCobranca(e).total);
+  assert.strictEqual(D.mapaPropinas(e).itens.filter((i) => i.categoria === "Propina" && i.valorPago === 9000).length, 2);
+});
