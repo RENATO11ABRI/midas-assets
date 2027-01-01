@@ -116,10 +116,10 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Automáticos (`node --test`) | 01 | v46 | 142 de 142 |
 | Réplica com navegador, com a 010 | 01 | v45 | 172 de 172 (`qualidade/VERIFICACOES_AUDITORIA.md`) |
 | SQL das migrações | 01, 02 e 03 | — | 006: 56; 007: 5; 008: 37; 009: 29; 010: 56. Todos passam |
-| Base de dados com sessões reais | 02 | v41 | 138 de 138 |
-| Percurso no navegador | 02 | v41 | 23 de 23 |
-| Erros humanos e quebras de ligação | 02 | v41 | 17 de 17 |
-| Módulos novos | 02 | v41 | 23 de 27; as quatro foram corrigidas na v45, por validar |
+| Base de dados com sessões reais | 02 | v45 | 136 de 136 (menos duas que antes: o contador antigo passou a recusar e é um só teste) |
+| Percurso no navegador | 02 | v45 | 23 de 23 |
+| Erros humanos e quebras de ligação | 02 | v45 | 17 de 17 |
+| Módulos novos | 02 | v45 | 27 de 27 |
 | `midas-staging` pela internet | 02 | v41 | 13 de 13 |
 
 São conjuntos diferentes, com verificações que em parte se repetem: **não se somam**.
