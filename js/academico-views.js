@@ -198,6 +198,7 @@
         { k: "unidade", label: "Unidade", type: "select", req: true, options: function () { return (D.load().unidades || []).slice(); } },
         { k: "periodo", label: "Horário", type: "select", req: true, options: function () { return (D.load().periodos || []).slice(); } },
         { k: "modulo", label: "Módulo actual", type: "select", req: true, options: function () { return ["1", "2", "3"]; } },
+        { k: "geracao", label: "Geração", help: "Ex.: Midas27. Serve para os preços por geração." },
         { k: "inicioAulas", label: "Início das aulas", type: "date", req: true, help: "A primeira mensalidade vence no dia 10 do mês seguinte." },
         { k: "professor", label: "Professor(es)" },
         { k: "estudantes", label: "Estudantes desta turma", type: "checks",
@@ -215,7 +216,7 @@
         var ids = o.estudantes || [];
         D.estudantes().forEach(function (e) {
           var dentro = ids.indexOf(e.id) >= 0;
-          if (dentro) { e.turma = o.nome; e.inicioAulas = o.inicioAulas; e.modulo = o.modulo; e.delegado = e.id === o.delegadoId; D.saveEstudante(e); }
+          if (dentro) { e.turma = o.nome; e.inicioAulas = o.inicioAulas; e.modulo = o.modulo; if (o.geracao) e.geracao = o.geracao; e.delegado = e.id === o.delegadoId; D.saveEstudante(e); }
           else if (e.turma === o.nome) { e.turma = ""; e.delegado = false; D.saveEstudante(e); }
         });
       } },

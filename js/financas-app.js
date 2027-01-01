@@ -35,9 +35,13 @@
     var itens = (extra.itens && extra.itens.length) ? extra.itens : null;
     var textos = itens ? itens.map(function (it) { return (it.categoria || "") + " " + (it.emolumento || ""); }).join(" ") : ((extra.categoria || "") + " " + (extra.emolumento || ""));
     var curso = est && est.curso ? D.cursoByNome(est.curso) : null;
-    if (/propina|mensalidade/.test(norm(textos)) && curso && F.precoDoCurso(curso).porConfigurar) {
+    if (/propina|mensalidade/.test(norm(textos)) && curso && F.precoDoCurso(curso).porConfigurar && D.situacao(est).precoPorConfigurar) {
       return Promise.reject(new Error("O curso «" + est.curso + "» está com «Preço por configurar». A Direcção tem de definir a mensalidade antes de se cobrar."));
     }
+    var mens = (itens || [extra]).filter(function (it) { var t = norm((it.categoria || "") + " " + (it.emolumento || "")); return /propina|mensalidade/.test(t) && !/multa/.test(t); })
+      .reduce(function (s, it) { return s + (Number(it.valorPago) || 0); }, 0);
+    var erroMens = D.erroMensalidade(est, mens, extra.data || "");
+    if (erroMens) return Promise.reject(new Error(erroMens));
     var valor = itens ? itens.reduce(function (s, it) { return s + (Number(it.valorPago) || 0); }, 0) : (Number(extra.valorPago) || 0);
     var resumo = itens ? (itens.length === 1 ? itens[0].emolumento : itens.map(function (it) { return it.emolumento; }).join(" + ")) : (extra.emolumento || "Outros");
     var novo = { estudanteId: est.id, valorPago: valor, emolumento: resumo, mesReferencia: extra.mesReferencia || "", formaPagamento: extra.formaPagamento || "",
@@ -185,6 +189,8 @@
     });
   }
 
+  V._fin = { abrir: abrir, tabela: tabela, cartao: cartao, btn: btn, badge: badge, kz: kz, estOps: estOps, unidades: unidades, hoje: hoje, autor: autor };
+
   /* ---- Abas ---- */
   var ABA = {
     caixa: function () {
@@ -262,7 +268,8 @@
       });
       var n = D.cursos().filter(function (c) { return F.precoDoCurso(c).porConfigurar; }).length;
       return (n ? '<p class="fin-alerta">' + n + " cursos estão com «Preço por configurar». Enquanto assim estiverem, o sistema não gera mensalidades nem aceita o seu pagamento.</p>" : "") +
-        cartao("Preços por curso (configuração central)", tabela(["Curso", "Duração", "Inscrição", "Mensalidade", "Práticas", "Estágio", "Em vigor desde", "Histórico", ""], l, "Sem cursos."));
+        cartao("Preços por curso (configuração central)", tabela(["Curso", "Duração", "Inscrição", "Mensalidade base", "Práticas", "Estágio", "Em vigor desde", "Histórico", ""], l, "Sem cursos.")) +
+        (V.tabelaPrecosHTML ? V.tabelaPrecosHTML() : "");
     },
     acessos: function () {
       var l = D.registos("acesso").sort(function (a, b) { return String(a.quando) < String(b.quando) ? 1 : -1; }).slice(0, 200).map(function (r) {
@@ -309,7 +316,8 @@
       { k: "precoPraticas", label: "Práticas (Kz)", type: "number" }, { k: "precoEstagio", label: "Estágio (Kz)", type: "number" },
       { k: "unidadePreco", label: "Unidade a que se aplica", type: "select", options: function () { return ["Todas"].concat(unidades()); } },
       { k: "vigenteDesde", label: "Em vigor desde", type: "date", req: true }, { k: "condicoes", label: "Condições especiais", type: "textarea", full: true }] };
-    var atual = Object.assign({ vigenteDesde: hoje(), unidadePreco: "Todas" }, c);
+    // Mudar a mensalidade base vale a partir da data indicada; por omissão, de hoje em diante.
+    var atual = Object.assign({ unidadePreco: "Todas" }, c, { vigenteDesde: hoje() });
     abrir(spec, atual, function (o) { D.definirPrecosCurso(id, o); });
   }
   function exportar() {
@@ -325,6 +333,7 @@
     else if (a === "anular") anular(id);
     else if (a === "ver") { var p = D.pagamentoById(id); if (p && C.viewReceipt) C.viewReceipt(p); }
     else if (a === "preco") definirPreco(id);
+    else if (a.indexOf("tp-") === 0) V.tabelaPrecosAccao(a.slice(3), id);
     else if (a === "exportar") exportar();
     else if (a === "pagar-bonus") C.confirm("Marcar este bónus como pago hoje? Passa a contar como saída do caixa.", function () {
       var r = D.registoById(id); r.estado = "Pago"; r.dataPagamento = hoje(); r.pagoPor = autor(); r.forma = r.forma || "Numerário do caixa"; D.saveRegisto(r); V.finRefresh();
