@@ -1,5 +1,5 @@
 -- 011 — Presenças sem valores para o delegado, e documentos da Secretaria só da sua unidade (DEL-01, DEL-02, DOC-03).
--- ESTADO: POR APLICAR. Testada numa réplica isolada. Corre depois da 006 à 010.
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 16h26. Não precisa da 010.
 -- Não altera dados nem redefine funções ou políticas de outras migrações. Reversão: reverter/011_reverter.sql.
 --
 -- 1) acesso_aulas(data, turma): diz, por estudante, se está impedido de assistir às aulas e se tem as práticas pagas

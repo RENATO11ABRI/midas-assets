@@ -138,6 +138,7 @@
   function defUn() { return { data: hoje(), unidade: P.unidade() || "" }; }
   function estOps() { return D.estudantes().filter(function (e) { return P.daMinhaUnidade(e.unidade); }).sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome)); }).map(function (e) { return [e.id, e.nome + " · " + (e.matricula || "")]; }); }
 
+  function bonusOficial() { return Number(D.cfgAcademico().bonusIndicacao) || 10000; } // decisão de 31 Dez 2026
   var SPEC = {
     despesa: { titulo: "Registar despesa", defaults: defUn, campos: [
       { k: "data", label: "Data", type: "date", req: true }, { k: "unidade", label: "Unidade", type: "select", req: true, options: selUnidade },
@@ -148,18 +149,25 @@
     devolucao: { titulo: "Autorizar devolução", defaults: function () { return { data: hoje() }; }, campos: [
       { k: "estudanteId", label: "Estudante", type: "select", req: true, options: estOps }, { k: "data", label: "Data", type: "date", req: true },
       { k: "valor", label: "Valor devolvido (Kz)", type: "number", req: true }, { k: "forma", label: "Como foi devolvido", type: "select", req: true, options: formas },
-      { k: "reciboOrigem", label: "N.º do recibo de origem" }, { k: "motivo", label: "Motivo", type: "textarea", req: true, full: true }],
+      { k: "reciboOrigem", label: "N.º do recibo de origem", req: true, help: "Ex.: REC-2026-000123. Diz ao sistema que pagamento se devolve." }, { k: "motivo", label: "Motivo", type: "textarea", req: true, full: true }],
       validar: function (o) {
         if (!P.direccao()) return "Só a Direcção autoriza devoluções.";
         if (!(o.valor > 0)) return "O valor tem de ser maior que zero.";
+        o.reciboOrigem = String(o.reciboOrigem || "").trim().toUpperCase();
+        var recs = D.pagamentosDeEstudante(o.estudanteId).filter(function (p) { return !p.anulado && p.confirmado !== false && p.recibo; });
+        var org = recs.filter(function (p) { return String(p.recibo).toUpperCase() === o.reciboOrigem; })[0];
+        if (!org) return recs.length ? "Esse recibo não é deste estudante ou não está confirmado. Recibos: " + recs.slice(-6).map(function (p) { return p.recibo + " (" + p.emolumento + ", " + kz(p.valorPago) + ")"; }).join("; ") + "." : "Este estudante não tem recibos confirmados.";
+        var restam = (Number(org.valorPago) || 0) - D.registos("devolucao").filter(function (r) { return r.estudanteId === o.estudanteId && String(r.reciboOrigem || "").trim().toUpperCase() === o.reciboOrigem; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
+        if (o.valor > restam) return "Desse recibo só se pode devolver até " + kz(restam) + ".";
         var pago = D.pagamentosDeEstudante(o.estudanteId).reduce(function (s, p) { return s + (p.anulado || p.confirmado === false ? 0 : Number(p.valorPago) || 0); }, 0);
         var jaDev = D.registos("devolucao").filter(function (r) { return r.estudanteId === o.estudanteId; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
         return o.valor > pago - jaDev ? "Não se pode devolver mais do que o estudante pagou e ainda não foi devolvido (" + kz(pago - jaDev) + ")." : "";
       } },
-    indicacao: { titulo: "Registar indicação", defaults: function () { return { data: hoje(), estado: "Pendente", valorBonus: D.cfgAcademico().bonusIndicacao || "", unidade: P.unidade() || "" }; }, campos: [
+    indicacao: { titulo: "Registar indicação", defaults: function () { return { data: hoje(), estado: "Pendente", valorBonus: bonusOficial(), unidade: P.unidade() || "" }; }, campos: [
       { k: "estudanteId", label: "Quem indicou", type: "select", req: true, options: estOps }, { k: "indicado", label: "Nome de quem foi indicado", req: true },
       { k: "data", label: "Data da inscrição indicada", type: "date", req: true }, { k: "unidade", label: "Unidade", type: "select", req: true, options: selUnidade },
-      { k: "valorBonus", label: "Bónus (Kz)", type: "number", req: true, help: "Valor definido pela Direcção para este período." }] },
+      { k: "valorBonus", label: "Bónus (Kz)", type: "number", req: true, help: "Valor definido pela Direcção. Só a Direcção o pode mudar." }],
+      validar: function (o) { return P.direccao() || o.valorBonus === bonusOficial() ? "" : "O bónus é de " + kz(bonusOficial()) + ". Só a Direcção o pode mudar."; } },
     stock_item: { titulo: "Artigo de stock", defaults: function () { return { unidade: P.unidade() || "", minimo: 0 }; }, campos: [
       { k: "nome", label: "Artigo", req: true }, { k: "unidade", label: "Unidade", type: "select", req: true, options: selUnidade },
       { k: "minimo", label: "Quantidade mínima (alerta)", type: "number" }] },

@@ -1,12 +1,27 @@
 # O que é preciso para publicar
 
-Preparado pela Frente 01 a 1 Jan 2027, sobre a v55. **Nada disto está autorizado nem feito.** O Director autoriza cada passo.
+**Publicada a 1 Jan 2027, às 16h39**, com autorização do Director às 16h36. Junção `9a91482` no `main` (PR 70), sem a 010.
+
+| Verificação | Resultado |
+|---|---|
+| Cópia externa antes de publicar | 16h38, 19 tabelas e 202 linhas, reposta igual |
+| Ficheiros servidos em `midas26.com` | 40 de 40 iguais aos do repositório |
+| Entrada e portal | Abrem, ligam à base oficial, sem erros |
+| Passagem da v31 para a v55 no mesmo navegador | Ensaiada; a cache antiga é retirada |
+| `docs`, `supabase` e `test` | Não são servidos (404) |
+| Entrada com a conta da Direcção | Por fazer pelo Director |
+
+**A 010 entrou na base oficial às 16h51**, por decisão do Director às 16h48; cópias externas às 16h50 e às 16h54, repostas iguais. Estudantes e pagamentos reais continuam a esperar por ordem dele.
+
+Regresso: publicação `dpl_BWNST3NqEhtnPJFYRSckKcEe1UXn` no Vercel (`670fc18`).
+
+O que segue é o plano tal como foi preparado, para memória e para o passo da 010.
 
 ## Estado de partida
 
 | Parte | Hoje |
 |---|---|
-| Site publicado | `main`, `670fc18`, versão antiga |
+| Site publicado antes | `main`, `670fc18`, v31 |
 | Base oficial | 001 a 009, 011 e preços corrigidos; 0 estudantes, 0 pagamentos |
 | Funções do servidor na base oficial | `midas-acesso`, `admin-users` e `verificar` da v55, desde 1 Jan 2027, 16h26; `qr` e `lead-submit` sem mudanças |
 | Junção do ramo central ao `main` | Sem conflitos (ensaiada sem gravar) |

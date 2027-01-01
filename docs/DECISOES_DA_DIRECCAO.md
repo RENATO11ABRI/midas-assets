@@ -28,6 +28,11 @@
 | 16h24 | Preparar a base oficial para a v55, sem publicar o site |
 | 16h26 | Condição: nada que pare o site publicado; a alteração incompatível espera pela janela de publicação. Depois do fecho da Fase 6, abre a Fase 7, validação operacional |
 | 16h28 | Primeiro a Fase 6, depois avançar |
+| 16h35 | Fase 7 pronta hoje, sem esperar pelo Director nas escolhas técnicas |
+| 16h36 | **Autoriza publicar o site.** Não fala da 010, de estudantes reais nem de cobranças |
+| 16h48 | **Activar já a numeração nova (010) na base oficial**, antes do parecer do contabilista, que revê depois |
+| 16h58 | **Aplicar a 012 e a 013 na base oficial**, depois do ensaio na internet |
+| 17h17 | **Publicar a v57 depois de os testes a confirmarem**, com a 014 na base oficial. Não fala de estudantes nem de cobranças reais |
 
 ## Por decidir
 

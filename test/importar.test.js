@@ -92,3 +92,10 @@ test("matrículas, dívidas, estágios, turmas e pessoal: validação e repetido
   const f = I.preparar("funcionarios", I.lerTexto("Nome completo;Função;Telefone\nAna B;Secretaria;923000333\nSem Função;;923000444\n"), ex2);
   assert.deepStrictEqual([f.totais.validas, f.totais.erros], [1, 1]);
 });
+
+test("turmas: a Secretaria só importa as da sua unidade (N-39)", function () {
+  const t = I.lerTexto("Turma\tCurso\tUnidade\tInício das aulas\nT1\tCurso Médio de Enfermagem\tZango 2\t04/01/2027\nT2\tCurso Médio de Enfermagem\tViana\t04/01/2027\n");
+  const r = I.preparar("turmas", t, Object.assign({}, ex, { minhaUnidade: "Zango 2" }));
+  assert.deepStrictEqual([r.validas.length, r.erros.length], [1, 1]); assert.match(r.erros[0].motivo, /não é a sua/);
+  assert.strictEqual(I.preparar("turmas", t, ex).validas.length, 2);
+});
