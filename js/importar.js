@@ -176,6 +176,7 @@
       var dup = "";
       if (o.curso) { if (cursos[norm(o.curso)]) o.curso = cursos[norm(o.curso)]; else erros.push("o curso «" + o.curso + "» não existe no catálogo"); }
       if (o.unidade) { if (unidades[norm(o.unidade)]) o.unidade = unidades[norm(o.unidade)]; else erros.push("a unidade «" + o.unidade + "» não existe"); }
+      if (o.unidade && ex.minhaUnidade && norm(o.unidade) !== norm(ex.minhaUnidade)) erros.push("a unidade «" + o.unidade + "» não é a sua (" + ex.minhaUnidade + ")");
       if (cat === "estudantes") {
         var ch = o.matricula ? "m" + norm(o.matricula) : (o.bi ? "b" + norm(o.bi) : "n" + norm(o.nome) + o.contacto);
         if (o.matricula && porMat[norm(o.matricula)]) dup = "já existe um estudante com o n.º " + o.matricula;

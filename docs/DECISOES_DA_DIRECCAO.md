@@ -30,6 +30,7 @@
 | 16h28 | Primeiro a Fase 6, depois avançar |
 | 16h35 | Fase 7 pronta hoje, sem esperar pelo Director nas escolhas técnicas |
 | 16h36 | **Autoriza publicar o site.** Não fala da 010, de estudantes reais nem de cobranças |
+| 16h48 | **Activar já a numeração nova (010) na base oficial**, antes do parecer do contabilista, que revê depois |
 
 ## Por decidir
 

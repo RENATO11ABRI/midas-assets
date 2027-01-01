@@ -16,5 +16,5 @@
 | 12 | Sete cursos sem mensalidade definida | Média | Controlado | Sete cursos curtos ficam «Preço por configurar». Fisioterapia confirmada a 12.500 Kz |
 | 13 | As regras que protegem pagamentos (006 a 009) não estavam na base oficial | Alta para produção | Resolvido | Aplicadas a 1 Jan 2027, 16h18. Dados reais continuam a exigir autorização |
 | 14 | A v55 estava publicada sem a 010: declarações, estágios, talões, matrículas e fechos sem número | Alta para uso real | Resolvido | 010 aplicada a 1 Jan 2027, 16h51, por decisão do Director. Falta o parecer do contabilista |
-| 15 | Fechar o separador sem sair e reabrir mais tarde pode entrar sem senha (N-36, provado pela Frente 02) | Alta em computador partilhado | Aberto | Corrigir em `js/perfis.js`; ver `qualidade/SEGURANCA.md` |
+| 15 | Fechar o separador sem sair e reabrir mais tarde pode entrar sem senha (N-36, provado pela Frente 02) | Alta em computador partilhado | Corrigido na v57, por validar e publicar | Até publicar, sair sempre em «Sair»; ver `qualidade/SEGURANCA.md` |
 | 16 | A Secretaria pode, na base, alterar turmas e horários de outra unidade | Média | Corrigido, por aplicar | Migração 013, ensaiada |

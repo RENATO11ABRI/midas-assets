@@ -222,6 +222,9 @@
       validar: function (o, atual) {
         var outra = D.registos("turma").filter(function (x) { return x.nome === o.nome && x.id !== (atual || {}).id; })[0];
         if (outra) return "Já existe uma turma com este nome.";
+        // O horário está ligado pelo nome da turma: mudar o nome deixava as aulas soltas.
+        var aulas = atual && atual.nome !== o.nome ? D.aulasDaTurma(atual.id).length : 0;
+        if (aulas) return "Esta turma tem " + aulas + (aulas === 1 ? " aula" : " aulas") + " no horário. Remova-as antes de mudar o nome.";
         if (o.delegadoId && (o.estudantes || []).indexOf(o.delegadoId) < 0) return "O delegado tem de ser um estudante desta turma.";
         return "";
       },
@@ -650,7 +653,8 @@
     if (a === "remover") {
       var r = D.registoById(id);
       if (!r || !pode(SPEC[r.tipo].pode)) return;
-      C.confirm("Remover este registo?", function () { D.deleteRegisto(id); C.toast("Removido.", "ok"); V.acadRefresh(); }, { danger: true, yes: "Remover" });
+      var aulas = D.aulasDaTurma(id).length;
+      C.confirm(aulas ? "Remover esta turma e " + (aulas === 1 ? "a sua aula" : "as suas " + aulas + " aulas") + " do horário?" : "Remover este registo?", function () { D.deleteRegisto(id); C.toast("Removido.", "ok"); V.acadRefresh(); }, { danger: true, yes: "Remover" });
       return;
     }
     if (a === "confirmarPag" && pode("confirmar")) {

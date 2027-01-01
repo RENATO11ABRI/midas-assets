@@ -11,7 +11,7 @@
   var XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
   function hoje() { return U.hoje ? U.hoje() : new Date().toISOString().slice(0, 10); }
   function podeCat(cat) { return ["pagamentos", "dividas", "funcionarios", "professores", "notas", "faltas", "estagios"].indexOf(cat) < 0 || P.direccao(); }
-  function existentes() { var db = D.load(); return { estudantes: db.estudantes, pagamentos: db.pagamentos, cursos: db.cursos, unidades: db.unidades || [], formas: db.formasPagamento || [],
+  function existentes() { var db = D.load(); return { estudantes: db.estudantes, pagamentos: db.pagamentos, cursos: db.cursos, unidades: db.unidades || [], minhaUnidade: P.e("secretaria") ? P.unidade() : "", formas: db.formasPagamento || [],
     turmas: D.registos("turma"), pessoal: D.registos("pessoal"), colocacoes: D.registos("colocacao") }; }
   function analisar() { st.res = st.tabela ? I.preparar(st.cat, st.tabela, existentes()) : null; }
 

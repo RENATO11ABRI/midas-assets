@@ -54,9 +54,15 @@
     D.save();
     return obj;
   };
+  // Apagar uma turma leva as suas aulas do horário; se outra turma tiver o mesmo nome, as aulas ficam.
+  D.aulasDaTurma = function (id) {
+    var t = D.registoById(id);
+    if (!t || t.tipo !== "turma" || D.registos("turma").some(function (x) { return x.id !== id && x.nome === t.nome; })) return [];
+    return D.registos("horario").filter(function (h) { return h.turma === t.nome; }).map(function (h) { return h.id; });
+  };
   D.deleteRegisto = function (id) {
-    var db = D.load();
-    db.registos = lista().filter(function (r) { return r.id !== id; });
+    var db = D.load(), fora = D.aulasDaTurma(id).concat(id);
+    db.registos = lista().filter(function (r) { return fora.indexOf(r.id) < 0; });
     D.save();
   };
 

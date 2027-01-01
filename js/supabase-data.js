@@ -330,7 +330,7 @@
     if (modoProtegido()) return;
     var op = { kind: "delete", table: table, id: id };
     if (!navigator.onLine) { enfileirar(op); return; }
-    porLinha(table, id, op, function () { return sb.from(table).delete().eq("id", id)
+    return porLinha(table, id, op, function () { return sb.from(table).delete().eq("id", id)
       .then(function (res) {
         if (!res.error) return;
         enfileirar(op);
@@ -773,7 +773,13 @@
       else upsertRow("registos", r);
       return r;
     };
-    D.deleteRegisto = function (id) { quiet(_baseDeleteRegisto, [id]); if (_registosTabela) deleteRow("registos", id); };
+    D.deleteRegisto = function (id) {
+      var aulas = D.aulasDaTurma ? D.aulasDaTurma(id) : [];
+      quiet(_baseDeleteRegisto, [id]); if (!_registosTabela) return;
+      // As aulas saem primeiro: a base só deixa a Secretaria apagá-las enquanto a turma existir.
+      if (!aulas.length) deleteRow("registos", id);
+      else Promise.all(aulas.map(function (a) { return deleteRow("registos", a); })).then(function () { deleteRow("registos", id); });
+    };
   }
 
   D.saveLead = function (l) { var r = quiet(base.saveLead, [l]); upsertRow("leads", r); return r; };

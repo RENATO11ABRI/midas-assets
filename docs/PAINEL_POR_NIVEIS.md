@@ -4,7 +4,7 @@ Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v55 (`d10f15a`).
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última validação completa: v55, com a migração 011, 300 verificações. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
-**Nenhuma funcionalidade está no nível 5 ou 6**: as alterações 006 a 009 e a 011 estão na base oficial desde 1 Jan 2027, e os ecrãs da v55 estão em `midas26.com` desde as 16h39, mas falta a validação operacional da Fase 7 e a 010. Publicar não sobe o nível por si só.
+**Nenhuma funcionalidade está no nível 5 ou 6**: as alterações 006 a 009 e a 011 estão na base oficial desde 1 Jan 2027, e os ecrãs da v55 estão em `midas26.com` desde as 16h39, a 010 está na base oficial desde as 16h51, mas falta a validação operacional da Fase 7. Publicar não sobe o nível por si só.
 
 | N.º | Funcionalidade | Nível | O que falta para subir |
 |---|---|---|---|
