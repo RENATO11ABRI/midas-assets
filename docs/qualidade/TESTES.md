@@ -208,10 +208,10 @@ Limites: o alerta «transferência por decidir» só tem teste automático.
 
 ## v59: primeiro acesso ao portal (N-45 e N-46)
 
-Ramo `fase6/portal-v59` (PR 95), no `midas-staging`, pela internet, com a migração 015. **12 de 12** (`testes-portal-bi.mjs`).
+Ramo `fase6/portal-v59` (PR 95), no `midas-staging`, pela internet, com a migração 015. **13 de 13** (`testes-portal-bi.mjs`).
 
 - N-45: 15 toques fazem um só pedido; campo vazio e falta de internet têm mensagem própria.
 - N-46: ao 10.º BI errado a conta fica presa, também com 20 pedidos ao mesmo tempo. A resposta chega como 429 / PT429 e o ecrã manda ir à Secretaria. O estudante não se consegue soltar; a Direcção repõe a senha e ele entra.
 - Aviso de dia já fechado: certo para a Directora e para o Director-Geral.
 
-**Nova, N-47 (pequena, já na v57):** em Operação › Entrada no portal, os dados do estudante anterior continuam no ecrã ao procurar outro, até carregar em «Já entreguei». Só mostram o número, sem o nome: a Secretaria pode entregar a senha à pessoa errada.
+**N-47 (pequena, aberta na v57 e na v58, corrigida na v59):** os dados de entrada do estudante anterior ficavam no ecrã ao procurar outro, sem o nome. Na v59 o cartão mostra o nome e sai ao procurar outro. Confirmado pela internet, com a função verdadeira (PBI-11).

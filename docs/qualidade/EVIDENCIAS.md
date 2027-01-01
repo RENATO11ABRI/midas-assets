@@ -858,6 +858,7 @@ Réplica local: 122 de 122. No `midas-staging`, de 19 a 25 Dez 2026: 109 de 122,
 
 | Código | Verificação | Resultado |
 |---|---|---|
+| PBI-11 | O cartão da senha mostra o nome do estudante e sai do ecrã ao procurar outro | Passa |
 | PBI-01 | Campo do BI vazio: diz para o escrever e não faz nenhum pedido | Passa |
 | PBI-02 | 15 toques seguidos com o BI errado fazem um só pedido | Passa |
 | PBI-03 | Sem internet, a mensagem fala da ligação e não do BI; depois pode tentar de novo | Passa |

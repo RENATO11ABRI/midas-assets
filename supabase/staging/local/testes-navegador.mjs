@@ -49,7 +49,7 @@ await passo("NAV-07", "Viana não vê este estudante nem este pagamento", async 
 await passo("NAV-08", "Sair e voltar a entrar noutro navegador: os dados estão lá", async () => { const n = await sessao("segundo navegador"); await entrar(n, "sec-zango"); const r = await n.evaluate((a) => MidasData.estudanteById(a[0])?.nome === a[1] && !!MidasData.pagamentoById(a[2]), [estId, NOME, pagId]); await n.context().close(); return r; });
 let acesso;
 await passo("NAV-09", "A Secretaria cria a entrada do estudante no ecrã Operação", async () => {
-  await z.evaluate((n) => { V._opState.tab = "acesso"; V._opState.busca = n; }, NOME); await ir(z, "operacao"); await z.click('[data-op="acesso-criar"]'); await z.waitForSelector(".op-senha strong"); acesso = await z.$$eval(".op-senha strong", (l) => l.map((x) => x.textContent));
+  await z.evaluate((n) => { V._opState.tab = "acesso"; V._opState.busca = n; }, NOME); await ir(z, "operacao"); await z.click('[data-op="acesso-criar"]'); await z.waitForSelector(".op-senha strong"); acesso = await z.$$eval(".op-senha strong", (l) => l.map((x) => x.textContent).slice(-2));
 });
 const al = await sessao("estudante", true);
 await passo("NAV-10", "O estudante activa a conta no telemóvel e vê o seu pagamento", async () => {
