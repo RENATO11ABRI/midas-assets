@@ -1,5 +1,6 @@
 // Porta de entrada da base de testes LOCAL: serve a aplicação e encaminha /auth, /rest, /storage e
 // /functions para os componentes do Supabase. Só escuta em 127.0.0.1.
+// Com TESTES_URL e TESTES_CHAVE só serve a aplicação, ligada à base de testes na internet (midas-staging).
 const http = require("http"), fs = require("fs"), path = require("path"), cp = require("child_process");
 const RAIZ = path.resolve(__dirname, "../../.."), E = process.env, PORTA = Number(E.PORTA || 8790);
 const DIR = E.MIDAS_TESTES_DIR || "/tmp/midas-testes", BASE = "http://localhost:" + PORTA;
@@ -8,7 +9,7 @@ const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
 // Funções do servidor: cada uma corre no Deno, tal como no Supabase.
 const FN = {}; let porta = 8800;
-if (fs.existsSync(DIR + "/node_modules/.bin/deno")) for (const n of ["admin-users", "staging-contas", "midas-acesso", "resumo-semanal"]) {
+if (!E.TESTES_URL && fs.existsSync(DIR + "/node_modules/.bin/deno")) for (const n of ["admin-users", "staging-contas", "midas-acesso", "resumo-semanal"]) {
   const f = path.join(RAIZ, "supabase/functions", n, "index.ts"); if (!fs.existsSync(f)) continue;
   FN[n] = ++porta;
   const arranque = path.join(DIR, n + ".ts");
@@ -32,7 +33,7 @@ http.createServer((req, res) => {
   if (!ficheiro.startsWith(RAIZ + path.sep) || /\/\.|\/supabase\//.test(u) || !fs.existsSync(ficheiro) || fs.statSync(ficheiro).isDirectory()) { res.writeHead(404); return res.end("404"); }
   let c = fs.readFileSync(ficheiro);
   if (u.endsWith(".html")) c = String(c).replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/g, "/_supabase.js");
-  if (u === "/js/config.js") c = String(c).replace('var TESTES = { url: "", chave: "" }', `var TESTES = { url: "${BASE}", chave: "${E.ANON}" }`);
+  if (u === "/js/config.js") c = String(c).replace('var TESTES = { url: "", chave: "" }', `var TESTES = { url: "${E.TESTES_URL || BASE}", chave: "${E.TESTES_CHAVE || E.ANON}" }`);
   if (u === "/sw.js") c = "self.addEventListener('install',()=>self.skipWaiting())";
   res.writeHead(200, { "Content-Type": TIPOS[path.extname(u)] || "application/octet-stream", "Cache-Control": "no-store" }); res.end(c);
 }).listen(PORTA, "127.0.0.1");

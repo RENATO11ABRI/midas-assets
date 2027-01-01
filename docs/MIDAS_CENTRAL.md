@@ -124,8 +124,8 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Último commit consultado | `1c453b8` (F02), `40c666b` (F03) | `85213ce` | `66d2091` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, POR-001, ACA-001, EST-001, DES-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-004, FIN-001 a FIN-003 |
 | Tarefas concluídas | INT-001 | QA-002 na v41; INF-001 verificada; INF-002 concluída (`midas-crm` pausado); validadas BD-001, BD-003, FIN-001, FIN-002, ACA-001 e os recibos da POR-001 | BD-001, BD-003, BD-004, FIN-001, FIN-002 e o cálculo da FIN-003 entregues, por validar |
-| Dependências | Validação da Frente 02; reversão da Frente 03 | Correcção de CON-04, CON-06, CON-07 e REP-01 (Frentes 01 e 03) | Validação da Frente 02; destino da cópia externa e registo livre (Director) |
-| Próxima actividade | Matriz das 38 falhas | Testes no `midas-staging`; numeração anual quando for entregue | Apoio à validação da Frente 02 e reconciliação com perfis reais |
+| Dependências | Validação da Frente 02; reversão da Frente 03 | Frente 01: integrar `bab5dbe`, corrigir CON-04 e REP-01, ecrãs da numeração | Validação da Frente 02; destino da cópia externa e registo livre (Director) |
+| Próxima actividade | Matriz das 38 falhas | Repetir tudo na próxima versão comum, com a 010 e os ecrãs novos | Apoio à validação da Frente 02 e reconciliação com perfis reais |
 
 ## Como se trabalha
 
