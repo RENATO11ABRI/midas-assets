@@ -88,6 +88,7 @@
       return d.toLocaleDateString("pt-PT") + " " + d.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
     },
     mesAno: function (iso) {
+      if (/^-/.test(iso || "")) return "Sem data";
       var d = new Date(iso);
       if (isNaN(d)) return "";
       return d.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });

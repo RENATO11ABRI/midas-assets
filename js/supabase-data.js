@@ -108,7 +108,16 @@
   // Professor e delegado recebem só a lista da turma (sem telefone, BI nem valores).
   function lerEstudantes() {
     if (["professor", "delegado"].indexOf(_perfil.perfil) < 0) return fetchAllSeguro("estudantes");
-    return sb.rpc("lista_turma").then(function (res) { if (res.error) { var e = new Error(res.error.message); e.supa = res.error; throw e; } return res.data || []; });
+    // A base corta cada resposta às 1.000 linhas: lê-se por páginas, com ordem fixa.
+    var acc = [];
+    function pagina(de) {
+      return sb.rpc("lista_turma").order("id", { ascending: true }).range(de, de + 999).then(function (res) {
+        if (res.error) { var e = new Error(res.error.message); e.supa = res.error; throw e; }
+        var lote = res.data || []; acc = acc.concat(lote);
+        return lote.length === 1000 ? pagina(de + 1000) : acc;
+      });
+    }
+    return pagina(0);
   }
   // Renovação de sessão partilhada (evita 7 refresh em paralelo).
   var _refreshPromise = null;
@@ -900,6 +909,20 @@
       if (res.error || !(res.data || []).length) { rehidratarQuentes(true, true); throw new Error(res.error ? res.error.message : "sem permissão"); }
       var l = D.pagamentoById(p.id); return l ? Object.assign(l, res.data[0].dados) : res.data[0].dados;
     });
+  };
+  // O delegado não lê pagamentos: a base diz-lhe só quem pode assistir e quem tem as práticas livres.
+  // Devolve o mapa por estudante, null enquanto pergunta e false se não houver resposta.
+  var _acesso = {};
+  D.acessoAulas = function (data, turma, aoChegar) {
+    if (_perfil.perfil !== "delegado") return undefined;
+    var chave = data + "|" + turma, x = _acesso[chave];
+    if (x && Date.now() - x.em < 60000) return x.mapa;
+    x = _acesso[chave] = { em: Date.now(), mapa: null };
+    Promise.resolve(sb.rpc("acesso_turma", { p_data: data, p_turma: turma || null })).then(function (res) {
+      x.mapa = false;
+      if (!res.error) { x.mapa = {}; (res.data || []).forEach(function (l) { x.mapa[l.id] = l; }); }
+    }, function () { x.mapa = false; }).then(function () { if (aoChegar) aoChegar(); });
+    return null;
   };
   D.verNumero = function () { return "atribuído ao gravar"; };
 

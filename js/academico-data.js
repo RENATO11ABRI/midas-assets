@@ -388,17 +388,17 @@
     return { pagos: pagos, gastos: gastos, livre: pagos > gastos };
   };
 
-  // Pode ir à aula prática nesta data? Com meses definidos pelo Director: não deve nenhum mês.
-  // Sem definição: tem pago (e confirmado) o mês dessa aula.
+  // Pode ir à aula prática nesta data? Um mês pago vale para esse mês. Com os meses definidos pelo
+  // Director: todos os meses do módulo até essa data pagos e confirmados. Sem definição: o próprio mês.
+  // A base responde o mesmo ao delegado (pratica_livre, migração 012): quem mudar uma muda a outra.
   D.praticaLivre = function (est, data) {
-    var ps = D.praticasMeses(est, String(data || hojeYMD()).slice(0, 10)), act = ps[ps.length - 1];
-    if (act && !act.porConfigurar) return act.emAtraso === 0 && act.aguardar === 0;
-    var mes = String(data || hojeYMD()).slice(0, 7);
+    var dia = String(data || hojeYMD()).slice(0, 10), mes = dia.slice(0, 7), ps = D.praticasMeses(est, dia), act = ps[ps.length - 1];
+    if (act && !act.porConfigurar) return act.itens.every(function (i) { return i.competencia > mes || i.estado === "Paga"; });
     return pagasPratica(est, String(est.modulo || "1")).some(function (x) { return x.competencia === mes && x.confirmado; });
   };
 
   D._situacaoBase = function (est, hoje) {
-    // Provisório, por confirmar pela Direcção: sem multas nem bloqueios fora dos cursos de 18 meses. A dívida é a mesma da conta e dos Devedores.
+    // Decisão do Director (1 Jan 2027): sem multas nem bloqueios fora dos cursos de 18 meses. A dívida é a mesma da conta e dos Devedores.
     var cur = est && est.curso ? D.cursoByNome(est.curso) : null;
     if (cur && D._mesesDuracao(cur.duracao) !== Number(D.cfgAcademico().nMensalidades)) {
       return { plano: Cob.plano({}), bloqueios: R.bloqueios(0, D.praticasDe(est, hoje).livre), excepcao: null, bloqueado: false, suspenso: false,

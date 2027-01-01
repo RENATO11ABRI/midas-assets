@@ -1,10 +1,10 @@
--- 011 — Seis falhas da auditoria: o que faltava à base depois da 006–010.
+-- 012 — Seis falhas da auditoria: o que faltava à base depois da 006–011.
 --  1. Reabrir um fecho com motivo, sem o apagar. 2. Cada mês (mensalidade ou prática) pago uma só vez.
 --  3. Bónus: um por inscrição, aprovado antes de pago, com comprovativo. Nenhum movimento de dinheiro se apaga.
 --  4. Passagem de módulo numa só operação. 5. Cinco BI errados bloqueiam o primeiro acesso; sem senha própria não sai a ficha.
---  6. Resumo financeiro feito só na base, para reconciliar com o ecrã.
--- ESTADO: POR APLICAR. Testada no laboratório com o serviço de entrada verdadeiro do Supabase. Corre depois da 010.
--- Não apaga dados. Reversão: reverter/011_reverter.sql.
+--  6. Um mês de práticas pago vale só para esse mês, também na resposta ao delegado. 7. Resumo financeiro feito só na base, para reconciliar com o ecrã.
+-- ESTADO: POR APLICAR. Testada no laboratório com o serviço de entrada verdadeiro do Supabase. Corre depois da 011.
+-- Não apaga dados. Reversão: reverter/012_reverter.sql.
 begin;
 
 -- 1) FECHO: reabrir com motivo ------------------------------------------------------------
@@ -265,10 +265,53 @@ begin
     'instituicao', (select dados->'settings'->>'instituicao' from public.configuracoes where id = 1));
 end $$;
 
--- 6) QUEM PODE CHAMAR -----------------------------------------------------------------------
+-- 6) AULAS PRÁTICAS: UM MÊS PAGO VALE PARA ESSE MÊS ------------------------------------------
+-- A mesma regra do ecrã (D.praticaLivre em js/academico-data.js). Só para uso interno: não devolve valores.
+create or replace function public.pratica_livre(p_est text, p_dia date) returns boolean language plpgsql stable security definer set search_path = public as $$
+declare e jsonb; cfg jsonb; c jsonb; modulo text; ini date; alvo date := date_trunc('month', p_dia)::date; pagos date[]; velhos int; unit numeric; m date; k int;
+begin
+  select dados into e from public.estudantes where id = p_est; if e is null then return false; end if;
+  modulo := coalesce(nullif(e->>'modulo',''), '1');
+  begin ini := date_trunc('month', left(coalesce(nullif(e->>'moduloDesde',''), case when modulo = '1' then coalesce(nullif(e->>'inicioAulas',''), e->>'dataMatricula') end), 10)::date)::date; exception when others then ini := null; end;
+  -- Meses pagos e confirmados, escritos no próprio pagamento («P:módulo:AAAA-MM»).
+  select coalesce(array_agg((split_part(x, ':', 3) || '-01')::date), '{}') into pagos
+    from public.pagamentos p cross join lateral jsonb_array_elements_text(case when jsonb_typeof(p.dados->'competencias') = 'array' then p.dados->'competencias' else '[]'::jsonb end) x
+    where p.estudante_id = p_est and coalesce(p.dados->>'anulado','false') <> 'true' and coalesce(p.dados->>'confirmado','true') <> 'false' and x like 'P:' || modulo || ':____-__';
+  -- Pagamentos antigos, sem mês: contam para os primeiros meses do módulo ainda por pagar.
+  select public.aa_num(m2.dados->>'valor')::numeric into unit from public.emolumentos m2 where public.aa_norm(m2.dados->>'nome') = 'aula pratica' and m2.dados->>'estado' is distinct from 'inativo' order by (coalesce(m2.dados->>'curso','') = e->>'curso') desc limit 1;
+  select dados->'settings'->'academico' into cfg from public.configuracoes where id = 1;
+  if e->>'delegado' = 'true' then unit := round(unit * (1 - coalesce((cfg->>'descontoDelegado')::numeric, 0.15))); end if;
+  select coalesce(sum(greatest(1, floor(v / nullif(unit, 0)))), 0)::int, coalesce(ini, min(date_trunc('month', left(d, 10)::date)::date)) into velhos, ini from (
+    select p.dados->>'data' d, sum(public.aa_num(l->>'valorPago'))::numeric v from public.pagamentos p cross join lateral jsonb_array_elements(
+      case when jsonb_typeof(p.dados->'itens') = 'array' and p.dados->'itens' <> '[]'::jsonb then p.dados->'itens' else jsonb_build_array(p.dados) end) l
+    where p.estudante_id = p_est and coalesce(p.dados->>'anulado','false') <> 'true' and coalesce(p.dados->>'confirmado','true') <> 'false' and coalesce(nullif(p.dados->>'modulo',''), '1') = modulo
+      and coalesce(p.dados->>'competencias','') not like '%"P:%' and public.aa_norm(coalesce(l->>'categoria','') || ' ' || coalesce(l->>'emolumento','')) like '%pratica%'
+    group by p.id, 1) q where v > 0;
+  m := ini;
+  while velhos > 0 and m is not null loop
+    if not m = any (pagos) then pagos := pagos || m; velhos := velhos - 1; end if;
+    m := (m + interval '1 month')::date;
+  end loop;
+  c := cfg->'praticas'->(public.aa_norm(e->>'curso') || '|' || modulo);
+  if coalesce(c->>'meses','') <> '' and ini is not null then
+    for k in 0 .. (c->>'meses')::int - 1 loop
+      m := (ini + make_interval(months => greatest(1, coalesce((c->>'inicio')::int, 1)) - 1 + k))::date;
+      if m <= alvo and not m = any (pagos) then return false; end if;
+    end loop;
+    return true;
+  end if;
+  return alvo = any (pagos);
+end $$;
+-- O que o ecrã de presenças pergunta: o bloqueio das aulas vem da 011; as práticas, da regra acima.
+create or replace function public.acesso_turma(p_data date default null, p_turma text default null)
+returns table (id text, aulas_bloqueadas boolean, praticas_livres boolean) language sql stable security definer set search_path = public as $$
+  select a.id, a.aulas_bloqueadas, public.pratica_livre(a.id, coalesce(p_data, (now() at time zone 'Africa/Luanda')::date)) from public.acesso_aulas(p_data, p_turma) a $$;
+
+-- 7) QUEM PODE CHAMAR -----------------------------------------------------------------------
 revoke execute on function public.caixa_fechado(date,text), public.guarda_fecho(), public.valida_registo(), public.valida_pagamento() from public, anon, authenticated;
-revoke execute on function public.resumo_financeiro(text,text), public.passar_modulo(text,text,jsonb,jsonb), public.portal_confirmar_bi(text), public.portal_dados() from public, anon;
-grant execute on function public.resumo_financeiro(text,text), public.passar_modulo(text,text,jsonb,jsonb), public.portal_confirmar_bi(text), public.portal_dados() to authenticated;
+revoke execute on function public.resumo_financeiro(text,text), public.passar_modulo(text,text,jsonb,jsonb), public.portal_confirmar_bi(text), public.portal_dados(), public.acesso_turma(date,text) from public, anon;
+grant execute on function public.resumo_financeiro(text,text), public.passar_modulo(text,text,jsonb,jsonb), public.portal_confirmar_bi(text), public.portal_dados(), public.acesso_turma(date,text) to authenticated;
+revoke execute on function public.pratica_livre(text,date) from public, anon, authenticated;
 -- A activação da 007 não contava tentativas: fica só a nova.
 revoke execute on function public.portal_activar(text) from authenticated;
 commit;
