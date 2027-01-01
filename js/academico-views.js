@@ -128,7 +128,7 @@
           bt.disabled = true;
           (tipoNum ? D.alocarNumero(tipoNum) : Promise.resolve("")).then(function (n) {
             if (n) novo.numero = n;
-            return tipoNum && !novo.id ? D.gravarNovoRegisto(novo) : D.saveRegisto(novo);
+            return spec.gravar ? spec.gravar(novo) : tipoNum && !novo.id ? D.gravarNovoRegisto(novo) : D.saveRegisto(novo);
           }).then(function (r) {
             C.closeModal(); C.toast(tipoNum && r.numero ? "Guardado com o n.º " + r.numero + "." : "Guardado.", "ok"); V.acadRefresh();
           }).catch(function (e) { bt.disabled = false; var el = document.getElementById("acadErro"); if (el) el.textContent = e.message; });
@@ -222,21 +222,11 @@
       validar: function (o, atual) {
         var outra = D.registos("turma").filter(function (x) { return x.nome === o.nome && x.id !== (atual || {}).id; })[0];
         if (outra) return "Já existe uma turma com este nome.";
-        // O horário está ligado pelo nome da turma: mudar o nome deixava as aulas soltas.
-        var aulas = atual && atual.nome !== o.nome ? D.aulasDaTurma(atual.id).length : 0;
-        if (aulas) return "Esta turma tem " + aulas + (aulas === 1 ? " aula" : " aulas") + " no horário. Remova-as antes de mudar o nome.";
         if (o.delegadoId && (o.estudantes || []).indexOf(o.delegadoId) < 0) return "O delegado tem de ser um estudante desta turma.";
         return "";
       },
-      // A turma passa para a ficha de cada estudante: nome, início das aulas, módulo e delegado.
-      antes: function (o) {
-        var ids = o.estudantes || [];
-        D.estudantes().forEach(function (e) {
-          var dentro = ids.indexOf(e.id) >= 0;
-          if (dentro) { e.turma = o.nome; e.inicioAulas = o.inicioAulas; e.modulo = o.modulo; if (o.geracao) e.geracao = o.geracao; e.delegado = e.id === o.delegadoId; D.saveEstudante(e); }
-          else if (e.turma === o.nome) { e.turma = ""; e.delegado = false; D.saveEstudante(e); }
-        });
-      } },
+      // A turma passa para a ficha de cada estudante: nome, início das aulas, módulo e delegado. Tudo numa só operação.
+      gravar: function (o) { return D.gravarTurma(o); } },
     provas: { tipo: "provas", titulo: "prova no calendário", pode: "publicarNotas",
       campos: [
         { k: "turma", label: "Turma (vazio = todas)", type: "select", options: function () { return D.turmasAcademicas().map(function (t) { return t.nome; }); } },
@@ -660,7 +650,8 @@
     if (a === "remover") {
       var r = D.registoById(id);
       if (!r || !pode(SPEC[r.tipo].pode)) return;
-      var aulas = D.aulasDaTurma(id).length;
+      var aulas = D.aulasDaTurma(id).length, usos = D.referenciasRegisto(id);
+      if (usos.total) { C.toast("Esta turma tem " + usos.estudantes + " estudante(s) e " + usos.registos + " nota(s), presença(s) ou prova(s). Não pode ser removida.", "err"); return; }
       C.confirm(aulas ? "Remover esta turma e " + (aulas === 1 ? "a sua aula" : "as suas " + aulas + " aulas") + " do horário?" : "Remover este registo?", function () { D.deleteRegisto(id); C.toast("Removido.", "ok"); V.acadRefresh(); }, { danger: true, yes: "Remover" });
       return;
     }

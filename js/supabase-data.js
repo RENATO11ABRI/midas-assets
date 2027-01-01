@@ -145,8 +145,17 @@
 
   /* ---- Fila de sincronização offline (outbox) ----------------------- */
   var OUTBOX_KEY = "midas_outbox_v1";
-  function outboxLer() { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch (e) { return []; } }
-  function outboxGravar(q) { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(q)); } catch (e) {} notificarSync(); }
+  // Sem espaço no navegador, a fila continua em memória e a pessoa é avisada: nunca se perde em silêncio.
+  var _filaMem = null, _avisoFila = false;
+  window.addEventListener("beforeunload", function (ev) { if (_filaMem && _filaMem.length) { ev.preventDefault(); ev.returnValue = ""; } });
+  function outboxLer() { if (_filaMem) return _filaMem.slice(); try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch (e) { return []; } }
+  function outboxGravar(q) {
+    try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(q)); _filaMem = null; _avisoFila = false; } catch (e) {
+      _filaMem = q.slice();
+      if (!_avisoFila) { _avisoFila = true; toast("O navegador não tem espaço para guardar o que falta enviar. Não feche esta página até voltar a ligação e tudo ficar gravado.", "err"); }
+    }
+    notificarSync();
+  }
   function enfileirar(op) { var q = outboxLer(); q.push(op); outboxGravar(q); }
   function notificarSync() { var s = window.MidasSync; if (s && typeof s._onChange === "function") s._onChange(); }
 
@@ -254,10 +263,14 @@
     });
   }
   function gravarFusao(table, obj) {
-    var antes = JSON.parse(versaoDe(table, obj)), meu = {};
-    Object.keys(obj).forEach(function (k) { if (obj[k] !== undefined) meu[k] = obj[k]; else if (antes[k] != null) meu[k] = null; });
+    var antes = JSON.parse(versaoDe(table, obj)), meu = {}, linha = obj.toJSON ? obj.toJSON() : obj;
+    Object.keys(linha).forEach(function (k) { if (linha[k] !== undefined) meu[k] = linha[k]; else if (antes[k] != null) meu[k] = null; });
     meu = JSON.parse(JSON.stringify(meu));
     if (igual(Object.assign({}, antes, meu), antes)) return;
+    if (_bloco) {
+      var so = {}; Object.keys(meu).forEach(function (k) { if (!igual(meu[k], antes[k])) so[k] = meu[k]; });
+      paraBloco(table, obj, so); return;
+    }
     var op = { kind: "fusao", table: table, id: obj.id, obj: meu, antes: antes };
     obj[VER] = _versoes[table + ":" + obj.id] = JSON.stringify(Object.assign({}, antes, meu));
     if (!navigator.onLine) { enfileirar(op); return; }
@@ -266,12 +279,53 @@
         op.recusada = true; registarFalha(op, res.error.message); fail("A alteração não foi gravada: " + res.error.message + ".", res.error); rehidratarQuentes(true, true); return;
       }
       if (res.error) { enfileirar(op); if (ehErroAuth(res.error)) renovarSessao(); else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error); return; }
-      if (res.data && !haMaisDaLinha(table, obj.id)) { Object.assign(obj, res.data); marcar(table, obj); }
+      if (res.data && !haMaisDaLinha(table, obj.id)) { Object.assign(obj, res.data); marcar(table, obj); D.acertarUnidade(obj); }
     }, function () { enfileirar(op); }); });
   }
 
+  /* Importação: as gravações juntam-se e seguem em partes de 500, cada parte inteira ou nada. O lote fica
+     «A importar» até à última parte; se algo falhar, diz-se o quê e o lote retira-se por inteiro. */
+  var _bloco = null, PARTE = 500;
+  function paraBloco(table, obj, alteracoes) { _bloco.push({ tabela: table, obj: obj, alteracoes: alteracoes ? JSON.parse(JSON.stringify(alteracoes)) : null }); }
+  function opsDoBloco(l) {
+    var por = {}, ops = [];
+    l.forEach(function (x) {
+      var k = x.tabela + ":" + x.obj.id, o = por[k];
+      if (!o) { o = por[k] = { tabela: x.tabela, id: x.obj.id }; if (x.alteracoes) o.alteracoes = {}; else o.obj = x.obj; ops.push(o); }
+      if (o.alteracoes && x.alteracoes) Object.assign(o.alteracoes, x.alteracoes);
+    });
+    return ops.map(function (o) { return o.obj ? { tabela: o.tabela, id: o.id, dados: JSON.parse(JSON.stringify(o.obj)) } : o; });
+  }
+  D.emBloco = function (fn, progresso) {
+    if (!_registosTabela) return Promise.resolve().then(fn);
+    if (_bloco) return Promise.reject(new Error("Já há uma importação a decorrer."));
+    if (!navigator.onLine || modoProtegido()) return Promise.reject(new Error("Sem ligação à base não se importa. Nada foi gravado."));
+    var r, ops, feitas = 0;
+    _bloco = [];
+    try { r = fn(); ops = opsDoBloco(_bloco); } catch (e) { _bloco = null; rehidratarQuentes(true, true); return Promise.reject(e); }
+    _bloco = null;
+    var sair = function (ev) { ev.preventDefault(); ev.returnValue = ""; };
+    window.addEventListener("beforeunload", sair);
+    // Sem resposta, repete-se a mesma parte: a base reconhece as linhas que já tem e não as duplica.
+    function parte(vez) {
+      if (feitas >= ops.length) return r;
+      if (progresso) progresso(feitas, ops.length);
+      return Promise.resolve(sb.rpc("gravar_lote", { p_ops: ops.slice(feitas, feitas + PARTE) })).catch(function (e) { return { error: e }; }).then(function (res) {
+        if (!res.error) { feitas += PARTE; return parte(0); }
+        if (ehErroAuth(res.error) && vez < 1) return refrescarSessao().then(function (ok) { if (!ok) throw new Error("A sessão terminou a meio."); return parte(vez + 1); });
+        if (res.status >= 400 && res.status < 500) throw new Error(res.error.message);
+        if (vez < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (vez + 1)); }).then(function () { return parte(vez + 1); });
+        throw new Error("a ligação à base falhou.");
+      });
+    }
+    return Promise.resolve(parte(0)).then(function (v) { window.removeEventListener("beforeunload", sair); return rehidratarQuentes(true, true).then(function () { return v; }); }, function (e) {
+      window.removeEventListener("beforeunload", sair);
+      return rehidratarQuentes(true, true).then(function () { throw Object.assign(e, { gravadas: feitas }); });
+    });
+  };
   function upsertRow(table, obj) {
     if (modoProtegido()) return;
+    if (_bloco && !(FUNDE[table] && versaoDe(table, obj))) { paraBloco(table, obj); return; }
     if (FUNDE[table] && versaoDe(table, obj)) { gravarFusao(table, obj); return; }
     if (FUNDE[table]) marcar(table, obj);
     var op = { kind: "upsert", table: table, obj: obj };
@@ -310,6 +364,7 @@
     var dif = {}, n = 0;
     Object.keys(est).forEach(function (k) { if (JSON.stringify(est[k]) !== JSON.stringify(antes[k])) { dif[k] = est[k] === undefined ? null : est[k]; n++; } });
     if (!n) return;
+    if (_bloco) { paraBloco("estudantes", est, dif); return; }
     var op = { kind: "patch", table: "estudantes", id: est.id, obj: dif };
     if (!navigator.onLine) { enfileirar(op); return; }
     porLinha("estudantes", est.id, op, function () { return sb.rpc("fundir_estudante", { p_id: est.id, p_alteracoes: dif }).then(function (res) {
@@ -520,6 +575,7 @@
     if (d.settings) db.settings = Object.assign(db.settings, d.settings);
     ["periodos", "regimes", "tiposCurso", "unidades", "formasPagamento", "funcionarios"].concat(_lixoTabela ? [] : ["lixo"])
       .forEach(function (k) { if (Array.isArray(d[k])) db[k] = JSON.parse(JSON.stringify(d[k])); });
+    db.unidadesRegisto = Array.isArray(d.unidadesRegisto) ? JSON.parse(JSON.stringify(d.unidadesRegisto)) : [];   // só de leitura: quem o escreve é a base
   }
 
   /* ---- Hidratação da cache a partir do Supabase ---------------------- */
@@ -584,7 +640,8 @@
         // Módulos novos: se a tabela ainda não existir, os registos ficam só neste navegador.
         return fetchAllSeguro("registos")
           .then(function (rows) { _registosTabela = true; db.registos = marcarTabela("registos", rows || []); })
-          .catch(function () { _registosTabela = false; if (!Array.isArray(db.registos)) db.registos = []; });
+          .catch(function () { _registosTabela = false; if (!Array.isArray(db.registos)) db.registos = []; })
+          .then(function () { D.acertarUnidades(); });
       })
       .then(function () {
         return sb.from("numeracao").select("serie").limit(1).then(function (res) { D.numerosDaBase = !res.error; }, function () { D.numerosDaBase = false; });
@@ -805,6 +862,38 @@
       return quiet(_renomearLocal, [id, novo]).then(function (r) { return rehidratarQuentes(false, true).then(function () { return Object.assign(r, res.data || {}); }, function () { return r; }); });
     });
   };
+  // Mudanças que tocam em muitas fichas: a base faz tudo ou não faz nada. Depois lê-se o que ficou gravado.
+  function operacaoUnica(nome, args, recusa) {
+    if (!navigator.onLine || modoProtegido()) return Promise.reject(new Error("Sem ligação à base, " + recusa + ". Nada mudou."));
+    return Promise.resolve(sb.rpc(nome, args)).catch(function (e) { return { error: e }; }).then(function (res) {
+      var certa = !res.error, recusada = !certa && res.status >= 400 && res.status < 500;
+      // Sem resposta, não se sabe se a base chegou a gravar: lê-se antes de dizer o que aconteceu.
+      return rehidratarQuentes(false, true).then(function () { return true; }, function () { return false; }).then(function () {
+        if (certa) return res.data;
+        throw new Error(recusada ? res.error.message : "A ligação falhou a meio. A base guarda tudo ou nada: veja na lista como ficou antes de repetir.");
+      });
+    });
+  }
+  var _renomearUnidadeLocal = D.renomearUnidade.bind(D);
+  D.renomearUnidade = function (u, novo) {
+    var erro = D.erroNomeUnidade(u, novo), reg = D.unidadeRegisto(u);
+    if (erro) return Promise.reject(new Error(erro));
+    if (!reg) return D.referenciasUnidade(u).total ? Promise.reject(new Error("Esta base ainda não permite mudar o nome de uma unidade com registos.")) : _renomearUnidadeLocal(u, novo);
+    return operacaoUnica("renomear", { p_tipo: "unidade", p_id: reg.id, p_novo: String(novo).trim() }, "o nome da unidade não pode mudar");
+  };
+  if (D.renomearRegisto) {
+    var _renomearRegistoLocal = D.renomearRegisto, _gravarTurmaLocal = D.gravarTurma;
+    D.renomearRegisto = function (id, novo) {
+      var r = D.registoById(id);
+      if (!_registosTabela || !r) return _renomearRegistoLocal(id, novo);
+      return operacaoUnica("renomear", { p_tipo: r.tipo, p_id: id, p_novo: String(novo || "").trim() }, "o nome não pode mudar");
+    };
+    D.gravarTurma = function (t) {
+      if (!_registosTabela) return _gravarTurmaLocal(t);
+      var dados = Object.assign({}, t); if (!dados.id) dados.id = D.uid("reg");
+      return operacaoUnica("gravar_turma", { p_dados: dados, p_estudantes: (dados.estudantes || []).slice() }, "a turma não pode ser guardada").then(function (d) { return D.registoById(dados.id) || d; });
+    };
+  }
   D.deleteCurso = function (id) { quiet(base.deleteCurso, [id]); deleteRow("cursos", id); };
 
   D.saveEmolumento = function (e) { var r = quiet(base.saveEmolumento, [e]); if (r && r.emolumento) upsertRow("emolumentos", r.emolumento); return r; };
@@ -917,7 +1006,7 @@
     if (!navigator.onLine || modoProtegido()) return Promise.reject(new Error("sem ligação à base, não há número de recibo"));
     return porLinha("pagamentos", p.id, null, function () { return sb.from("pagamentos").update({ dados: p, atualizado_em: new Date().toISOString() }).eq("id", p.id).select("dados"); }).then(function (res) {
       if (res.error || !(res.data || []).length) { rehidratarQuentes(true, true); throw new Error(res.error ? res.error.message : "sem permissão"); }
-      var l = D.pagamentoById(p.id); return l ? Object.assign(l, res.data[0].dados) : res.data[0].dados;
+      var l = D.pagamentoById(p.id); return l ? D.acertarUnidade(Object.assign(l, res.data[0].dados)) : res.data[0].dados;
     });
   };
   // Delegado, professor e coordenadores não leem pagamentos: a base diz-lhes só quem pode assistir e quem tem as práticas livres.
@@ -1192,6 +1281,7 @@
         _avisoAnomalia = false; // recuperou: volta a poder avisar no futuro
         db.estudantes = r[0]; db.pagamentos = r[1]; fotografar(r[0]); if (_registosTabela && r[3]) db.registos = marcarTabela("registos", r[3]); db.fechos = r[2] || [];
         if (r[4].data && r[4].data.dados) porConfig(r[4].data.dados);
+        D.acertarUnidades();
         MORNAS.forEach(function (t, i) { if (r[5][i].length || !(db[t] || []).length) db[t] = marcarTabela(t, r[5][i]); });
         reconcileSeqs(db);
         // Preserva o que ainda está na fila e o que se gravou enquanto esta leitura decorria.

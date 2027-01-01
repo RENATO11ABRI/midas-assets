@@ -238,7 +238,7 @@
         (pag.recibo && pag.talao ? C._docItem("Talão provisório", pag.talao) : "") +
         C._docItem("Curso", pag.curso) +
         C._docItem("Período", pag.periodo) +
-        C._docItem("Unidade / Polo", pag.unidade) +
+        C._docItem("Unidade / Polo", window.MidasData.unidadeDaEpoca(pag)) +
         C._docItem("Tipo de pagamento", pag.emolumento) +
         C._docItem("Mês de referência", U.mesRef(pag.mesReferencia)) +
         C._docItem("Forma de pagamento", pag.formaPagamento) +
@@ -461,7 +461,7 @@
       }).join("") + "</tbody></table>";
     };
     return '<div class="print-sheet" id="fechoDoc">' +
-      '<div class="ps-head"><div><h2>Fecho de Caixa' + (fc.numero ? " " + U.esc(fc.numero) : "") + '</h2><div>' + U.dataPT(fc.data) + " · Unidade: " + U.esc(fc.unidade || "Todas") + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
+      '<div class="ps-head"><div><h2>Fecho de Caixa' + (fc.numero ? " " + U.esc(fc.numero) : "") + '</h2><div>' + U.dataPT(fc.data) + " · Unidade: " + U.esc(window.MidasData.unidadeDaEpoca(fc) || "Todas") + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       "<h4>Totais por forma de pagamento</h4>" +
       "<table><tbody>" +

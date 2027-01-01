@@ -301,7 +301,9 @@
     formulario((id ? "Editar: " : "Novo registo: ") + f.titulo.toLowerCase(), f.campos, a, function (o) {
       var e = f.validar(o, id); if (e) throw new Error(e);
       var novo = Object.assign({}, id ? a : {}, o, { tipo: tipo }); if (tipo === "pessoal") { novo.categoria = "Professor"; novo.funcao = novo.funcao || "Professor"; }
-      D.saveRegisto(novo);
+      if (tipo !== "disciplina" || !id || a.nome === novo.nome) { D.saveRegisto(novo); return; }
+      // O nome muda primeiro, com as notas, as provas e o horário; só depois o resto da ficha.
+      return D.renomearRegisto(id, novo.nome).then(function () { novo.nomesAnteriores = D.registoById(id).nomesAnteriores; D.saveRegisto(novo); });
     });
   }
 

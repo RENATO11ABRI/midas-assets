@@ -318,6 +318,7 @@
             });
             this.save();
           }
+          if (_db.unidadesRegisto) this.acertarUnidades();
           return _db;
         } catch (e) {
           // Dados EXISTEM mas não puderam ser lidos (ex.: JSON truncado por
@@ -614,6 +615,55 @@
       var db = this.load();
       db.cursos = db.cursos.filter(function (c) { return c.id !== id; });
       this.save();
+    },
+    /* A unidade tem identificador permanente; o nome pode mudar. Pagamentos, fechos e despesas guardam o nome que
+       tinham na altura; para somar e filtrar, o ecrã usa o nome actual. Ao gravar, segue o nome da altura. */
+    unidadeRegisto: function (u) {
+      return (this.load().unidadesRegisto || []).filter(function (x) { return x.nome === u || (x.nomesAnteriores || []).indexOf(u) >= 0; })[0] || null;
+    },
+    unidadeActual: function (u) { var r = u ? this.unidadeRegisto(u) : null; return r ? r.nome : u; },
+    unidadeDaEpoca: function (x) { return x && x.toJSON ? x.toJSON().unidade : (x || {}).unidade; },
+    acertarUnidade: function (x) {
+      var velha = x && x.unidade, nova = velha ? this.unidadeActual(velha) : velha;
+      if (!velha || nova === velha) return x;
+      if (!x.toJSON) Object.defineProperty(x, "toJSON", { enumerable: false, value: function () { return Object.assign({}, this, { unidade: velha }); } });
+      x.unidade = nova;
+      return x;
+    },
+    acertarUnidades: function () {
+      var db = this.load(), self = this;
+      if (!(db.unidadesRegisto || []).some(function (r) { return (r.nomesAnteriores || []).length; })) return;
+      [db.pagamentos, db.fechos, db.registos].forEach(function (l) { (l || []).forEach(function (x) { self.acertarUnidade(x); }); });
+    },
+    erroNomeUnidade: function (u, novo) {
+      var self = this, n = this._normNome(String(novo || "").trim());
+      if (!n) return "Escreva o nome novo da unidade.";
+      if (n === "todas") return "«Todas» não pode ser o nome de uma unidade.";
+      var reg = this.unidadeRegisto(u) || {};
+      var outra = (this.load().unidades || []).some(function (x) { return x !== u && self._normNome(x) === n; }) ||
+        (this.load().unidadesRegisto || []).some(function (x) { return x.id !== reg.id && [x.nome].concat(x.nomesAnteriores || []).some(function (y) { return self._normNome(y) === n; }); });
+      return outra ? "Já existe, ou já existiu, outra unidade com esse nome." : "";
+    },
+    renomearUnidade: function (u, novo) {
+      var db = this.load(), nome = String(novo || "").trim().replace(/\s+/g, " "), erro = this.erroNomeUnidade(u, nome), r = { estudantes: 0, registos: 0 };
+      if (db.unidades.indexOf(u) < 0) erro = "Unidade não encontrada.";
+      if (erro) return Promise.reject(new Error(erro));
+      if (u === nome) return Promise.resolve(r);
+      var reg = this.unidadeRegisto(u);
+      if (!reg) { reg = { id: this.uid("uni"), nome: u, nomesAnteriores: [], activa: true }; db.unidadesRegisto = (db.unidadesRegisto || []).concat(reg); }
+      reg.nomesAnteriores = (reg.nomesAnteriores || []).filter(function (x) { return x !== nome && x !== u; }).concat(u);
+      reg.nome = nome;
+      db.unidades[db.unidades.indexOf(u)] = nome;
+      var historia = { despesa: 1, devolucao: 1, stock_mov: 1, documento: 1, acesso: 1 };
+      db.estudantes.forEach(function (e) { if (e.unidade === u) { e.unidade = nome; r.estudantes++; } });
+      (db.registos || []).forEach(function (x) {
+        if (x.alvoTipo === "unidade" && x.alvo === u) { x.alvo = nome; r.registos++; }
+        if (x.unidade === u && !historia[x.tipo]) { x.unidade = nome; r.registos++; }
+      });
+      (db.emolumentos || []).concat(db.leads || [], db.estagios || []).forEach(function (x) { if (x.unidade === u) x.unidade = nome; });
+      this.acertarUnidades();
+      this.save();
+      return Promise.resolve(r);
     },
     // O que está ligado a uma unidade: com isto, ela não sai da lista.
     referenciasUnidade: function (u) {

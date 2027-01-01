@@ -1557,7 +1557,8 @@
           arr.map(function (item, i) {
             return '<li class="flex spread" style="padding:7px 0;border-bottom:1px solid #eee">' +
               "<span>" + U.esc(item) + "</span>" +
-              '<button class="btn btn-danger btn-sm" data-lista-del="' + key + '" data-idx="' + i + '">Remover</button></li>';
+              "<span>" + (key === "unidades" ? '<button class="btn btn-light btn-sm" data-unidade-nome="' + i + '">Mudar nome</button> ' : "") +
+              '<button class="btn btn-danger btn-sm" data-lista-del="' + key + '" data-idx="' + i + '">Remover</button></span></li>';
           }).join("") + "</ul>" +
           '<div class="flex mt"><input class="field" style="flex:1" id="add_' + key + '" placeholder="Adicionar...">' +
           '<button class="btn btn-light" data-lista-add="' + key + '">Adicionar</button></div></div>';

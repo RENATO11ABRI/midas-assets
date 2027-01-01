@@ -27,7 +27,7 @@
       if (o.estado === "trancado" && !est.trancadoEm) ant.trancadoEm = "";
       return ant;
     }) : null;
-    var lote = D.saveRegisto({ tipo: "lote", antes: antes || undefined, categoria: res.categoria, ficheiro: ficheiro || "", linhas: res.validas.length, valor: res.totais.valor || 0, unidade: P.unidade(), estado: "Importado", recusadas: res.erros.length + res.duplicados.length });
+    var lote = D.saveRegisto({ tipo: "lote", antes: antes || undefined, categoria: res.categoria, ficheiro: ficheiro || "", linhas: res.validas.length, valor: res.totais.valor || 0, unidade: P.unidade(), estado: "A importar", recusadas: res.erros.length + res.duplicados.length });
     var dias = {};
     res.validas.forEach(function (v) {
       var o = v.obj, e = o._est;
@@ -76,8 +76,19 @@
     });
     return lote;
   };
+  /* A importação só fica «Importado» depois de a última linha estar gravada. Interrompida, o lote fica à vista para retirar. */
+  D.importarTudo = function (res, ficheiro, progresso) {
+    var bloco = D.emBloco || function (fn) { return Promise.resolve().then(fn); };
+    return bloco(function () { return D.importarLote(res, ficheiro); }, progresso).then(function (lote) {
+      var l = D.registoById(lote.id) || lote;
+      l.estado = "Importado"; D.saveRegisto(l);
+      return l;
+    }, function (e) {
+      throw new Error(e.gravadas ? "A importação parou a meio: " + e.message + " O lote está na lista como incompleto. Retire-o e importe de novo." : "Nada foi importado: " + e.message);
+    });
+  };
   D.reverterLote = function (id) {
-    var lote = D.registoById(id); if (!lote || lote.estado !== "Importado") throw new Error("Este lote não pode ser revertido.");
+    var lote = D.registoById(id); if (!lote || ["Importado", "A importar"].indexOf(lote.estado) < 0) throw new Error("Este lote não pode ser revertido.");
     if (!P.direccao() && lote.criadoPor !== P.nome()) throw new Error("Só quem importou ou a Direcção reverte o lote.");
     if (D.apagarLote && !P.direccao()) throw new Error("Com a base ligada, só a Direcção reverte um lote.");
     if (lote.categoria === "matriculas" && !(lote.antes || []).length) throw new Error("Este lote não guardou os dados anteriores. Nada foi alterado: corrija as matrículas uma a uma.");
@@ -139,8 +150,8 @@
   function lotes() {
     var l = D.registos("lote").filter(function (x) { return P.daMinhaUnidade(x.unidade) || P.direccao(); }).sort(function (a, b) { return String(a.criadoEm) < String(b.criadoEm) ? 1 : -1; }).map(function (x) {
       return "<tr><td>" + U.esc(U.dataHoraPT ? U.dataHoraPT(x.criadoEm) : x.criadoEm) + "</td><td>" + U.esc((I.CATEGORIAS[x.categoria] || {}).rotulo || x.categoria) + "</td><td>" + U.esc(x.ficheiro || "colado") + "</td><td>" + x.linhas + "</td><td class='num'>" + (x.valor ? U.moeda(x.valor) : "—") + "</td><td>" + U.esc(x.criadoPor || "") + "</td><td>" +
-        (x.estado === "Importado" ? '<span class="badge ok">Importado</span>' : '<span class="badge off">Revertido por ' + U.esc(x.revertidoPor || "") + "</span>") + "</td><td>" +
-        (x.estado === "Importado" ? '<button class="btn btn-light btn-sm" data-imp-reverter="' + x.id + '" type="button">Reverter</button>' : "") + "</td></tr>";
+        (x.estado === "Importado" ? '<span class="badge ok">Importado</span>' : x.estado === "A importar" ? '<span class="badge warn">' + (st.ocupado ? "A importar" : "Incompleto") + "</span>" : '<span class="badge off">Revertido por ' + U.esc(x.revertidoPor || "") + "</span>") + "</td><td>" +
+        (x.estado === "Importado" || (x.estado === "A importar" && !st.ocupado) ? '<button class="btn btn-light btn-sm" data-imp-reverter="' + x.id + '" type="button">Reverter</button>' : "") + "</td></tr>";
     });
     return '<div class="card mb"><div class="card-head"><h3>Lotes importados</h3></div>' + (l.length ? '<div class="table-wrap"><table class="data"><thead><tr><th>Quando</th><th>Categoria</th><th>Ficheiro</th><th>Linhas</th><th>Valor</th><th>Quem</th><th>Estado</th><th></th></tr></thead><tbody>' + l.join("") + "</tbody></table></div>" : C.empty("", "Ainda não houve importações.")) + "</div>";
   }
@@ -171,8 +182,11 @@
       else if (id === "impVer") { st.texto = document.getElementById("impTexto").value; st.ficheiro = ""; st.brutas = st.texto.trim() ? I.lerTexto(st.texto).todas : null; st.tabela = st.brutas ? I.tabelaDe(st.cat, st.brutas) : null; analisar(); if (!st.tabela) C.toast("Cole as linhas ou escolha um ficheiro.", "err"); refresh(); }
       else if (id === "impErros") U.downloadText("erros-" + st.cat + ".csv", I.relatorioErros(st.res), "text/csv;charset=utf-8");
       else if (id === "impImportar") C.confirm("Importar " + st.res.totais.validas + " linhas de " + I.CATEGORIAS[st.cat].rotulo.toLowerCase() + "? Pode reverter o lote depois.", function () {
-        try { D.importarLote(st.res, st.ficheiro); C.toast("Lote importado.", "ok"); st.texto = ""; st.tabela = null; st.brutas = null; st.res = null; } catch (e) { C.toast(e.message, "err"); }
-        refresh();
+        if (st.ocupado) return;
+        st.ocupado = true;
+        D.importarTudo(st.res, st.ficheiro, function (n, t) { if (t > 500) C.toast("A importar: " + n + " de " + t + " linhas. Não feche esta página.", "ok"); }).then(function () {
+          st.texto = ""; st.tabela = null; st.brutas = null; st.res = null; return ["Lote importado.", "ok"];
+        }, function (e) { analisar(); return [e.message, "err"]; }).then(function (m) { st.ocupado = false; C.toast(m[0], m[1]); refresh(); });
       });
       var rv = ev.target.getAttribute && ev.target.getAttribute("data-imp-reverter");
       if (rv) C.confirm("Reverter este lote? Tudo o que entrou nesta importação é retirado.", function () {
