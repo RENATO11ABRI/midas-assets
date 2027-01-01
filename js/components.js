@@ -213,7 +213,6 @@
       C._docHead(anulado ? "Recibo ANULADO" : provisorio ? "Talão provisório" : "Recibo de Pagamento", pag.recibo, pag.data) +
       (anulado ? '<p class="doc-aviso">ANULADO: ' + U.esc(pag.motivoAnulacao || "") + "</p>" : provisorio ? '<p class="doc-aviso">A aguardar confirmação. Não serve de recibo.</p>' : "") +
       '<div class="doc-grid">' +
-        C._docItem("Via", label) +
         C._docItem("Data e hora", U.dataHoraPT(pag.data)) +
         C._docItem("Recebido por", pag.funcionario) +
         C._docItem("Confirmado por", provisorio ? "por confirmar" : (pag.confirmadoPor || "—")) +
