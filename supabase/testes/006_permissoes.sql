@@ -2,6 +2,9 @@
 -- Correr: psql -v ON_ERROR_STOP=1 -d <replica> -f supabase/testes/006_permissoes.sql
 -- Cada verificação escreve "ok"; a primeira falha pára com erro.
 begin;
+-- As datas e os estágios desta bateria são fixos; as regras da 016 sobre eles têm testes próprios.
+do $$ declare t record; begin for t in select tgname, tgrelid::regclass::text r from pg_trigger where tgname in ('guarda_data_pagamento', 'fecha_estagios') loop
+  execute format('alter table %s disable trigger %I', t.r, t.tgname); end loop; end $$;
 create schema teste; grant usage on schema teste to anon, authenticated;
 create function teste.sou(p uuid) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true) $$;
 -- Corre um comando com o perfil actual e devolve 'N' linhas ou o erro.
