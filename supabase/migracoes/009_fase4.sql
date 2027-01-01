@@ -1,59 +1,10 @@
--- ============================================================================
--- 006 — Correcções da auditoria e Fase 4 (1 Jan 2027)
--- ESTADO: POR APLICAR na base real. Testado só no laboratório.
--- Corre DEPOIS da 005. Não apaga dados. Reversão: 006_reversao.sql.
--- Acrescenta: fecho por unidade, meses pagos uma só vez (mensalidades e práticas), bónus
--- únicos e aprovados, movimentos que não se apagam, passagem de módulo numa só operação,
--- primeiro acesso do estudante com confirmação do BI e políticas rápidas com muitos dados.
--- ============================================================================
-begin;
+-- 009 — Fase 4: fecho por unidade, meses pagos uma só vez, indicação e despesas protegidas,
+-- passagem de módulo e primeiro acesso do estudante.
+-- ESTADO: POR APLICAR na base oficial. Testada no laboratório com o serviço de entrada verdadeiro do Supabase.
+-- Corre depois da 006 (unificada). Não depende da 007 nem da 008. Não apaga dados.
+-- Reversão: 009_reversao.sql repõe as funções e políticas tal como a 006 as deixa.
 
--- Secretaria com unidade atribuída só vê a sua. Sem unidade atribuída vê todas
--- (transição: atribuir a unidade a cada conta antes de abrir o sistema).
--- Devolve a unidade a que a pessoa está limitada, ou nulo se vê todas. É avaliada uma
--- vez por consulta (e não por linha): com 5.000 estudantes a diferença é de 29 s para 3 s.
-create or replace function public.unidade_restrita() returns text language sql stable security definer set search_path = public as $$
-  select case when perfil = 'secretaria' then nullif(unidade,'') end from public.perfis where id = auth.uid() and ativo $$;
-
--- 3) Leitura: exige perfil activo (antes bastava ter sessão).
-do $$ declare r record; begin
-  for r in select policyname, tablename from pg_policies where schemaname='public'
-    and tablename in ('configuracoes','contadores','cursos','emolumentos','estudantes','pagamentos','fechos','estagios','leads','mensagens','lixo','auditoria')
-  loop execute format('drop policy %I on public.%I', r.policyname, r.tablename); end loop;
-end $$;
-create policy le on public.configuracoes for select using ((select public.e_equipa()));
-create policy le on public.contadores    for select using ((select public.e_equipa()));
-create policy le on public.cursos        for select using ((select public.e_equipa()));
-create policy le on public.emolumentos   for select using ((select public.e_equipa()));
-create policy le on public.mensagens     for select using ((select public.meu_perfil()) in ('admin','directora','secretaria'));
-create policy le on public.leads         for select using ((select public.meu_perfil()) in ('admin','directora','secretaria'));
-create policy le on public.lixo          for select using ((select public.meu_perfil()) in ('admin','directora'));
-create policy le on public.estagios      for select using ((select public.meu_perfil()) in ('admin','directora','secretaria','coordenador','coordenador_estagios'));
-create policy le on public.fechos        for select using ((select public.meu_perfil()) in ('admin','directora','secretaria','financeiro'));
-create policy le on public.estudantes    for select using ((select public.meu_perfil()) in ('admin','directora','secretaria','financeiro','coordenador','coordenador_estagios') and ((select public.unidade_restrita()) is null or dados->>'unidade' = (select public.unidade_restrita())));
-create policy le on public.pagamentos    for select using ((select public.meu_perfil()) in ('admin','directora','secretaria','financeiro') and ((select public.unidade_restrita()) is null or dados->>'unidade' = (select public.unidade_restrita())));
-create policy le on public.auditoria     for select using ((select public.meu_perfil()) = 'admin');  -- só o Director
-
--- 4) Escrita.
-create policy escreve on public.configuracoes for all using ((select public.meu_perfil()) in ('admin','directora')) with check ((select public.meu_perfil()) in ('admin','directora'));
-create policy escreve on public.cursos        for all using ((select public.meu_perfil()) in ('admin','directora')) with check ((select public.meu_perfil()) in ('admin','directora'));
-create policy escreve on public.emolumentos   for all using ((select public.meu_perfil()) in ('admin','directora')) with check ((select public.meu_perfil()) in ('admin','directora'));
-create policy escreve on public.mensagens     for all using ((select public.meu_perfil()) in ('admin','directora','secretaria')) with check ((select public.meu_perfil()) in ('admin','directora','secretaria'));
-create policy escreve on public.leads         for all using ((select public.meu_perfil()) in ('admin','directora','secretaria')) with check ((select public.meu_perfil()) in ('admin','directora','secretaria'));
-create policy escreve on public.lixo          for all using ((select public.meu_perfil()) in ('admin','directora')) with check ((select public.meu_perfil()) in ('admin','directora'));
-create policy escreve on public.estagios      for all using ((select public.meu_perfil()) in ('admin','directora')) with check ((select public.meu_perfil()) in ('admin','directora'));
-create policy escreve on public.fechos        for all using ((select public.meu_perfil()) in ('admin','directora')) with check ((select public.meu_perfil()) in ('admin','directora'));
-create policy cria   on public.estudantes for insert with check ((select public.meu_perfil()) in ('admin','directora','secretaria') and ((select public.unidade_restrita()) is null or dados->>'unidade' = (select public.unidade_restrita())));
-create policy altera on public.estudantes for update using ((select public.meu_perfil()) in ('admin','directora','secretaria') and ((select public.unidade_restrita()) is null or dados->>'unidade' = (select public.unidade_restrita()))) with check (true);
-create policy apaga  on public.estudantes for delete using ((select public.meu_perfil()) in ('admin','directora'));
-create policy cria   on public.pagamentos for insert with check ((select public.meu_perfil()) in ('admin','directora','secretaria','financeiro') and ((select public.unidade_restrita()) is null or dados->>'unidade' = (select public.unidade_restrita())));
--- A Secretaria só actualiza para anular com motivo ou contar reimpressões: o gatilho recusa o resto.
-create policy altera on public.pagamentos for update
-  using ((select public.meu_perfil()) in ('admin','directora') or ((select public.meu_perfil()) = 'secretaria' and dados->>'unidade' = (select public.minha_unidade())))
-  with check ((select public.meu_perfil()) in ('admin','directora') or ((select public.meu_perfil()) = 'secretaria' and dados->>'unidade' = (select public.minha_unidade())));
--- Sem política de DELETE: um pagamento nunca se apaga, anula-se com motivo.
-
--- 5) Regras do dinheiro garantidas pela base.
+-- 1) FECHO POR UNIDADE -------------------------------------------------------------
 -- Um fecho de uma unidade só fecha essa unidade; um fecho antigo, sem unidade, fecha todas.
 create or replace function public.caixa_fechado(p_dia text, p_unidade text) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.fechos where left(dados->>'data',10) = left(p_dia,10) and coalesce(dados->>'funcionario','Todos') in ('','Todos')
@@ -69,6 +20,7 @@ begin
     return new; end if;
   if tg_op = 'UPDATE' and old.dados->>'estado' = 'reaberto' then raise exception 'Um fecho reaberto não se altera: faça um fecho novo.'; end if;
   -- As contas do fecho são refeitas aqui: o valor do navegador tem de bater certo com a base.
+  if new.dados->>'importacao' = 'true' or (tg_op = 'INSERT' and new.dados->>'estado' = 'reaberto') then return new; end if; -- histórico importado ou reposto de uma cópia
   select count(*) filter (where dados->>'confirmado' = 'false'), coalesce(sum((dados->>'valorPago')::numeric) filter (where coalesce(dados->>'confirmado','true') <> 'false'),0) into n, v
     from public.pagamentos where left(dados->>'data',10) = d and (u = '' or dados->>'unidade' = u) and coalesce(dados->>'anulado','false') <> 'true';
   if n > 0 then raise exception 'Há % pagamento(s) por confirmar neste dia.', n; end if;
@@ -78,6 +30,83 @@ end $$;
 drop trigger if exists valida_fecho on public.fechos;
 create trigger valida_fecho before insert or update on public.fechos for each row execute function public.valida_fecho();
 
+-- 2) PAGAMENTOS: fecho da unidade certa e cada mês pago uma só vez ---------------------
+create or replace function public.valida_pagamento()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  v numeric; dia date; dir boolean; fechado boolean; anula boolean; nome_autor text; rep text;
+  chaves_anulacao text[] := array['anulado','motivoAnulacao','anuladoPor','anuladoEm','valorOriginal','valorPago','itens'];
+begin
+  if auth.uid() is null then return new; end if;              -- manutenção no servidor
+  dir := public.e_direccao();
+  begin
+    v := (new.dados->>'valorPago')::numeric;
+    dia := left(new.dados->>'data', 10)::date;
+  exception when others then raise exception 'Valor ou data do pagamento inválidos.'; end;
+  if dia is null or dia > (now() at time zone 'Africa/Luanda')::date then raise exception 'Data do pagamento inválida ou no futuro.'; end if;
+  fechado := public.caixa_fechado(dia::text, coalesce(new.dados->>'unidade', ''));
+
+  if tg_op = 'INSERT' then
+    if exists (select 1 from public.pagamentos where id = new.id) then return new; end if;  -- reenvio do mesmo registo
+    if v is null or v <= 0 then raise exception 'Valor do pagamento tem de ser maior do que zero.'; end if;
+    if coalesce((new.dados->>'anulado')::boolean, false) then raise exception 'Um pagamento não nasce anulado.'; end if;
+    if not exists (select 1 from public.estudantes where id = new.dados->>'estudanteId') then raise exception 'Estudante inexistente.'; end if;
+    if not dir then  -- só a Direcção confirma e importa
+      new.dados := (new.dados - 'confirmadoPor' - 'confirmadoEm' - 'importado' - 'lote') || '{"confirmado": false}'::jsonb;
+    end if;
+    if fechado and coalesce(new.dados->>'importado', '') <> 'true' then raise exception 'O caixa do dia % em % já está fechado.', dia, coalesce(new.dados->>'unidade', '—'); end if;
+    -- Um mês (mensalidade «M:» ou prática «P:») só se paga uma vez, mesmo em dois computadores ao mesmo tempo.
+    if jsonb_typeof(new.dados->'competencias') = 'array' and jsonb_array_length(new.dados->'competencias') > 0 then
+      perform pg_advisory_xact_lock(hashtext('comp:' || (new.dados->>'estudanteId')));
+      select dados->>'recibo' into rep from public.pagamentos where estudante_id = new.dados->>'estudanteId' and id <> new.id and coalesce(dados->>'anulado', 'false') <> 'true'
+        and dados->'competencias' ?| array(select jsonb_array_elements_text(new.dados->'competencias')) limit 1;
+      if rep is not null then raise exception 'Este mês já está pago (recibo %).', rep; end if;
+    end if;
+    return new;
+  end if;
+
+  -- UPDATE
+  if coalesce((old.dados->>'anulado')::boolean, false) then raise exception 'Um pagamento anulado não se altera nem volta a valer.'; end if;
+  if new.id is distinct from old.id or new.dados->>'recibo' is distinct from old.dados->>'recibo' or new.dados->>'estudanteId' is distinct from old.dados->>'estudanteId'
+     or left(new.dados->>'data', 10) is distinct from left(old.dados->>'data', 10) or new.dados->>'unidade' is distinct from old.dados->>'unidade'
+     or new.dados->>'importado' is distinct from old.dados->>'importado' or new.dados->>'lote' is distinct from old.dados->>'lote' then
+    raise exception 'Um pagamento registado não se altera: anula-se com motivo e regista-se outro.';
+  end if;
+  if new.dados->'competencias' is distinct from old.dados->'competencias' then raise exception 'O mês pago não se altera: anule e registe outro.'; end if;
+  anula := coalesce((new.dados->>'anulado')::boolean, false);
+  if anula then
+    if length(trim(coalesce(new.dados->>'motivoAnulacao', ''))) < 5 then raise exception 'A anulação exige motivo.'; end if;
+    if v is distinct from 0 or (new.dados->>'valorOriginal')::numeric is distinct from (old.dados->>'valorPago')::numeric then
+      raise exception 'A anulação tem de guardar o valor original.'; end if;
+    -- Anular depois do fecho fazia o fecho assinado deixar de bater certo: primeiro reabre-se, com motivo.
+    if fechado and coalesce(old.dados->>'importado', '') <> 'true' then raise exception 'O caixa desse dia já está fechado. A Direcção tem de o reabrir antes de anular.'; end if;
+    if not dir and (new.dados - chaves_anulacao) is distinct from (old.dados - chaves_anulacao) then
+      raise exception 'Ao anular não se alteram outros dados do pagamento.'; end if;
+    select nome into nome_autor from public.perfis where id = auth.uid();
+    new.dados := new.dados || jsonb_build_object('anuladoPor', nome_autor);
+  else
+    if not dir then raise exception 'Só a Direcção altera pagamentos.'; end if;
+    if new.dados->>'valorPago' is distinct from old.dados->>'valorPago' or new.dados->'itens' is distinct from old.dados->'itens' then
+      raise exception 'Um pagamento registado não se altera: anula-se com motivo e regista-se outro.'; end if;
+  end if;
+  return new;
+end $$;
+-- Números importados: o contador passa à frente do maior número já usado, para não o repetir.
+create or replace function public.acerta_contador() returns trigger language plpgsql security definer set search_path = public as $$
+declare n bigint;
+begin
+  if coalesce(new.dados->>'lote','') = '' then return new; end if;
+  n := (regexp_match(coalesce(case when tg_table_name = 'pagamentos' then new.dados->>'recibo' else new.dados->>'matricula' end, ''), '(\d{1,12})$'))[1]::bigint;
+  if n is not null then insert into public.contadores(tipo, valor) values (case when tg_table_name = 'pagamentos' then 'recibo' else 'matricula' end, n)
+    on conflict (tipo) do update set valor = greatest(public.contadores.valor, excluded.valor); end if;
+  return new;
+end $$;
+drop trigger if exists acerta_contador on public.pagamentos;
+create trigger acerta_contador after insert on public.pagamentos for each row execute function public.acerta_contador();
+drop trigger if exists acerta_contador on public.estudantes;
+create trigger acerta_contador after insert on public.estudantes for each row execute function public.acerta_contador();
+
+-- 3) DESPESAS, DEVOLUÇÕES, TRANSFERÊNCIAS E BÓNUS ----------------------------------------
 -- Despesas, devoluções, transferências e bónus: valor fixo, não se apagam, dia aberto.
 create unique index if not exists idx_indicacao_unica on public.registos ((dados->>'indicadoId')) where dados->>'tipo' = 'indicacao' and coalesce(dados->>'anulado','false') <> 'true' and coalesce(dados->>'indicadoId','') <> '';
 create index if not exists registos_turma_idx on public.registos ((coalesce(dados->>'turma', dados->>'nome'))) where dados->>'tipo' in ('pratica','turma','horario');
@@ -113,7 +142,7 @@ create trigger valida_registo before insert or update on public.registos for eac
 
 -- Registos: políticas avaliadas uma vez por consulta, tipos da Fase 4, nada de dinheiro se apaga.
 create or replace function public.pode_escrever_registo(p_tipo text, p_dados jsonb) returns boolean language sql stable security definer set search_path = public as $$
-  select case
+  select coalesce(case
     when public.meu_perfil() in ('admin','directora') then true
     when p_tipo = 'acesso' then public.e_equipa()
     when p_tipo = 'presenca' and p_dados->>'contexto' = 'estagio' then public.meu_perfil() in ('coordenador','coordenador_estagios')
@@ -125,17 +154,17 @@ create or replace function public.pode_escrever_registo(p_tipo text, p_dados jso
     when p_tipo in ('despesa','transferencia') then public.meu_perfil() = 'financeiro' or (public.meu_perfil() = 'secretaria' and p_dados->>'unidade' = public.minha_unidade())
     when p_tipo = 'indicacao' then public.meu_perfil() = 'secretaria' and p_dados->>'unidade' = public.minha_unidade() and coalesce(p_dados->>'estado','Pendente') = 'Pendente'
     when p_tipo in ('stock_item','stock_mov','lote') then public.meu_perfil() = 'secretaria' and p_dados->>'unidade' = public.minha_unidade()
-    else false end; $$;
+    else false end, false); $$;
 drop policy if exists p_registos_read on public.registos;
-create policy p_registos_read on public.registos for select using (
+create policy p_registos_read on public.registos for select to authenticated using (
   case when dados->>'tipo' = 'acesso' then (select public.meu_perfil()) in ('admin','directora')
-    when dados->>'tipo' in ('despesa','devolucao','indicacao','transferencia','stock_item','stock_mov','lote')
+    when dados->>'tipo' in ('despesa','devolucao','indicacao','transferencia','stock_item','stock_mov','lote','saldo_inicial')
       then (select public.meu_perfil()) in ('admin','directora','financeiro') or ((select public.meu_perfil()) = 'secretaria' and dados->>'unidade' = (select public.minha_unidade()))
     when dados->>'tipo' = 'pessoal' then (select public.meu_perfil()) in ('admin','directora','secretaria','coordenador')
     when dados->>'tipo' = 'passagem' then (select public.meu_perfil()) in ('admin','directora','secretaria','coordenador')
     else (select public.e_equipa()) end);
 drop policy if exists p_registos_del on public.registos;
-create policy p_registos_del on public.registos for delete
+create policy p_registos_del on public.registos for delete to authenticated
   using (dados->>'tipo' not in ('acesso','despesa','devolucao','indicacao','transferencia','passagem') and public.pode_escrever_registo(dados->>'tipo', dados));
 
 -- As mesmas contas do painel, feitas só na base: é o termo de comparação da reconciliação.
@@ -151,60 +180,7 @@ language sql stable security invoker set search_path = public as $$
     coalesce(sum(v) filter (where t='e'),0) - coalesce(sum(v) filter (where t in ('despesa','indicacao','devolucao')),0)
   from m where (p_de = '' or d >= p_de) and (p_ate = '' or d <= p_ate) group by u order by u $$;
 
-create or replace function public.valida_pagamento() returns trigger language plpgsql security definer set search_path = public as $$
-declare v numeric; dia date; dir boolean; k text; anula boolean; rep text;
-begin
-  if auth.uid() is null then return new; end if;            -- manutenção feita no painel da base
-  dir := public.meu_perfil() in ('admin','directora');
-  v := (new.dados->>'valorPago')::numeric;
-  if v is null or v <= 0 then raise exception 'Valor do pagamento tem de ser maior do que zero.'; end if;
-  if not exists (select 1 from public.estudantes where id = new.dados->>'estudanteId') then raise exception 'Estudante inexistente.'; end if;
-  dia := left(new.dados->>'data',10)::date;
-  if dia is null or dia > (now() at time zone 'Africa/Luanda')::date then raise exception 'Data do pagamento inválida ou no futuro.'; end if;
-  if tg_op = 'INSERT' and exists (select 1 from public.pagamentos where id = new.id) then return new; end if; -- é uma actualização (upsert)
-  if tg_op = 'INSERT' then
-    if public.caixa_fechado(dia::text, new.dados->>'unidade') then
-      raise exception 'O caixa do dia % em % já está fechado.', dia, coalesce(new.dados->>'unidade','—'); end if;
-    if not dir then  -- só a Direcção confirma
-      new.dados := (new.dados - 'confirmadoPor' - 'confirmadoEm') || '{"confirmado": false}'::jsonb; end if;
-  else
-    if new.dados->>'recibo' is distinct from old.dados->>'recibo' or new.dados->>'valorPago' is distinct from old.dados->>'valorPago'
-       or new.dados->>'estudanteId' is distinct from old.dados->>'estudanteId' or left(new.dados->>'data',10) is distinct from left(old.dados->>'data',10) then
-      raise exception 'Um pagamento registado não se altera: anula-se com motivo e regista-se outro.'; end if;
-    anula := coalesce((new.dados->>'anulado')::boolean,false) and not coalesce((old.dados->>'anulado')::boolean,false);
-    if anula and public.caixa_fechado(dia::text, old.dados->>'unidade') then raise exception 'O caixa desse dia já está fechado. Reabra o fecho antes de anular.'; end if;
-    if not dir then
-      for k in select chave from (select jsonb_object_keys(new.dados || old.dados) chave) x where new.dados->chave is distinct from old.dados->chave loop
-        if k not in ('anulado','motivoAnulacao','anuladoPor','anuladoEm','valorOriginal','impressoes') then raise exception 'A Secretaria só pode anular um pagamento, não alterar «%».', k; end if;
-      end loop;
-    end if;
-    if coalesce((old.dados->>'anulado')::boolean,false) and not coalesce((new.dados->>'anulado')::boolean,false) then raise exception 'Um pagamento anulado não volta a valer.'; end if;
-    if coalesce((new.dados->>'anulado')::boolean,false) and coalesce(trim(new.dados->>'motivoAnulacao'),'') = '' then raise exception 'A anulação exige motivo.'; end if;
-  end if;
-  -- Um mês (mensalidade ou prática) só se paga uma vez, mesmo em dois computadores ao mesmo tempo.
-  if jsonb_typeof(new.dados->'competencias') = 'array' and jsonb_array_length(new.dados->'competencias') > 0 and not coalesce((new.dados->>'anulado')::boolean,false) then
-    perform pg_advisory_xact_lock(hashtext('comp:' || (new.dados->>'estudanteId')));
-    select dados->>'recibo' into rep from public.pagamentos where estudante_id = new.dados->>'estudanteId' and id <> new.id and coalesce(dados->>'anulado','false') <> 'true'
-      and dados->'competencias' ?| array(select jsonb_array_elements_text(new.dados->'competencias')) limit 1;
-    if rep is not null then raise exception 'Este mês já está pago (recibo %).', rep; end if;
-  end if;
-  return new;
-end $$;
-drop trigger if exists valida_pagamento on public.pagamentos;
-create trigger valida_pagamento before insert or update on public.pagamentos for each row execute function public.valida_pagamento();
--- A mesma mensalidade não se paga duas vezes, mesmo em unidades diferentes ao mesmo tempo.
-create unique index if not exists idx_pag_mensalidade_unica on public.pagamentos ((dados->>'estudanteId'), (dados->>'mesReferencia'))
-  where coalesce(dados->>'mesReferencia','') <> '' and dados->>'categoria' = 'Propina' and coalesce(dados->>'anulado','false') <> 'true';
-
--- 6) Edição simultânea: grava só os campos alterados, sem apagar o que outra pessoa mudou.
-create or replace function public.fundir_estudante(p_id text, p_alteracoes jsonb) returns jsonb language plpgsql security invoker set search_path = public as $$
-declare r jsonb;
-begin
-  update public.estudantes set dados = dados || p_alteracoes, atualizado_em = now() where id = p_id returning dados into r;
-  return r;
-end $$;
-
--- 6b) Passagem de módulo: ficha e histórico mudam juntos, e só se o módulo ainda for o esperado.
+-- 4) PASSAGEM DE MÓDULO --------------------------------------------------------------------
 create or replace function public.passar_modulo(p_id text, p_de text, p_alteracoes jsonb, p_registo jsonb) returns void language plpgsql security definer set search_path = public as $$
 declare d jsonb;
 begin
@@ -218,11 +194,11 @@ begin
   insert into public.registos(id, dados) values (p_registo->>'id', p_registo || jsonb_build_object('tipo','passagem','estudanteId',p_id));
 end $$;
 
--- 6c) Portal do estudante: o primeiro acesso exige o BI; sem senha própria não se vê a ficha.
+-- 5) PORTAL: o primeiro acesso exige o BI; sem senha própria não se vê a ficha -----------------
 alter table public.perfis add column if not exists bi_confirmado_em timestamptz;
 alter table public.perfis add column if not exists tentativas_bi int not null default 0;
 drop policy if exists p_perfis_portal on public.perfis;
-create policy p_perfis_portal on public.perfis for select using (perfil = 'estudante' and (select public.meu_perfil()) = 'directora');
+create policy p_perfis_portal on public.perfis for select to authenticated using (perfil = 'estudante' and (select public.meu_perfil()) = 'directora');
 create or replace function public.portal_confirmar_bi(p_bi text) returns boolean language plpgsql security definer set search_path = public as $$
 declare v_id text; v_bi text; n int;
 begin
@@ -264,19 +240,8 @@ begin
     'instituicao', (select dados->'settings'->>'instituicao' from public.configuracoes where id = 1));
 end $$;
 
--- 7) Nada disto é para visitantes sem conta.
-revoke execute on all functions in schema public from public, anon;
-grant execute on function public.meu_perfil(), public.e_admin(), public.minha_unidade(), public.unidade_restrita(), public.proximo_contador(text), public.fundir_estudante(text,jsonb), public.e_equipa(), public.portal_dados(), public.portal_confirmar_bi(text), public.portal_senha_trocada(), public.passar_modulo(text,text,jsonb,jsonb), public.resumo_financeiro(text,text) to authenticated;
-do $$ begin
-  if to_regprocedure('public.lista_turma()') is not null then grant execute on function public.lista_turma() to authenticated; end if;
-  if to_regprocedure('public.da_minha_unidade(text)') is not null then grant execute on function public.da_minha_unidade(text) to authenticated; end if;
-end $$;
-do $$ begin if to_regprocedure('public.pode_escrever_registo(text,jsonb)') is not null then grant execute on function public.pode_escrever_registo(text,jsonb) to authenticated; end if; end $$;
--- proximo_contador: só quem pode registar
-create or replace function public.proximo_contador(p_tipo text) returns bigint language plpgsql security definer set search_path = public as $$
-declare v bigint; begin
-  if auth.uid() is not null and coalesce(public.meu_perfil(),'') not in ('admin','directora','secretaria','financeiro') then raise exception 'Sem permissão.'; end if;
-  if p_tipo not in ('matricula','recibo') then raise exception 'Contador desconhecido.'; end if;
-  insert into public.contadores(tipo,valor) values (p_tipo,1) on conflict (tipo) do update set valor = public.contadores.valor + 1 returning valor into v;
-  return v; end $$;
-commit;
+-- 6) QUEM PODE CHAMAR -----------------------------------------------------------------------
+revoke execute on function public.caixa_fechado(text,text), public.valida_fecho(), public.valida_registo(), public.valida_pagamento(), public.acerta_contador(), public.resumo_financeiro(text,text),
+  public.passar_modulo(text,text,jsonb,jsonb), public.portal_confirmar_bi(text), public.portal_senha_trocada(), public.portal_dados() from public, anon;
+revoke execute on function public.caixa_fechado(text,text), public.valida_fecho(), public.valida_registo(), public.valida_pagamento(), public.acerta_contador() from authenticated;
+grant execute on function public.resumo_financeiro(text,text), public.passar_modulo(text,text,jsonb,jsonb), public.portal_confirmar_bi(text), public.portal_senha_trocada(), public.portal_dados() to authenticated;

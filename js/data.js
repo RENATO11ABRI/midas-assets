@@ -190,7 +190,6 @@
       cursos: [],
       estudantes: [],
       pagamentos: [],
-      anulados: [],
       fechos: [],
       estagios: [],
       registos: [],
@@ -356,7 +355,7 @@
         var guardar = _db;
         if (window.MIDAS_SO_SERVIDOR) {
           guardar = Object.assign({}, _db);
-          ["estudantes", "pagamentos", "anulados", "fechos", "estagios", "registos", "leads", "lixo"].forEach(function (k) { guardar[k] = []; });
+          ["estudantes", "pagamentos", "fechos", "estagios", "registos", "leads", "lixo"].forEach(function (k) { guardar[k] = []; });
         }
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(guardar));
       } catch (e) {
@@ -718,7 +717,8 @@
           // "Recebido por": nunca deixar vazio — recai no utilizador autenticado.
           funcionario: extra.funcionario || (self.auth && self.auth().nome) || "",
           referencia: extra.referencia || "",
-          observacoes: extra.observacoes || ""
+          observacoes: extra.observacoes || "",
+          chaveOperacao: extra.chaveOperacao || undefined
         };
         return self.gravarNovoPagamento ? self.gravarNovoPagamento(pag) : self.savePagamento(pag);
       });
@@ -755,29 +755,22 @@
       return out;
     },
     // Um pagamento não se apaga: anula-se com motivo e continua visível.
-    anulados: function () { return this.load().anulados || []; },
+    // O anulado continua na lista, com valor 0 e o valor original guardado: não conta em nenhum total.
+    anulados: function () { return this.load().pagamentos.filter(function (p) { return p.anulado; }); },
     anularPagamento: function (id, motivo) {
-      var db = this.load(), p = this.pagamentoById(id);
-      motivo = String(motivo || "").trim();
+      var p = this.pagamentoById(id); motivo = String(motivo || "").trim();
       if (!p) return { error: "Pagamento não encontrado." };
+      if (p.anulado) return { error: "Este pagamento já está anulado." };
       if (motivo.length < 5) return { error: "Escreva o motivo da anulação." };
       if (this.diaFechadoPara(p.data, p.unidade)) return { error: "O caixa desse dia já está fechado. Reabra o fecho antes de anular." };
-      var a = this.auth() || {};
-      p.anulado = true; p.valorOriginal = Number(p.valorPago) || 0; p.motivoAnulacao = motivo; p.anuladoPor = a.nome || a.user || ""; p.anuladoEm = this.now();
-      db.pagamentos = db.pagamentos.filter(function (x) { return x.id !== id; });
-      db.anulados = (db.anulados || []).concat([p]);
-      this.save();
-      return { pagamento: p };
-    },
-    // Separa o que vem da base: válidos para as contas, anulados só para consulta.
-    repartirPagamentos: function (todos) {
-      var db = this.load();
-      db.pagamentos = (todos || []).filter(function (p) { return !p.anulado; });
-      db.anulados = (todos || []).filter(function (p) { return p.anulado; });
+      var a = this.auth() || {}, o = JSON.parse(JSON.stringify(p));
+      o.anulado = true; o.valorOriginal = Number(p.valorPago) || 0; o.valorPago = 0; o.motivoAnulacao = motivo; o.anuladoPor = a.nome || a.user || ""; o.anuladoEm = this.now();
+      if (o.itens) o.itens = o.itens.map(function (i) { return Object.assign({}, i, { valorOriginal: Number(i.valorPago) || 0, valorPago: 0 }); });
+      return { pagamento: this.savePagamento(o) };
     },
     // Números de recibo em falta na sequência (gastos sem recibo registado).
     lacunasRecibos: function () {
-      var nums = this.load().pagamentos.concat(this.anulados()).map(function (p) { var m = String(p.recibo || "").match(/(\d+)$/); return m ? +m[1] : 0; });
+      var nums = this.load().pagamentos.map(function (p) { var m = String(p.recibo || "").match(/(\d+)$/); return m ? +m[1] : 0; });
       var tem = {}, max = 0; nums.forEach(function (n) { tem[n] = 1; if (n > max) max = n; });
       var f = []; for (var i = 1; i < max && f.length < 500; i++) if (!tem[i]) f.push(i);
       return f;
@@ -808,7 +801,7 @@
     // Pagamentos de um dia (YYYY-MM-DD), opcionalmente de um funcionário
     pagamentosDoDia: function (ymd, funcionario, unidade) {
       return this.load().pagamentos.filter(function (p) {
-        if (diaLocal(p.data) !== ymd) return false;
+        if (p.anulado || diaLocal(p.data) !== ymd) return false;
         if (funcionario && p.funcionario !== funcionario) return false;
         if (unidade && p.unidade !== unidade) return false;
         return true;
@@ -849,7 +842,7 @@
       var hoje = ymdLocal(new Date()), dias = {}, self = this;
       this.load().pagamentos.forEach(function (p) {
         var d = diaLocal(p.data);
-        if (d && d < hoje && (!unidade || p.unidade === unidade)) dias[d + "|" + (p.unidade || "")] = d;
+        if (!p.anulado && d && d < hoje && (!unidade || p.unidade === unidade)) dias[d + "|" + (p.unidade || "")] = d;
       });
       var fechado = {};
       (this.load().fechos || []).forEach(function (f) { if (self._fechoTotal(f)) fechado[diaLocal(f.data) + "|" + (f.unidade || "*")] = 1; });

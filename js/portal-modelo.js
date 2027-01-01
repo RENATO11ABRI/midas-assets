@@ -62,7 +62,7 @@
       estado: estadoPag,
       total: plano.total + faltasValor + (o.praticas || []).reduce(function (s, p) { return s + p.divida; }, 0),
       praticas: (o.praticas || []).reduce(function (l, p) { return l.concat(p.itens.map(function (i) { return { modulo: p.modulo, competencia: i.competencia, estado: i.estado, valor: i.valor }; })); }, []),
-      recibos: (o.recibos || []).map(function (p) { return { numero: p.recibo || "", data: p.data || "", descricao: p.emolumento || "", valor: Number(p.valorPago) || 0, estado: p.anulado ? "Anulado" : p.confirmado === false ? "Talão provisório" : "Recibo" }; }).sort(function (a, b) { return a.data < b.data ? 1 : -1; }),
+      recibos: (o.recibos || []).map(function (p) { return { numero: p.recibo || "", data: p.data || "", descricao: p.emolumento || "", valor: Number(p.anulado ? p.valorOriginal : p.valorPago) || 0, estado: p.anulado ? "Anulado" : p.confirmado === false ? "Talão provisório" : "Recibo" }; }).sort(function (a, b) { return a.data < b.data ? 1 : -1; }),
       dividaMensalidades: plano.dividaMensalidades,
       dividaMultas: plano.dividaMultas,
       dividaFaltas: faltasValor,

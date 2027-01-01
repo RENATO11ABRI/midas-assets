@@ -14,7 +14,7 @@
 
   var TIPOS = ["hospital", "colocacao", "escala", "presenca", "pratica", "nota",
     "documento", "aviso", "excepcao", "provas",
-    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "transferencia", "passagem"];
+    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "transferencia", "passagem", "saldo_inicial"];
 
   function lista() { var db = D.load(); if (!Array.isArray(db.registos)) db.registos = []; return db.registos; }
 
@@ -189,7 +189,13 @@
   };
 
   /* ---- Situação do estudante (cobrança + bloqueios) ---------------------- */
-  D.situacao = function (est, hoje) {
+  // Dívida anterior (importada como saldo inicial) menos o que já foi pago como "dívida anterior".
+  D.saldoInicial = function (estId) {
+    var total = D.registos("saldo_inicial").filter(function (r) { return r.estudanteId === estId; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
+    return total ? Math.max(0, total - D.pagoPor(estId, ["divida anterior", "saldo anterior"]).confirmado) : 0;
+  };
+  D.situacao = function (est, hoje) { var s = D._situacaoBase(est, hoje), ini = D.saldoInicial(est.id); s.saldoInicial = ini; s.divida += ini; return s; };
+  D._situacaoBase = function (est, hoje) {
     var cfg = D.cfgAcademico();
     var curso = est && est.curso ? D.cursoByNome(est.curso) : null;
     // Curso do catálogo sem mensalidade definida: "Preço por configurar" — não se cobra nem se inventa valor.

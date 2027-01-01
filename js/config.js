@@ -1,20 +1,34 @@
 /* ==========================================================================
-   config.js — Ligação ao Supabase (backend online)
-   Grupo Midas Angola · Turmas Midas 2026
+   config.js — Ambientes do MIDAS OS
+   Grupo Midas Angola
 
-   A "anon public key" é segura para usar no navegador: o acesso aos dados é
-   protegido pelas políticas RLS definidas em supabase/schema.sql.
-   NUNCA coloque aqui a chave "service_role".
+   PRODUCTION  — endereços oficiais (midas26.com). Liga à base de dados oficial.
+   STAGING     — qualquer outro endereço (pré-visualizações privadas, testes), quando
+                 a base de testes estiver configurada abaixo. NUNCA liga à base oficial.
+   DEVELOPMENT — qualquer outro endereço sem base de testes configurada: funciona como
+                 demonstração, só com dados fictícios deste navegador.
 
-   Para desativar o backend e voltar ao modo local (localStorage), deixe
-   supabaseUrl ou supabaseAnonKey vazios.
+   A chave pública ("anon") pode estar no navegador: o acesso é protegido pelas regras
+   da base de dados. NUNCA coloque aqui a chave "service_role".
    ========================================================================== */
-window.MIDAS_CONFIG = {
-  supabaseUrl: "https://cfwntrkztoeiugbtcesh.supabase.co",
-  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmd250cmt6dG9laXVnYnRjZXNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NTUyNzEsImV4cCI6MjA5NjMzMTI3MX0.dQcnYz89Eie0qRO1ujaXke-RFC-ORAjiqhItlxZp9Aw",
+(function (window) {
+  var PRODUCAO = {
+    supabaseUrl: "https://cfwntrkztoeiugbtcesh.supabase.co",
+    supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmd250cmt6dG9laXVnYnRjZXNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NTUyNzEsImV4cCI6MjA5NjMzMTI3MX0.dQcnYz89Eie0qRO1ujaXke-RFC-ORAjiqhItlxZp9Aw"
+  };
+  // Base de testes independente (preencher quando o projecto de testes existir).
+  var TESTES = { url: "", chave: "" };
+  var ENDERECOS_OFICIAIS = ["midas26.com", "www.midas26.com", "renato11abri.github.io"];
 
-  // ESCALA (opt-in): quando true, a lista/pesquisa de estudantes usa consultas
-  // paginadas no servidor (requer correr supabase/escala.sql). Predefinição:
-  // false — mantém o comportamento atual. Ative só após correr o SQL e testar.
-  escala: false
-};
+  var host = (window.location && window.location.hostname) || "";
+  var oficial = ENDERECOS_OFICIAIS.indexOf(host) >= 0;
+  var ambiente = oficial ? "production" : (TESTES.url ? "staging" : "development");
+  window.MIDAS_CONFIG = {
+    ambiente: ambiente,
+    supabaseUrl: oficial ? PRODUCAO.supabaseUrl : TESTES.url,
+    supabaseAnonKey: oficial ? PRODUCAO.supabaseAnonKey : TESTES.chave,
+    demo: ambiente === "development",
+    // ESCALA (opt-in): lista de estudantes paginada no servidor (requer supabase/escala.sql).
+    escala: false
+  };
+})(window);

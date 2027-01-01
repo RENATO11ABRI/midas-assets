@@ -88,6 +88,11 @@
     MINUTOS_INACTIVIDADE: MINUTOS_INACTIVIDADE
   };
 
+  // Em STAGING mostra-se sempre uma faixa: ninguém confunde a base de testes com a oficial.
+  if ((window.MIDAS_CONFIG || {}).ambiente === "staging") window.addEventListener("DOMContentLoaded", function () {
+    var f = document.createElement("div"); f.id = "demoFaixa"; f.textContent = "AMBIENTE DE TESTES · base de dados separada da oficial · só dados fictícios";
+    document.body.appendChild(f);
+  });
   window.MidasPerfil = P;
   window.addEventListener("hashchange", function () { if (P.rotas()) P.aplicarMenu(); });
 })(window);

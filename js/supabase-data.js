@@ -178,8 +178,7 @@
     return sb.from(table).select("dados").eq("id", id).maybeSingle().then(function (r) {
       if (r.error) return;
       var db = D.db(), d = r.data && r.data.dados, tira = function (k) { db[k] = (db[k] || []).filter(function (x) { return x.id !== id; }); };
-      tira(table); if (table === "pagamentos") tira("anulados");
-      if (d) (table === "pagamentos" && d.anulado ? db.anulados : db[table]).push(d);
+      tira(table); if (d) db[table].push(d);
       toast("A base recusou: " + msg + " O registo ficou como estava.", "err");
       if (window.App && window.App.refresh && !document.querySelector("#modalHost.open")) window.App.refresh();
     });
@@ -225,6 +224,14 @@
     porOrdem("estudantes|" + est.id, function () { return sb.rpc("fundir_estudante", { p_id: est.id, p_alteracoes: dif }); }).then(function (res) {
       if (res.error) { enfileirar(op); if (ehErroAuth(res.error)) renovarSessao(); else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error); return; }
       if (res.data) { Object.assign(est, res.data); _orig[est.id] = JSON.stringify(est); }
+    });
+  }
+
+  // Actualiza uma linha que já existe. Zero linhas = a base não deixou.
+  function enviarUpdate(op) {
+    return sb.from(op.table).update({ dados: op.obj, atualizado_em: new Date().toISOString() }).eq("id", op.obj.id).select("id").then(function (res) {
+      if (!res.error && !(res.data || []).length) return { error: { message: "sem permissão para alterar este registo" }, status: 403 };
+      return res;
     });
   }
 
@@ -275,6 +282,7 @@
       var op = q[i++];
       var p = op.kind === "delete"
         ? sb.from(op.table).delete().eq("id", op.id)
+        : op.kind === "update" ? enviarUpdate(op)
         : op.kind === "patch" ? sb.rpc("fundir_estudante", { p_id: op.id, p_alteracoes: op.obj })
         : op.novo ? sb.from(op.table).upsert({ id: op.obj.id, dados: op.obj }, { ignoreDuplicates: true })
         : sb.from(op.table).upsert({ id: op.obj.id, dados: op.obj, atualizado_em: new Date().toISOString() });
@@ -376,7 +384,7 @@
       ]); })
       .then(function (r) {
         db.cursos = r[0]; db.emolumentos = r[1];
-        db.estudantes = r[2]; D.repartirPagamentos(r[3]); fotografar(r[2]); db.fechos = r[4] || []; db.estagios = r[5] || []; db.leads = r[6] || []; db.mensagens = r[7] || [];
+        db.estudantes = r[2]; db.pagamentos = r[3]; fotografar(r[2]); db.fechos = r[4] || []; db.estagios = r[5] || []; db.leads = r[6] || []; db.mensagens = r[7] || [];
         var seeds = [];
         // Só semeia se o perfil tiver permissão de escrita (evita erros de RLS
         // para quem não é admin/directora). Os dados ficam na cache de qualquer forma.
@@ -519,11 +527,31 @@
     if (_lixoTabela) { if (lx) upsertRow("lixo", lx); } else pushConfig();
   };
 
-  D.savePagamento = function (pag) { var r = quiet(base.savePagamento, [pag]); upsertRow("pagamentos", r); return r; };
+  // Novo = inserção. Já existente = actualização simples: a base diz se recusou (confirmar,
+  // anular) e nesse caso o ecrã volta a mostrar o que está na base.
+  D.savePagamento = function (pag) {
+    var existe = !!(pag.id && D.pagamentoById(pag.id));
+    var r = quiet(base.savePagamento, [pag]);
+    if (existe) actualizarPagamento(r); else upsertRow("pagamentos", r);
+    return r;
+  };
+  function actualizarPagamento(p) {
+    if (modoProtegido()) return;
+    var foto = JSON.parse(JSON.stringify(p)), op = { kind: "update", table: "pagamentos", obj: foto };
+    if (!navigator.onLine) { enfileirar(op); return; }
+    porOrdem("pagamentos|" + foto.id, function () { return enviarUpdate(op); }).then(function (res) {
+      if (!res.error) return;
+      if (ehErroAuth(res.error)) { enfileirar(op); renovarSessao(); return; }
+      if (!res.status || res.status >= 500) { enfileirar(op); return; }
+      return reporDaBase("pagamentos", foto.id, res.error.message || "sem permissão.");
+    }).catch(function () { enfileirar(op); });
+  }
   // Um pagamento nunca se apaga da base.
   D.deletePagamento = function () { toast("Um pagamento não se apaga: anula-se com motivo.", "err"); return null; };
-  var _anular = D.anularPagamento.bind(D);
-  D.anularPagamento = function (id, motivo) { var r = quiet(_anular, [id, motivo]); if (r && r.pagamento) upsertRow("pagamentos", r.pagamento); return r; };
+  // Reversão de um lote importado: apaga na base as linhas desse lote.
+  D.apagarLote = function (fora) {
+    ["pagamentos", "fechos", "registos", "estudantes"].forEach(function (t) { (fora[t] || []).forEach(function (id) { deleteRow(t, id); }); });
+  };
   // Pagamento novo: o recibo só aparece depois de a base responder. Recusa da base =
   // nada registado. Falha de rede depois de ter número = fica na fila, sem risco de repetir o número.
   D.gravarNovoPagamento = function (pag) {
@@ -552,7 +580,13 @@
   var _baseSaveRegisto = D.saveRegisto ? D.saveRegisto.bind(D) : null;
   var _baseDeleteRegisto = D.deleteRegisto ? D.deleteRegisto.bind(D) : null;
   if (_baseSaveRegisto) {
-    D.saveRegisto = function (o) { var r = quiet(_baseSaveRegisto, [o]); if (_registosTabela) upsertRow("registos", r); return r; };
+    D.saveRegisto = function (o) {
+      var r = quiet(_baseSaveRegisto, [o]); if (!_registosTabela) return r;
+      // O histórico de acessos só entra: quem o escreve não o pode ler nem alterar.
+      if (r.tipo === "acesso") sb.from("registos").insert({ id: r.id, dados: r }).then(function (res) { if (res.error) console.error("acesso", res.error); }, function () {});
+      else upsertRow("registos", r);
+      return r;
+    };
     D.deleteRegisto = function (id) { quiet(_baseDeleteRegisto, [id]); if (_registosTabela) deleteRow("registos", id); };
   }
 
@@ -613,7 +647,7 @@
     // use a eliminação normal (com reciclagem).
     // Por ordem: os pagamentos precisam dos estudantes; os fechos vêm depois dos pagamentos.
     var ordem = [["cursos", db.cursos], ["emolumentos", db.emolumentos], ["estudantes", db.estudantes],
-      ["pagamentos", (db.pagamentos || []).concat(db.anulados || [])], ["fechos", db.fechos], ["estagios", db.estagios],
+      ["pagamentos", db.pagamentos || []], ["fechos", db.fechos], ["estagios", db.estagios],
       ["leads", db.leads], ["mensagens", db.mensagens]].concat(_registosTabela ? [["registos", db.registos]] : []);
     ordem.reduce(function (p, x) { return p.then(function () { return bulkUpsert(x[0], x[1] || []); }); }, Promise.resolve()).then(function () { toast("Dados sincronizados (mesclados) com o servidor.", "ok"); })
       .catch(function (e) { fail("Falha ao sincronizar online.", e); });
@@ -811,7 +845,19 @@
   }
   window.MidasUsers = {
     isAdmin: function () { return _perfil.perfil === "admin"; },
-    list: function () { return chamarAdmin({ action: "list" }); },
+    // A lista vem da função de administração; a unidade de cada conta lê-se na tabela de perfis.
+    list: function () {
+      return chamarAdmin({ action: "list" }).then(function (r) {
+        return sb.from("perfis").select("id,unidade").then(function (p) {
+          var m = {}; (p.data || []).forEach(function (x) { m[x.id] = x.unidade || ""; });
+          ((r && r.users) || []).forEach(function (u) { u.unidade = m[u.id] || ""; });
+          return r;
+        });
+      });
+    },
+    setUnidade: function (userId, unidade) {
+      return sb.from("perfis").update({ unidade: unidade || null }).eq("id", userId).then(function (res) { if (res.error) throw new Error(res.error.message); });
+    },
     create: function (nome, login, password, perfil, unidade) {
       return chamarAdmin({ action: "create", nome: nome, login: login, password: password, perfil: perfil, unidade: unidade || "" });
     },
@@ -866,7 +912,7 @@
           return false;
         }
         _avisoAnomalia = false; // recuperou: volta a poder avisar no futuro
-        db.estudantes = r[0]; D.repartirPagamentos(r[1]); fotografar(r[0]); if (_registosTabela && r[3]) db.registos = r[3]; db.fechos = r[2] || [];
+        db.estudantes = r[0]; db.pagamentos = r[1]; fotografar(r[0]); if (_registosTabela && r[3]) db.registos = r[3]; db.fechos = r[2] || [];
         reconcileSeqs(db);
         aplicarOpsNaCache(outboxLer()); // preserva os registos offline pendentes
         notificarSync();

@@ -1,11 +1,11 @@
 # Ponto de continuidade
 
 Para outra sessão retomar sem repetir trabalho nem contrariar decisões.
-Actualizado: 1 Jan 2027, 12h40 (Luanda).
+Actualizado: 1 Jan 2027, 14h00 (Luanda).
 
 ## Onde está cada coisa
 - Repositório: `RENATO11ABRI/midas-assets`.
-  - `main`: versão em uso, publicada em `renato11abri.github.io/midas-assets`.
+  - `main`: versão em uso. Endereço oficial: `midas26.com` (Vercel). Cópia redundante: `renato11abri.github.io/midas-assets` (GitHub Pages).
   - `claude/integracao-midas-os`: TODO o trabalho novo (inclui `claude/estagios-portal`). Não foi fundido no `main` (decisão: tudo junto no fim).
   - `claude/loving-bohr-gV34q`: ramo antigo, ainda marcado como principal no GitHub. Tem `escola.html`.
 - Base de dados: Supabase, projecto `escola-gestao` (`cfwntrkztoeiugbtcesh`), plano gratuito.
@@ -14,21 +14,21 @@ Actualizado: 1 Jan 2027, 12h40 (Luanda).
   sem pedir autorização e o que precisa dela.
 - Acompanhamento: `docs/MIDAS_MASTER_IMPLEMENTATION.md`.
 
-## Estado exacto no momento da paragem (1 Jan 2027, 12h40)
-1. Ramo de trabalho: `claude/integracao-midas-os` (= `main` + `claude/estagios-portal` + Fase 2). O `main` publicado não foi alterado.
-2. Base: migrações 001–004 aplicadas. A 005 (`supabase/migracoes/005_perfis_portal_financas.sql`) NÃO está aplicada: o pedido de
-   confirmação do Supabase expirou duas vezes. Aplicá-la é a primeira acção; fecha a criação livre de contas (risco 1 em `RISCOS.md`).
-   Depois de aplicar: testar com contas fictícias dentro de uma operação desfeita (modelo em `VALIDACAO_PERMISSOES.md`), incluindo
-   estudante (`portal_dados` só devolve a própria ficha) e coordenador de estágios.
-3. Fase 2 escrita neste ramo: `js/financas.js` + `js/financas-app.js` (caixa, anulações, despesas, devoluções, indicações, stock,
-   preços por curso, acessos), `js/perfis.js` (perfis, menus, 15 minutos, acessos), `js/importar.js` + `js/importar-app.js`,
-   `js/demo.js`, turmas em `js/academico-views.js`, entrada real no `js/portal.js`, `css/midas-os.css` (cores MIDAS).
-4. Demonstração privada: `tools/montar-demo.sh <pasta>` monta-a; está num artefacto privado "MIDAS OS — Demonstração privada".
-5. Testes: `node --test` → 92 passam. Percursos no navegador testados com os guiões da sessão (13 operações, 0 erros).
-6. Verificação da cópia das 03h15 agendada para 2 Jan 2027, 03h40 (Luanda).
-7. Painel e riscos: `PAINEL_DE_PROGRESSO.md` e `RISCOS.md`.
-8. A seguir: aplicar e validar a 005; contas de teste reais e teste de gravação na base; indicação, stock e reimpressão por testar;
-   disciplinas, professores, calendário; resumo de segunda-feira; logótipo original.
+## Estado exacto no momento da paragem (1 Jan 2027, 14h00)
+1. Ambientes (`js/config.js`, ramo `claude/integracao-midas-os`): PRODUCTION = endereços oficiais → base oficial; STAGING = outros endereços
+   quando `TESTES` estiver preenchido; DEVELOPMENT = outros endereços sem base de testes → demonstração com dados fictícios.
+   As pré-visualizações do Vercel deixaram de tocar na base oficial.
+2. BLOQUEIO PRINCIPAL (E-08): a base de testes não existe — limite de 2 projectos gratuitos. Sem ela não há contas fictícias, teste de
+   persistência nem simulação institucional. Não criar contas privilegiadas na base oficial. Passos prontos em `supabase/staging/README.md`;
+   a função `supabase/functions/staging-contas` cria as 16 contas pela API oficial de administração.
+3. Base oficial: migrações 001–004 aplicadas; a 005 NÃO (E-02). Pedir de novo só quando o Director disser que está disponível.
+4. Guião do teste de persistência: criar registo fictício → ver na base → recarregar → sair → entrar → outro navegador → outro perfil →
+   editar → confirmar sincronização → ver `auditoria`. Percurso: Secretaria Zango 2 → Directora → estudante (portal) → Director.
+5. Feito até aqui neste ramo: finanças, perfis, turmas, importador (10 categorias, modelos .xlsx), demonstração, cores. 94 testes passam.
+6. Por desenvolver (nenhum começado): anexar comprovativos, disciplinas, gestão de professores em ecrã, resumo de segunda-feira,
+   PDF/Word/.xlsx, alertas, reimpressão numerada, transferências com histórico, cópia externa, testes de impressão.
+   As "seis falhas da auditoria anterior" não estão identificadas nos documentos deste ramo: pedir a lista ao Director.
+7. Painel: `PAINEL_POR_NIVEIS.md`. Erros: `REGISTO_DE_ERROS.md`. Riscos: `RISCOS.md`.
 
 ## O que a plataforma não deixou fazer
 - Mudar o ramo principal do repositório para `main` (definição do repositório). Faz-se à mão no GitHub.

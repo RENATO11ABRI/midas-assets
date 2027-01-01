@@ -474,7 +474,8 @@
     window.open(url, "_blank");
     // Regista que este estudante já foi lembrado (para não cobrar duas vezes).
     e.ultimoLembrete = U.agoraISO();
-    D.saveEstudante(e);
+    // O Financeiro envia o lembrete mas não altera fichas (a base recusa).
+    if (!window.MidasPerfil || window.MidasPerfil.e("admin", "directora", "secretaria")) D.saveEstudante(e);
     if (App.current === "devedores") V.renderDevedores();
   };
 
@@ -1027,7 +1028,8 @@
         '<div class="form-actions">' +
           '<button class="btn btn-light" id="fcImprimir">Imprimir</button>' +
           '<button class="btn btn-gold" id="fcPdf">Guardar PDF</button>' +
-          '<button class="btn btn-primary" id="fcGuardar">Guardar fecho</button>' +
+          (!window.MidasPerfil || window.MidasPerfil.direccao() ? '<button class="btn btn-primary" id="fcGuardar">Guardar fecho</button>'
+            : '<span class="muted">O fecho do dia é guardado pela Direcção.</span>') +
         "</div></div>" +
       '<div class="card"><div class="card-head"><h3>Fechos guardados</h3></div><div id="fcGuardados"></div></div>';
   };
@@ -1071,7 +1073,7 @@
     if (!host) return;
     var list = D.fechos().slice().sort(function (a, b) { return (a.fechadoEm || "") < (b.fechadoEm || "") ? 1 : -1; });
     if (!list.length) { host.innerHTML = C.empty("", "Ainda não há fechos guardados."); return; }
-    var admin = !window.MidasUsers || ["admin", "directora"].indexOf(D.auth().perfil) >= 0;
+    var admin = !window.MidasPerfil || window.MidasPerfil.direccao();
     var rows = list.map(function (f) {
       var reab = f.estado === "reaberto";
       return "<tr><td>" + U.dataPT(f.data) + "</td><td>" + U.esc(f.unidade || "Todas") + "</td><td>" + (reab ? '<span class="badge gold">Reaberto</span><br><small>' + U.esc(f.reabertoPor + ": " + f.motivoReabertura) + "</small>" : '<span class="badge">Fechado</span>') + "</td><td>" + U.esc(f.funcionario) + "</td>" +
@@ -1230,7 +1232,7 @@
     if (tipo === "numeracao") {
       var an = D.anulados().filter(function (p) { return inRange(p.data); }), fal = D.lacunasRecibos();
       return { titulo: "Recibos anulados e números em falta", sub: rangeTxt, headers: ["Recibo", "Situação", "Motivo", "Por", "Valor (Kz)"],
-        rows: an.map(function (p) { return [U.esc(p.recibo), "Anulado", U.esc(p.motivoAnulacao || ""), U.esc(p.anuladoPor || ""), U.num(p.valorPago)]; })
+        rows: an.map(function (p) { return [U.esc(p.recibo), "Anulado", U.esc(p.motivoAnulacao || ""), U.esc(p.anuladoPor || ""), U.num(p.valorOriginal)]; })
           .concat(fal.map(function (n) { return ["n.º " + n, "Sem recibo registado", "Número gasto numa tentativa recusada ou falhada", "", ""]; })),
         totals: ["", "", "", "Anulados / em falta", an.length + " / " + fal.length] };
     }
@@ -1644,6 +1646,7 @@
       return "<tr>" +
         "<td><strong>" + U.esc(u.nome || "—") + "</strong><br><small>" + U.esc(u.utilizador || "") + "</small></td>" +
         "<td>" + sel + "</td>" +
+        '<td><select class="userUnidade" data-id="' + u.id + '"><option value="">Todas / nenhuma</option>' + U.optionList(D.load().unidades || [], u.unidade || "") + "</select></td>" +
         "<td>" + (u.ativo ? '<span class="badge">Ativo</span>' : '<span class="badge gold">Inativo</span>') + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-user-pass="' + u.id + '">Redefinir senha</button>' +
@@ -1653,7 +1656,7 @@
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-      "<th>Utilizador</th><th>Perfil</th><th>Estado</th><th>Ações</th>" +
+      "<th>Utilizador</th><th>Perfil</th><th>Unidade</th><th>Estado</th><th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
       '<p class="help mt">' + users.length + " utilizador(es).</p>";
   };

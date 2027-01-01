@@ -5,7 +5,7 @@ set -euo pipefail
 OUT="${1:?indique a pasta de saída}"
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp -r "$SRC/index.html" "$SRC/portal.html" "$SRC/css" "$SRC/js" "$SRC/assets" "$OUT/"
+cp -r "$SRC/index.html" "$SRC/portal.html" "$SRC/css" "$SRC/js" "$SRC/assets" "$SRC/modelos" "$OUT/"
 cat > "$OUT/js/config.js" <<'CFG'
 /* Demonstração privada: sem ligação à base de dados, dados fictícios. */
 window.MIDAS_CONFIG = { supabaseUrl: "", supabaseAnonKey: "", demo: true, escala: false };

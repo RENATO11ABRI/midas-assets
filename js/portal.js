@@ -93,7 +93,7 @@
     var set = (D.db().settings.academico) || {};
     var est = Object.assign({}, e, { turma: D.turmaDe(e) });
     return M.construir({
-      est: est, plano: s.plano, praticas: D.praticasDe(e), recibos: D.pagamentosDeEstudante(e.id).concat(D.anulados().filter(function (p) { return p.estudanteId === e.id; })), bloqueios: s.bloqueios, registos: D.registos(), regras: R, cfg: cfg,
+      est: est, plano: s.plano, praticas: D.praticasDe(e), recibos: D.pagamentosDeEstudante(e.id), bloqueios: s.bloqueios, registos: D.registos(), regras: R, cfg: cfg,
       contactoUnidade: (set.contactos && set.contactos[e.unidade]) || "",
       dadosBancarios: set.dadosBancarios || null, lidos: lidos(e.matricula)
     });
@@ -116,7 +116,7 @@
     // Os cálculos são os mesmos da equipa, feitos sobre a ficha recebida; nada é gravado neste aparelho.
     D.save = function () {};
     var db = D.load();
-    db.estudantes = [d.estudante]; D.repartirPagamentos(d.pagamentos); db.registos = d.registos || [];
+    db.estudantes = [d.estudante]; db.pagamentos = d.pagamentos || []; db.registos = d.registos || [];
     db.cursos = d.curso ? [d.curso] : [];
     db.settings.academico = d.academico || {};
     return local(d.estudante.id);

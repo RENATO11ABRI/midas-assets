@@ -26,7 +26,7 @@
     if (p && !P.daMinhaUnidade(p.unidade)) return { error: "Este pagamento é de outra unidade." };
     return _anularBase.call(D, id, motivo);
   };
-  function todosPagamentos() { return D.pagamentos().concat(D.anulados()); }
+  function todosPagamentos() { return D.pagamentos(); }
 
   // Registo de pagamentos: recusa repetidos e mensalidades de cursos sem preço.
   var _criar = D.criarPagamento;
