@@ -75,7 +75,7 @@ Uma tarefa tem um só responsável. Estados: por fazer · em curso · entregue �
 | MIDAS-POR-001 | Entrada do estudante e recibos no portal | 01 | 02 | P1 | validada na v47 | — |
 | MIDAS-ACA-001 | Passagem de módulo | 01 | 02 | P1 | validada | 007 |
 | MIDAS-EST-001 | Aulas práticas controladas mês a mês | 01 | 02 | P1 | validada na v55 | meses por módulo (Director) |
-| MIDAS-DES-001 | Identidade visual e logótipo em todos os ecrãs | 01 | 02 | P2 | logótipo validado; revisão ecrã a ecrã validada na v55 | aprovação do Director |
+| MIDAS-DES-001 | Identidade visual e logótipo em todos os ecrãs | 01 | 02 | P2 | logótipo validado; revisão ecrã a ecrã validada na v55; aspecto aprovado pelo Director a 1 Jan, 15h30 | — |
 | MIDAS-IMP-001 | Importação das outras oito categorias ligada à base | 01 | 02 | P2 | validada na v47 | — |
 | MIDAS-ACA-002 | Professores, disciplinas, horários e calendário ligados à base | 01 | 02 | P2 | validada na v47 | — |
 
@@ -104,7 +104,7 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Estágios e práticas | 01 | 4 | Meses de práticas por módulo (Director) |
 | Importação Excel | 01 | 4 | Ficheiros reais, só com autorização |
 | Cópias de segurança | 03 | 3 | Ligar a cópia externa |
-| Design institucional | 01 | 3 | Aprovação do Director |
+| Design institucional | 01 | 4 | Autorização para publicar |
 
 ## Problemas críticos em aberto
 
@@ -142,7 +142,7 @@ São conjuntos diferentes, com verificações que em parte se repetem: **não se
 1. Frente 02: 010 e 011 no `midas-staging` e testes pela internet. A v55 está validada.
 2. Frente 01: corrigir o que a validação encontrar.
 3. Frente 03: depois da primeira cópia externa, aplicar na base oficial as 006 a 009 e a correcção dos 14 registos de preços, ambas autorizadas.
-4. Director: segredos da cópia externa, aprovação do aspecto e decisões em aberto.
+4. Director: segredos da cópia externa e decisões em aberto.
 
 ## Confirmação de alinhamento
 
@@ -156,8 +156,8 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Versão de referência | integração v55 | integração v55 | integração v51 |
 | Último commit consultado | `d10f15a`; `70a6a7c` (F03) | `6884a37` | `9e93cc2` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
-| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 à espera do Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001; DES-001 falta só a aprovação do Director | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
-| Dependências | Decisões do Director | Director: correr a 010 no `midas-staging` (texto entregue) e aprovar o aspecto | Director: escrever os dois segredos da cópia e decidir as 006 a 009. Frente 02: revalidar a 010 com o bloqueio por tabela |
+| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 aprovada pelo Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001; DES-001 falta só a aprovação do Director | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
+| Dependências | Decisões do Director | Director: correr a 010 no `midas-staging` (texto entregue) | Director: escrever os dois segredos da cópia e decidir as 006 a 009. Frente 02: revalidar a 010 com o bloqueio por tabela |
 | Próxima actividade | Preparar o fecho da Fase 6 | 010 e 011 no `midas-staging` e testes pela internet com a v55 | Primeira cópia externa e correcções que a validação da 011 pedir |
 
 ## Como se trabalha

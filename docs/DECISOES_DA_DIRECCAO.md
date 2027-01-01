@@ -23,6 +23,8 @@
 | 15h00 | Multa de 2.000 Kz só nos cursos de 18 meses; nos de 6 meses, o atraso fica em dívida, sem multa nem bloqueio |
 | 15h00 | Desligar a criação livre de contas na base oficial |
 | 15h06 | Aplicar as alterações 006 a 009 na base oficial, depois da primeira cópia externa |
+| 15h21 | Corrigir os 14 registos de preços na base oficial, depois da primeira cópia externa |
+| 15h30 | Aspecto do sistema aprovado, como está na v55. Não autoriza a publicação |
 
 ## Por decidir
 

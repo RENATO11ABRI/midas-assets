@@ -51,14 +51,14 @@ O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última val
 | 41 | Horários | 4 | Aplicação autorizada |
 | 42 | Calendário académico | 4 | Aplicação autorizada |
 | 43 | Disciplinas (cadastro próprio) | 4 | Aplicação autorizada |
-| 44 | Identidade visual com o logótipo original | 3 | Aprovação do Director; validada pela Frente 02 do lado técnico |
+| 44 | Identidade visual com o logótipo original | 4 | Aspecto aprovado pelo Director a 1 Jan 2027, 15h30; publicação por autorizar |
 
 ## Contagem
 
 | Nível | Funcionalidades |
 |---|---|
-| 4 — validadas entre sessões e perfis | 42 |
-| 3 — ligadas à base de testes | 2 |
+| 4 — validadas entre sessões e perfis | 43 |
+| 3 — ligadas à base de testes | 1 |
 | 2 — só na demonstração | 0 |
 | 1 — código incompleto | 0 |
 | 0 — por desenvolver | 0 |
