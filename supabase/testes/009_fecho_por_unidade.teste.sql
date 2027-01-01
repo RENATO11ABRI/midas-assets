@@ -42,4 +42,7 @@ select teste9.v('Cópia antiga repõe-se como estava', 1, teste9.fec('f5','Viana
 select teste9.v('Direcção reabre', 1, 'delete from public.fechos where id = ''f1'' returning id', '^f1$');
 select teste9.v('Zango volta a receber', 2, teste9.pag('z3','Zango 2',5), '^z3$');
 select teste9.v('Ninguém chama a função interna', 2, 'select public.caixa_fechado(''2026-11-03'',''Viana'')::text', '^ERRO permission');
+select teste9.v('Direcção repõe um anulado completo', 1, teste9.pag('a1','Viana',0,'{"data":"2026-10-02","anulado":true,"valorOriginal":900,"motivoAnulacao":"engano"}'), '^a1$');
+select teste9.v('Secretaria não o pode fazer', 3, teste9.pag('a2','Viana',0,'{"data":"2026-10-02","anulado":true,"valorOriginal":900,"motivoAnulacao":"engano"}'), '^ERRO Um pagamento não nasce');
+select teste9.v('Anulado com valor a contar é recusado', 1, teste9.pag('a2','Viana',900,'{"data":"2026-10-02","anulado":true,"valorOriginal":900,"motivoAnulacao":"engano"}'), '^ERRO Um pagamento anulado só');
 rollback;

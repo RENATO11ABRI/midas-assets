@@ -34,8 +34,12 @@ begin
 
   if tg_op = 'INSERT' then
     if exists (select 1 from public.pagamentos where id = new.id) then return new; end if;  -- reenvio do mesmo registo
-    if v is null or v <= 0 then raise exception 'Valor do pagamento tem de ser maior do que zero.'; end if;
-    if coalesce((new.dados->>'anulado')::boolean, false) then raise exception 'Um pagamento não nasce anulado.'; end if;
+    if coalesce((new.dados->>'anulado')::boolean, false) then
+      -- Só a Direcção, ao repor uma cópia: o recibo anulado volta completo, para a numeração não ficar com buracos.
+      if not dir then raise exception 'Um pagamento não nasce anulado.'; end if;
+      if v is distinct from 0 or coalesce((new.dados->>'valorOriginal')::numeric, 0) <= 0 or length(trim(coalesce(new.dados->>'motivoAnulacao', ''))) < 5 then
+        raise exception 'Um pagamento anulado só se repõe completo: valor 0, valor original e motivo.'; end if;
+    elsif v is null or v <= 0 then raise exception 'Valor do pagamento tem de ser maior do que zero.'; end if;
     if not exists (select 1 from public.estudantes where id = new.dados->>'estudanteId') then raise exception 'Estudante inexistente.'; end if;
     if not dir then  -- só a Direcção confirma e importa
       new.dados := (new.dados - 'confirmadoPor' - 'confirmadoEm' - 'importado' - 'lote') || '{"confirmado": false}'::jsonb;

@@ -53,6 +53,7 @@ Uma tarefa tem um só responsável. Estados: por fazer · em curso · entregue �
 | MIDAS-FIN-002 | Tabela de preços configurável e lista dos preços acertados | 03 | 02 | P1 | integrada: mensalidade, artigos, bolsas, descontos, isenções e histórico | migração 008 por aplicar |
 | MIDAS-BD-002 | Desligar a criação livre de contas no painel do Supabase | 03 prepara, Director executa | 02 | P0 | em curso | — |
 | MIDAS-BD-003 | Cópia de segurança fora da base | 03 | 02 | P1 | por fazer | destino e credenciais do Director |
+| MIDAS-BD-004 | Repor cópias sem perder recibos anulados | 03 (base), 01 (ecrã) | 02 | P1 | lado da base entregue | migrações 006 e 009 por aplicar |
 | MIDAS-INF-001 | Repositório privado: dependências e reversão | 02 | 01 | P0 | em curso | — |
 | MIDAS-INF-002 | `midas-crm`: dependências e pausa | 02 | 01 | P1 | em curso | — |
 | MIDAS-POR-001 | Entrada do estudante com número e senha | 01 | 02 | P1 | entregue na v35, por testar | 006, 007 |
