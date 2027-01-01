@@ -1,4 +1,4 @@
-# Registo de riscos — actualizado a 1 Jan 2027 (13h45, Luanda)
+# Registo de riscos — actualizado a 1 Jan 2027 (16h40, Luanda)
 
 | # | Risco | Gravidade | Estado | O que falta |
 |---|---|---|---|---|
@@ -9,9 +9,10 @@
 | 5 | Ramo NOV-A: programa, cronograma, preços e nomes de 5 professores em claro. Não tem notas, propinas, BI nem telefones de estudantes (os dados dos formandos não foram guardados no repositório) | Baixa | Verificado | Mover para privado por ser material interno |
 | 6 | Primeira cópia automática (03h15) ainda não observada | Média | Verificação agendada para 2 Jan, 03h40 | — |
 | 7 | Protecção contra palavras-passe comprometidas só existe no plano pago do Supabase | Baixa | Confirmado na documentação | Alternativa gratuita: exigir no painel senha de 8+ caracteres com letras e números |
-| 8 | Os ecrãs novos (finanças, estágios, turmas, importação) só foram testados na demonstração, com dados do navegador; a gravação na base de dados não foi testada com sessão real | Alta para produção | Controlado em testes | Testado com sessões reais na base de testes (`qualidade/EVIDENCIAS.md`). Falta aplicar 006 a 009 na base oficial |
-| 9 | Entrada real do estudante, primeira activação e troca de senha estão escritas mas nunca correram (dependem da migração 005) | Alta para produção | Controlado em testes | Entrada, primeira activação e troca de senha testadas na base de testes. Falta a 006 e a 007 na base oficial |
+| 8 | Os ecrãs novos (finanças, estágios, turmas, importação) só foram testados na demonstração, com dados do navegador; a gravação na base de dados não foi testada com sessão real | Alta para produção | Controlado em testes | Testado com sessões reais na base de testes (`qualidade/EVIDENCIAS.md`). As 006 a 009 e a 011 estão na base oficial; falta publicar os ecrãs |
+| 9 | Entrada real do estudante, primeira activação e troca de senha estão escritas mas nunca correram (dependem da migração 005) | Alta para produção | Controlado em testes | Entrada, primeira activação e troca de senha testadas na base de testes. A base oficial já tem a 006, a 007 e a função de entrada; falta publicar os ecrãs |
 | 10 | Ramo principal do GitHub continua a ser o antigo | Baixa | Aberto | Só o dono muda |
 | 11 | Dentro da demonstração, imprimir e descarregar ficheiros não funcionam (limite do visualizador); no site real funcionam | Baixa | Conhecido | — |
 | 12 | Sete cursos sem mensalidade definida | Média | Controlado | Sete cursos curtos ficam «Preço por configurar». Fisioterapia confirmada a 12.500 Kz |
 | 13 | As regras que protegem pagamentos (006 a 009) não estavam na base oficial | Alta para produção | Resolvido | Aplicadas a 1 Jan 2027, 16h18. Dados reais continuam a exigir autorização |
+| 14 | A v55 está publicada sem a 010: declarações, estágios, talões, matrículas e fechos ficam sem número | Alta para uso real | Controlado: 0 estudantes e 0 pagamentos | Não registar dados reais até a 010 entrar (`PUBLICACAO.md`) |

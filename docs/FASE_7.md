@@ -2,7 +2,7 @@
 
 Ordenada pelo Director a 1 Jan 2027, às 16h26, para depois do fecho da Fase 6. Parte do ramo `fase6/v55-estavel`.
 
-**Limites:** sem publicação, sem estudantes reais, sem funcionalidades fora do âmbito aprovado, sem alterações experimentais na base oficial. Tudo corre no `midas-staging`, com dados fictícios. A 010 não entra na base oficial antes da janela de publicação.
+**Limites:** a v55 foi publicada a 1 Jan 2027, às 16h39, por ordem do Director; versões novas só se publicam com ordem dele. Continua: sem estudantes reais, sem funcionalidades fora do âmbito aprovado, sem alterações experimentais na base oficial. Tudo corre no `midas-staging`, com dados fictícios. A 010 não entra na base oficial antes da janela de publicação.
 
 | Tarefa | O quê | Responsável | Estado |
 |---|---|---|---|

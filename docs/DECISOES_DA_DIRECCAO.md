@@ -28,6 +28,8 @@
 | 16h24 | Preparar a base oficial para a v55, sem publicar o site |
 | 16h26 | Condição: nada que pare o site publicado; a alteração incompatível espera pela janela de publicação. Depois do fecho da Fase 6, abre a Fase 7, validação operacional |
 | 16h28 | Primeiro a Fase 6, depois avançar |
+| 16h35 | Fase 7 pronta hoje, sem esperar pelo Director nas escolhas técnicas |
+| 16h36 | **Autoriza publicar o site.** Não fala da 010, de estudantes reais nem de cobranças |
 
 ## Por decidir
 

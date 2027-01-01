@@ -4,7 +4,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 
 | Campo | Estado |
 |---|---|
-| Última actualização | 1 Jan 2027, 16h35 (Luanda), pela Frente 01 |
+| Última actualização | 1 Jan 2027, 16h45 (Luanda), pela Frente 01. **v55 publicada em `midas26.com` às 16h39**, sem a 010: `PUBLICACAO.md` |
 | Fase oficial | **Fase 6 encerrada** a 1 Jan 2027: `FASE_6_ENCERRAMENTO.md`, ramo `fase6/v55-estavel`. Segue-se a Fase 7, validação operacional: `FASE_7.md` |
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
@@ -29,7 +29,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | 010 | `010_numeracao_anual.sql`: numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Aplicada | Validada (ficheiro de `919676c`) |
 | 011 | `011_delegado_e_documentos.sql`: o delegado sabe quem pode assistir, sem valores; documentos, colocações, excepções e notas por unidade na Secretaria | Aplicada a 1 Jan 2027, 16h26 | Aplicada | Validada (ficheiro de `6884a37`) |
 
-Ordem: 006 → 007 → 008 → 009 → 010 → 011; reverte-se pela ordem contrária. A 010 só se aplica na janela de publicação, logo a seguir aos ecrãs novos: desliga o contador que o site publicado usa, e sem ela a v55 não numera declarações, estágios, talões, matrículas nem fechos.
+Ordem: 006 → 007 → 008 → 009 → 010 → 011; reverte-se pela ordem contrária. A v55 já está publicada, por isso a 010 deixou de ser incompatível com o site; espera pelo contabilista ou por decisão do Director. Sem ela, a v55 não numera declarações, estágios, talões, matrículas nem fechos.
 Nenhuma se aplica na base oficial sem autorização expressa do Director.
 
 **Efeito das 006 a 009 no site publicado** (`main`, `670fc18`), ensaiado em réplica só com o perfil da Direcção: 12 de 12 situações passam antes e 11 de 12 depois. A que muda é a eliminação de um recibo: o site antigo diz que o eliminou, mas a base recusa e o recibo volta ao reabrir. O site antigo não tem anulação; ela vem com a publicação da versão nova.
