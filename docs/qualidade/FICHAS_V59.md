@@ -207,7 +207,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Responsável | Frente 01 e 03 |
 | Causa | Turmas, disciplinas e unidades estavam ligadas pelo nome: mudar o nome de uma turma ou disciplina soltava notas, presenças, provas e avisos |
 | Correcção | Identificador permanente e operação única (017); uma turma com histórico não se apaga |
-| Evidência anterior | Lida no código; reprodução pedida à Frente 02 |
+| Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: o nome novo deixa nota, presença, prova e aviso no antigo |
 | Evidência posterior | Réplica com a 017, pelo ecrã: nome novo na turma, na disciplina e na unidade; notas, presenças e provas ligadas; o pagamento guarda a unidade da época |
 | Teste de regressão | `test/nomes.test.js`; `supabase/testes/017_identificadores.teste.sql` |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
@@ -220,7 +220,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Responsável | Frente 01 e 03 |
 | Causa | Guardar uma turma gravava a turma e depois cada ficha; a importação gravava linha a linha |
 | Correcção | gravar_turma e gravar_lote (017): cada pedido entra inteiro ou não entra |
-| Evidência anterior | Lida no código; reprodução pedida à Frente 02 |
+| Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: 0 estudantes na turma e 14 fichas com ela |
 | Evidência posterior | Importação de 1.200 estudantes e de 600 pagamentos com a resposta perdida a meio: nada em falta nem repetido, 20 dias fechados. Navegador fechado a meio: o lote aparece «Incompleto» e retira-se por inteiro. Turma com a resposta perdida: ecrã igual à base |
 | Teste de regressão | `supabase/testes/017_interrupcoes.sh`; ensaio de interrupção |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
@@ -233,8 +233,8 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Responsável | Frente 01 |
 | Causa | Sem espaço no navegador, a fila do que falta enviar não se gravava e ninguém era avisado |
 | Correcção | A fila continua em memória, avisa e pede para não fechar a página |
-| Evidência anterior | Lida no código |
-| Evidência posterior | Navegador sem espaço e sem rede: aviso no ecrã; gravado uma vez quando a rede volta. **Limite:** se a página for fechada à força nesse estado, o que falta enviar perde-se |
+| Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: energia cortada na importação de 120 estudantes deixa 11 ou 36, e o lote diz «Importado» |
+| Evidência posterior | O lote só diz «Importado» no fim. Navegador sem espaço e sem rede: aviso no ecrã; gravado uma vez quando a rede volta. **Limite:** se a página for fechada à força nesse estado, o que falta enviar perde-se |
 | Teste de regressão | Ensaio de interrupção |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
 
@@ -301,4 +301,17 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Réplica: a nota escrita e o texto da importação desapareciam |
 | Evidência posterior | Pauta, importação, matrícula e configurações: o texto fica depois de sair da janela e voltar |
 | Teste de regressão | Ensaio de duas sessões e de foco da janela |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |
+
+## N-71
+
+| Campo | |
+|---|---|
+| Gravidade | Média |
+| Responsável | Frente 01 |
+| Causa | Dois funcionários mudam o mesmo campo da mesma ficha: ficava o último valor e ninguém era avisado |
+| Correcção | Continua a ficar o último, mas quem grava depois vê durante 15 segundos o valor que a outra pessoa pusera |
+| Evidência anterior | Ensaio de interrupções da Frente 02, no código 82be8e7 |
+| Evidência posterior | Ficha e registo: aviso só a quem grava depois, também quando estava sem rede; sem aviso falso à mesma pessoa |
+| Teste de regressão | Ensaio de interrupções da Frente 02 |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |

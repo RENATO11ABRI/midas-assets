@@ -9,7 +9,7 @@
   var C = {};
 
   // ---- Toast ---------------------------------------------------------------
-  C.toast = function (msg, type) {
+  C.toast = function (msg, type, ms) {
     var host = document.getElementById("toastHost");
     var t = document.createElement("div");
     t.className = "toast " + (type || "");
@@ -18,7 +18,7 @@
     setTimeout(function () {
       t.style.transition = "opacity .3s"; t.style.opacity = "0";
       setTimeout(function () { t.remove(); }, 300);
-    }, 3200);
+    }, ms || 3200);
   };
 
   // ---- Modal ---------------------------------------------------------------

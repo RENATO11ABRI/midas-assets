@@ -150,6 +150,7 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-68 | P1 | Guardar a pauta ou as presenças repunha valores antigos por cima dos que outra pessoa acabara de gravar (Frente 01; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: só segue o que se alterou no ecrã |  |  |
 | N-69 | P1 | Duas pessoas na mesma turma: a segunda tirava o estudante que a primeira juntara. Nasceu na correcção da N-64, nunca publicada (Frente 01) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: seguem só as diferenças |  |  |
 | N-70 | P1 | Ao voltar à janela, a actualização automática apagava o que se escrevia na pauta, nas presenças e na importação, sem aviso (Frente 01; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: a página não se redesenha com texto por guardar |  |  |
+| N-71 | P2 | Dois funcionários mudam o mesmo campo da ficha: fica o último, sem aviso (Frente 02; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: quem grava depois é avisado do valor anterior |  |  |
 
 ## Melhoria P4
 
