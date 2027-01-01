@@ -398,31 +398,52 @@
       // O ano é o do dia em que o número se atribui; a contagem continua de um ano para o outro.
       return (prefixo || "MIDAS") + "-" + String(this.now()).slice(0, 4) + "-" + String(n).padStart(digitos || 4, "0");
     },
-    nextMatricula: function () {
-      var db = this.load();
-      var n = db.settings.seqMatricula++;
+    // Numeração anual: cada tipo de documento tem a sua sequência, que recomeça em 000001 no
+    // primeiro registo de cada ano civil (hora de Luanda). Um número dado não volta a ser usado.
+    PREFIXOS: { recibo: "REC", matricula: "MAT", estudante: "MIDAS", talao: "TAL", declaracao: "DEC", caixa: "CX", estagio: "EST" },
+    _serie: function (tipo, quando) {
+      var t = new Date(quando || this.now()).getTime();
+      return this.PREFIXOS[tipo] + "-" + new Date((isNaN(t) ? Date.now() : t) + 3600000).toISOString().slice(0, 4) + "-";
+    },
+    _numerosDe: function (tipo) {
+      var db = this.load(), regs = function (t) { return (db.registos || []).filter(function (r) { return r.tipo === t; }).map(function (r) { return r.numero; }); };
+      if (tipo === "recibo") return db.pagamentos.map(function (p) { return p.recibo; });
+      if (tipo === "talao") return db.pagamentos.map(function (p) { return p.talao; });
+      if (tipo === "estudante") return db.estudantes.map(function (e) { return e.matricula; });
+      if (tipo === "matricula") return db.estudantes.map(function (e) { return e.numMatricula; });
+      if (tipo === "caixa") return db.fechos.map(function (f) { return f.numero; });
+      return regs(tipo === "estagio" ? "colocacao" : "documento");
+    },
+    _seguinte: function (tipo, quando) {
+      var serie = this._serie(tipo, quando), s = this.load().settings, n = (s.seqAnual || {})[serie] || 0;
+      this._numerosDe(tipo).forEach(function (x) { x = String(x || ""); if (x.indexOf(serie) === 0) n = Math.max(n, Number(x.slice(serie.length)) || 0); });
+      return { serie: serie, n: n + 1 };
+    },
+    proximoNumero: function (tipo, quando) {
+      var p = this._seguinte(tipo, quando), s = this.load().settings;
+      (s.seqAnual = s.seqAnual || {})[p.serie] = p.n;
       this.save();
-      return this._fmtNum(db.settings.prefixoMatricula, n, db.settings.digitosMatricula);
+      return p.serie + String(p.n).padStart(6, "0");
     },
-    peekMatricula: function () {
-      var db = this.load();
-      return this._fmtNum(db.settings.prefixoMatricula, db.settings.seqMatricula, db.settings.digitosMatricula);
-    },
-    nextRecibo: function () {
-      var db = this.load();
-      var n = db.settings.seqRecibo++;
-      this.save();
-      return this._fmtNum(db.settings.prefixoRecibo, n, db.settings.digitosRecibo);
-    },
-    peekRecibo: function () {
-      var db = this.load();
-      return this._fmtNum(db.settings.prefixoRecibo, db.settings.seqRecibo, db.settings.digitosRecibo);
-    },
+    verNumero: function (tipo) { var p = this._seguinte(tipo); return p.serie + String(p.n).padStart(6, "0"); },
+    nextMatricula: function (quando) { return this.proximoNumero("estudante", quando); },
+    nextRecibo: function (quando) { return this.proximoNumero("recibo", quando); },
+    peekMatricula: function () { return this.verNumero("estudante"); },
+    peekRecibo: function () { return this.verNumero("recibo"); },
+    // Número a mostrar num pagamento: o do recibo; antes da confirmação, o do talão provisório.
+    numeroDoc: function (p) { return (p && (p.recibo || p.talao)) || ""; },
 
     // Alocação de número (assíncrona). No backend Supabase é substituída por um
     // contador atómico (RPC) que evita números repetidos entre dispositivos.
-    alocarMatricula: function () { return Promise.resolve(this.nextMatricula()); },
-    alocarRecibo: function () { return Promise.resolve(this.nextRecibo()); },
+    alocarNumero: function (tipo) { return Promise.resolve(this.proximoNumero(tipo)); },
+    alocarMatricula: function () { return this.alocarNumero("estudante"); },
+    alocarRecibo: function () { return this.alocarNumero("recibo"); },
+    gravarNovoEstudante: function (est) { return Promise.resolve(this.saveEstudante(est)); },
+    // Inscrição nova: o número do estudante fica para todo o percurso; o da matrícula é o do processo.
+    alocarInscricao: function () {
+      var self = this;
+      return this.alocarMatricula().then(function (n) { return self.alocarNumero("matricula").then(function (m) { return { matricula: n, numMatricula: m || "" }; }); });
+    },
 
     // ---- Emolumentos (cadastro com valor, categoria, curso/unidade…) -------
     categoriasEmolumento: function () { return CATEGORIAS_EMOLUMENTO.slice(); },
@@ -679,7 +700,11 @@
       if (this.diaFechadoPara(data, est.unidade || "")) {
         return Promise.reject(new Error("O caixa do dia " + dia + (est.unidade ? " (" + est.unidade + ")" : "") + " já está fechado — reabra o fecho desse dia para registar."));
       }
-      return this.alocarRecibo().then(function (numero) {
+      // Por confirmar: só tem número de talão. O do recibo é dado na confirmação.
+      var provisorio = extra.confirmado === undefined && this.cfgAcademico && this.cfgAcademico().confirmacaoObrigatoria;
+      return (provisorio ? this.alocarNumero("talao") : Promise.resolve("")).then(function (talao) {
+        return talao ? { talao: talao, recibo: "" } : self.alocarRecibo().then(function (r) { return { recibo: r }; });
+      }).then(function (num) {
         var itens = (extra.itens && extra.itens.length) ? extra.itens : null;
         var valorTotal = itens
           ? itens.reduce(function (s, it) { return s + (Number(it.valorPago) || 0); }, 0)
@@ -688,7 +713,7 @@
           ? (itens.length === 1 ? itens[0].emolumento : itens.map(function (it) { return it.emolumento; }).join(" + "))
           : (extra.emolumento || "Outros");
         var pag = {
-          recibo: numero,
+          recibo: num.recibo, talao: num.talao || undefined,
           estudanteId: est.id, estudanteNome: est.nome, matricula: est.matricula,
           contacto: est.contacto, curso: est.curso, periodo: est.periodo,
           unidade: est.unidade, tipoCurso: est.tipoCurso, duracao: est.duracao, regime: est.regime,
@@ -740,20 +765,26 @@
         if (!t) return;
         var k = Number(p.mesesPagos) || Math.max(1, Math.round(t / (Number(p.valorMensalidade) || unit || t))); jaPagos += k;
         var a = idxMes(p.mesReferencia);
-        if (ini != null && a != null && ini < a + k && a < ini + n) choque = p.recibo;
+        if (ini != null && a != null && ini < a + k && a < ini + n) choque = self.numeroDoc(p);
       });
-      if (choque) return { erro: "Este mês já está pago (recibo " + choque + ").", meses: 0 };
+      if (choque) return { erro: "Este mês já está pago (n.º " + choque + ").", meses: 0 };
       if (!plano && jaPagos + n > max) return { erro: "O valor ultrapassa as " + max + " mensalidades do curso (já pagas: " + jaPagos + ").", meses: 0 };
       return { erro: "", meses: n };
     },
+    // Dinheiro recebido: só o que a Direcção confirmou e não foi anulado. Critério único dos relatórios.
+    ehRecebido: function (p) { return !!p && p.confirmado !== false && !p.anulado; },
+    pagamentosRecebidos: function () { return this.pagamentos().filter(this.ehRecebido); },
     // Os anulados continuam na lista de pagamentos, com valor 0 e o valor original guardado
     // (D.anularPagamento está em financas-app.js).
     anulados: function () { return this.load().pagamentos.filter(function (p) { return p.anulado; }); },
     // Números de recibo em falta na sequência (gastos sem recibo registado).
     lacunasRecibos: function () {
-      var nums = this.load().pagamentos.map(function (p) { var m = String(p.recibo || "").match(/(\d+)$/); return m ? +m[1] : 0; });
-      var tem = {}, max = 0; nums.forEach(function (n) { tem[n] = 1; if (n > max) max = n; });
-      var f = []; for (var i = 1; i < max && f.length < 500; i++) if (!tem[i]) f.push(i);
+      var series = {}, f = [];
+      this.load().pagamentos.forEach(function (p) {
+        var m = String(p.recibo || "").match(/^(.*?)(\d+)$/); if (!m) return;
+        var x = series[m[1]] = series[m[1]] || { tem: {}, max: 0, casas: m[2].length }; x.tem[+m[2]] = 1; if (+m[2] > x.max) x.max = +m[2];
+      });
+      Object.keys(series).sort().forEach(function (k) { var x = series[k]; for (var i = 1; i < x.max && f.length < 500; i++) if (!x.tem[i]) f.push(k + String(i).padStart(x.casas, "0")); });
       return f;
     },
     // Resumo do caixa de um dia (por forma de pagamento, emolumento e funcionário).

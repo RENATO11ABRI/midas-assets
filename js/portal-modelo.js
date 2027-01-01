@@ -71,7 +71,7 @@
       // Tudo o que pagou: inscrição, estágios, documentos e mensalidades, do mais recente para o mais antigo.
       recibos: (o.pagamentos || []).filter(function (p) { return p.estudanteId === est.id; }).map(function (p) {
         return {
-          recibo: p.recibo || "", data: String(p.data || "").slice(0, 10), descricao: p.emolumento || p.tipoPagamento || "Pagamento",
+          recibo: p.recibo || p.talao || "", data: String(p.data || "").slice(0, 10), descricao: p.emolumento || p.tipoPagamento || "Pagamento",
           valor: Number(p.anulado ? p.valorOriginal : p.valorPago) || 0,
           estado: p.anulado ? "Anulado" : p.confirmado === false ? "A aguardar confirmação" : "Confirmado"
         };

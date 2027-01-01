@@ -124,7 +124,7 @@
         (podeImprimir ? ' <label class="btn btn-light btn-sm" style="cursor:pointer">Juntar comprovativo<input type="file" id="rcFicheiro" accept="image/jpeg,image/png,image/webp,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>' : "");
     }
     C.modal({
-      title: F.tituloDocumento(pag) + " " + pag.recibo,
+      title: F.tituloDocumento(pag) + " " + D.numeroDoc(pag),
       body: '<div id="rcComp" class="op-comp"><span class="help">A procurar comprovativos…</span></div><p id="rcErro" class="help" role="alert" style="color:var(--danger)"></p><div id="rcDoc">' + C.receiptHTML(pag) + "</div>",
       footer: '<button class="btn btn-light" id="rcClose">Fechar</button>' + (podeImprimir ? '<button class="btn btn-gold" id="rcPrint">Imprimir</button><button class="btn btn-primary" id="rcPdf">Guardar PDF</button>' : ""),
       onOpen: function () {
@@ -158,8 +158,8 @@
           }).then(function (v) { $("rcDoc").innerHTML = C.receiptHTML(Object.assign({}, pag, { _via: v })); return feito(); })
             .catch(function (e) { $("rcErro").textContent = "Não foi possível imprimir: " + e.message; }).then(function () { botao.disabled = false; });
         }
-        $("rcPrint").onclick = function () { numerar(this, function () { U.printElement("receiptDoc", "Recibo " + pag.recibo); }); };
-        $("rcPdf").onclick = function () { C.toast("A gerar o PDF…", "ok"); numerar(this, function () { return U.baixarPDF("receiptDoc", "Recibo " + pag.recibo); }); };
+        $("rcPrint").onclick = function () { numerar(this, function () { U.printElement("receiptDoc", "Recibo " + D.numeroDoc(pag)); }); };
+        $("rcPdf").onclick = function () { C.toast("A gerar o PDF…", "ok"); numerar(this, function () { return U.baixarPDF("receiptDoc", "Recibo " + D.numeroDoc(pag)); }); };
       }
     });
   };

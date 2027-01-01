@@ -332,12 +332,15 @@
         data: data, unidade: un, funcionario: func || "Todos",
         totais: resumo.totais, porEmol: resumo.porEmol, porFunc: resumo.porFunc,
         totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
-        recibos: resumo.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
+        recibos: resumo.recibos.map(function (p) { return { recibo: D.numeroDoc(p), estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
         observacoes: document.getElementById("fcObs").value || "",
         estado: "fechado", fechadoPor: a.nome || a.user, fechadoEm: U.agoraISO()
       };
-      Promise.resolve(D.gravarFecho ? D.gravarFecho(fecho) : D.saveFecho(fecho)).then(function () {
-        C.toast("Fecho de caixa guardado (" + un + ").", "ok"); V.renderFechosGuardados();
+      D.alocarNumero("caixa").then(function (n) {
+        if (n) fecho.numero = n;
+        return D.gravarFecho ? D.gravarFecho(fecho) : D.saveFecho(fecho);
+      }).then(function () {
+        C.toast("Fecho de caixa " + (fecho.numero ? fecho.numero + " " : "") + "guardado (" + un + ").", "ok"); V.renderFechosGuardados();
       }).catch(function (e) { C.toast(e.message, "err"); V.renderFechosGuardados(); });
     };
     // Constrói o documento de fecho a partir dos campos atuais.
@@ -349,7 +352,7 @@
         data: data, unidade: un, funcionario: func || "Todos", totais: resumo.totais,
         porEmol: resumo.porEmol, porFunc: resumo.porFunc,
         totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
-        recibos: resumo.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
+        recibos: resumo.recibos.map(function (p) { return { recibo: D.numeroDoc(p), estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
         observacoes: document.getElementById("fcObs").value || ""
       }) };
     };
@@ -497,7 +500,7 @@
       reader.readAsDataURL(file);
     };
     document.getElementById("logoRemover").onclick = function () {
-      pendingLogo = ""; document.getElementById("logoPrev").src = U.assetURL("assets/logo.svg");
+      pendingLogo = ""; document.getElementById("logoPrev").src = U.assetURL("assets/logo.png");
       C.toast("Logótipo será removido ao guardar.", "ok");
     };
     document.getElementById("formInst").addEventListener("submit", function (ev) {
@@ -505,13 +508,8 @@
       var fd = new FormData(ev.target);
       var s = D.db().settings;
       ["instituicao", "razaoSocial", "sistema", "slogan", "anoLetivo", "anoLectivo", "nif", "telefone", "whatsapp",
-        "email", "website", "endereco", "secretaria", "diretora", "directorGeral", "moeda",
-        "prefixoMatricula", "prefixoRecibo"].forEach(function (k) { s[k] = fd.get(k); });
+        "email", "website", "endereco", "secretaria", "diretora", "directorGeral", "moeda"].forEach(function (k) { s[k] = fd.get(k); });
       s.casasDecimais = parseInt(fd.get("casasDecimais"), 10);
-      s.digitosMatricula = parseInt(fd.get("digitosMatricula"), 10) || 4;
-      s.digitosRecibo = parseInt(fd.get("digitosRecibo"), 10) || 4;
-      s.seqMatricula = parseInt(fd.get("seqMatricula"), 10) || s.seqMatricula;
-      s.seqRecibo = parseInt(fd.get("seqRecibo"), 10) || s.seqRecibo;
       if (pendingLogo !== null) s.logoPrincipal = pendingLogo;
       D.save();
       applyAparencia();
@@ -704,10 +702,9 @@
         var prox = function () { okN++; passo(); };
         var falha = function () { passo(); };
         if (r._tipo === "estudante") {
-          D.alocarMatricula().then(function (num) {
-            D.saveEstudante({ matricula: num, nome: r.nome, contacto: r.contacto, curso: r.curso, bi: r.bi, whatsapp: r.whatsapp, periodo: r.periodo, unidade: r.unidade, tipoCurso: r.tipoCurso, regime: r.regime, dataMatricula: r.dataMatricula, estado: r.estado });
-            prox();
-          }).catch(falha);
+          D.alocarInscricao().then(function (num) {
+            return D.gravarNovoEstudante({ matricula: num.matricula, numMatricula: num.numMatricula, nome: r.nome, contacto: r.contacto, curso: r.curso, bi: r.bi, whatsapp: r.whatsapp, periodo: r.periodo, unidade: r.unidade, tipoCurso: r.tipoCurso, regime: r.regime, dataMatricula: r.dataMatricula, estado: r.estado });
+          }).then(prox).catch(falha);
         } else {
           var emo = D.emolumentosAtivos().filter(function (x) { return x.nome === r.emolumento || x.categoria === r.categoria; })[0];
           V._criarPagamento(r.est, { emolumentoId: emo ? emo.id : "", emolumento: r.emolumento, categoria: r.categoria, valorPago: r.valor, formaPagamento: r.forma, data: r.data }).then(prox).catch(falha);
@@ -894,11 +891,11 @@
       function prosseguir() {
       if (btn) { btn.disabled = true; btn.textContent = editing ? "A guardar…" : "A gerar…"; }
       // Nº de matrícula: edição mantém; nova matrícula aloca de forma atómica.
-      var numeroP = editing ? Promise.resolve(fd.get("matricula")) : D.alocarMatricula();
+      var numeroP = editing ? Promise.resolve({ matricula: fd.get("matricula"), numMatricula: (D.estudanteById(fd.get("id")) || {}).numMatricula }) : D.alocarInscricao();
       numeroP.then(function (numeroMat) {
         var est = {
           id: fd.get("id") || undefined,
-          matricula: numeroMat,
+          matricula: numeroMat.matricula, numMatricula: numeroMat.numMatricula || undefined,
           nome: nome, bi: fd.get("bi"), dataNascimento: fd.get("dataNascimento"),
           contacto: contacto, whatsapp: fd.get("whatsapp"), morada: fd.get("morada"),
           encarregado: fd.get("encarregado"), encarregadoContacto: fd.get("encarregadoContacto"),
@@ -915,7 +912,12 @@
           desconto: U.numInput(fd.get("desconto")),
           observacoes: fd.get("observacoes")
         };
-        D.saveEstudante(est);
+        return Promise.resolve(editing ? D.saveEstudante(est) : D.gravarNovoEstudante(est)).then(function (g) { est = g || est; seguir(est); });
+      }).catch(function (e) {
+        C.toast("Erro ao gravar a matrícula: " + (e && e.message ? e.message : e), "err");
+        restoreBtn();
+      });
+      function seguir(est) {
 
         // Conversão de lead → matrícula: liga e marca o lead como Matriculado.
         if (!editing && App._convertLeadId) {
@@ -933,7 +935,7 @@
         var valorPago = est.valorPago;
         var gerar = true; // dinheiro recebido tem sempre recibo
         if (!editing) limparRascunho();
-        var msg = editing ? "Alterações guardadas." : "Matrícula " + est.matricula + " gerada.";
+        var msg = editing ? "Alterações guardadas." : (est.numMatricula ? "Matrícula " + est.numMatricula + " gerada. Estudante n.º " : "Estudante n.º ") + est.matricula + ".";
         var finish = function () {
           App._lastFicha = est;
           document.getElementById("matPreview").innerHTML = C.fichaMatriculaHTML(est);
@@ -951,13 +953,10 @@
             categoria: emo ? emo.categoria : "Inscrição",
             valorPago: valorPago, formaPagamento: fd.get("formaPagamento"),
             funcionario: fd.get("funcionario"), data: U.agoraISO(), observacoes: fd.get("observacoes")
-          }).then(function (pag) { msg += (pag.confirmado === false ? " Talão provisório " : " Recibo ") + pag.recibo + " gerado."; finish(); },
+          }).then(function (pag) { msg += (pag.confirmado === false ? " Talão provisório " : " Recibo ") + D.numeroDoc(pag) + " gerado."; finish(); },
             function (err) { finish(); C.toast("A ficha ficou gravada, mas o pagamento NÃO foi registado: " + err.message, "err"); });
         } else { finish(); }
-      }).catch(function (e) {
-        C.toast("Erro ao gerar matrícula: " + (e && e.message ? e.message : e), "err");
-        restoreBtn();
-      });
+      }
       }
     }
 
@@ -1006,7 +1005,7 @@
   function exportPagamentosCSV() {
     var headers = ["Data", "Recibo", "Estudante", "Matrícula", "Curso", "Emolumento", "Forma", "Funcionário", "Valor"];
     var rows = D.pagamentos().sort(U.by("data")).map(function (p) {
-      return [U.dataPT(p.data), p.recibo, p.estudanteNome, p.matricula, p.curso, p.emolumento, p.formaPagamento, p.funcionario, U.num(p.valorPago)];
+      return [U.dataPT(p.data), D.numeroDoc(p), p.estudanteNome, p.matricula, p.curso, p.emolumento, p.formaPagamento, p.funcionario, U.num(p.valorPago)];
     });
     U.exportCSV("pagamentos-midas.csv", headers, rows);
     C.toast("CSV de pagamentos exportado.", "ok");

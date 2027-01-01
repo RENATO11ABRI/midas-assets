@@ -102,12 +102,17 @@
   D.confirmarPagamento = function (id) {
     var p = D.pagamentoById(id);
     if (!p) return null;
-    p.confirmado = true;
-    p.confirmadoPor = (D.auth() && (D.auth().nome || D.auth().user)) || "";
-    p.confirmadoEm = D.now();
+    var quem = { confirmado: true, confirmadoPor: (D.auth() && (D.auth().nome || D.auth().user)) || "", confirmadoEm: D.now() };
+    // O recibo definitivo nasce aqui. Com a base ligada, é ela que lhe dá o número: devolve uma promessa.
+    if (!p.recibo) {
+      if (D.confirmarNaBase) return D.confirmarNaBase(Object.assign({}, p, quem));
+      p.recibo = D.nextRecibo();
+    }
+    Object.assign(p, quem);
     return D.savePagamento(p);
   };
 
+  D.gravarNovoRegisto = function (o) { return Promise.resolve(D.saveRegisto(o)); };
   // Com a confirmação obrigatória ligada, um pagamento novo nasce "por confirmar".
   var _savePagBase = D.savePagamento;
   D.savePagamento = function (pag) {

@@ -24,7 +24,8 @@
       if (paraImpressao && st.logoImpressao) return st.logoImpressao;
       if (st.logoPrincipal) return st.logoPrincipal;
       if (paraImpressao && st.logoPrincipal) return st.logoPrincipal;
-      return U.assetURL("assets/logo.svg");
+      // Documentos: logótipo completo. Ecrãs: o símbolo, pequeno, sobre base branca.
+      return U.assetURL(paraImpressao ? "assets/logo.png" : "assets/simbolo-192.png");
     },
     num: function (v) {
       var n = Number(v) || 0;

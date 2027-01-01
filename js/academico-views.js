@@ -124,8 +124,14 @@
           if (erro) { document.getElementById("acadErro").textContent = erro; return; }
           var novo = Object.assign({}, atual, o, { tipo: spec.tipo });
           if (spec.antes) spec.antes(novo);
-          D.saveRegisto(novo);
-          C.closeModal(); C.toast("Guardado.", "ok"); V.acadRefresh();
+          var tipoNum = novo.numero ? "" : novo.tipo === "colocacao" ? "estagio" : novo.tipo === "documento" && novo.tipoDocumento === "Declaração" ? "declaracao" : "", bt = this;
+          bt.disabled = true;
+          (tipoNum ? D.alocarNumero(tipoNum) : Promise.resolve("")).then(function (n) {
+            if (n) novo.numero = n;
+            return tipoNum && !novo.id ? D.gravarNovoRegisto(novo) : D.saveRegisto(novo);
+          }).then(function (r) {
+            C.closeModal(); C.toast(tipoNum && r.numero ? "Guardado com o n.º " + r.numero + "." : "Guardado.", "ok"); V.acadRefresh();
+          }).catch(function (e) { bt.disabled = false; var el = document.getElementById("acadErro"); if (el) el.textContent = e.message; });
         };
       }
     });
@@ -253,7 +259,7 @@
     var cfg = D.cfgAcademico();
     var pend = D.pagamentosPorConfirmar();
     var linhas = pend.map(function (p) {
-      return [U.esc(p.recibo || "—"), U.esc(p.estudanteNome || nomeEst(p.estudanteId)), U.esc(p.emolumento || p.categoria || ""),
+      return [U.esc(D.numeroDoc(p) || "—"), U.esc(p.estudanteNome || nomeEst(p.estudanteId)), U.esc(p.emolumento || p.categoria || ""),
         kz(p.valorPago), U.dataPT(p.data), U.esc(p.unidade || ""), U.esc(p.funcionario || ""),
         pode("confirmar") ? btn("Confirmar", "confirmarPag", p.id, "btn-primary") : badge("A aguardar a Direcção", "warn")];
     });
@@ -305,12 +311,12 @@
       var f = D.faltasDe(c.id);
       var estado = f.suspenso && c.estado !== "Concluído" ? badge("Suspenso (" + f.faltas + " faltas)", "danger") : badge(c.estado || "Colocado", c.estado === "Concluído" ? "ok" : "info");
       var nota = c.nota === "" || c.nota == null ? "—" : (U.esc(String(c.nota)) + (c.notaPublicada ? "" : " (por publicar)"));
-      return [U.esc(nomeEst(c.estudanteId)), U.esc(c.tipoEstagio || ""), U.esc(nomeHosp(c.hospitalId)),
+      return [U.esc(c.numero || "—"), U.esc(nomeEst(c.estudanteId)), U.esc(c.tipoEstagio || ""), U.esc(nomeHosp(c.hospitalId)),
         U.dataPT(c.inicio) + " – " + U.dataPT(c.fim), estado, String(f.faltas), nota,
         pode("colocar") ? btn("Estado e nota", "colocacaoEstado", c.id) : ""];
     });
     return cartao("Hospitais", hospHTML, pode("hospitais") ? btn("Novo hospital", "novo:hospital", "", "btn-primary") : "") +
-      cartao("Estudantes colocados", tabela(["Estudante", "Tipo", "Hospital", "Período", "Estado", "Faltas", "Nota", ""], cols, "Ainda não há estudantes colocados."),
+      cartao("Estudantes colocados", tabela(["N.º do processo", "Estudante", "Tipo", "Hospital", "Período", "Estado", "Faltas", "Nota", ""], cols, "Ainda não há estudantes colocados."),
         (pode("colocar") ? btn("Colocar estudante", "colocar", "", "btn-primary") + " " : "") + btn("Lista para o hospital (sem telefones)", "listaEstagio"));
   };
 
@@ -434,10 +440,10 @@
 
   ABA.documentos = function () {
     var linhas = D.registos("documento").map(function (d) {
-      return [U.esc(nomeEst(d.estudanteId)), U.esc(d.tipoDocumento || ""), badge(d.estado || "", d.estado === "Entregue" ? "ok" : d.estado === "Pronto para levantar" ? "info" : "warn"),
+      return [U.esc(d.numero || "—"), U.esc(nomeEst(d.estudanteId)), U.esc(d.tipoDocumento || ""), badge(d.estado || "", d.estado === "Entregue" ? "ok" : d.estado === "Pronto para levantar" ? "info" : "warn"),
         U.esc(d.nota || ""), accoesLinha("documento", d)];
     });
-    return cartao("Certificados, declarações, carteiras e cartões", tabela(["Estudante", "Documento", "Estado", "Observação", ""], linhas, "Ainda não há documentos registados."),
+    return cartao("Certificados, declarações, carteiras e cartões", tabela(["N.º", "Estudante", "Documento", "Estado", "Observação", ""], linhas, "Ainda não há documentos registados."),
       pode("documentos") ? btn("Novo documento", "novo:documento", "", "btn-primary") : "");
   };
 
@@ -619,7 +625,11 @@
       C.confirm("Remover este registo?", function () { D.deleteRegisto(id); C.toast("Removido.", "ok"); V.acadRefresh(); }, { danger: true, yes: "Remover" });
       return;
     }
-    if (a === "confirmarPag" && pode("confirmar")) { D.confirmarPagamento(id); C.toast("Pagamento confirmado.", "ok"); V.acadRefresh(); return; }
+    if (a === "confirmarPag" && pode("confirmar")) {
+      Promise.resolve(D.confirmarPagamento(id)).then(function (p) { C.toast("Pagamento confirmado. Recibo " + (p ? p.recibo : "") + ".", "ok"); V.acadRefresh(); })
+        .catch(function (e) { C.toast("O pagamento não foi confirmado: " + e.message, "err"); });
+      return;
+    }
     if (a === "toggleConfirmacao" && pode("config")) { D.saveCfgAcademico({ confirmacaoObrigatoria: !D.cfgAcademico().confirmacaoObrigatoria }); V.acadRefresh(); return; }
     if (a === "colocar" && pode("colocar")) { colocar(); return; }
     if (a === "colocacaoEstado" && pode("colocar")) { colocacaoEstado(id); return; }

@@ -102,3 +102,12 @@ html.demo-sem-conta #app, html.demo-sem-conta #loginScreen { display: none !impo
 @media (max-width: 640px) { #opRoot .tabs { flex-wrap: nowrap; overflow-x: auto; } #opRoot .tab { white-space: nowrap; } }
 @media (max-width: 880px) { .content { padding: 0 0 48px; } .topbar { margin: 0; padding: 0 16px; } .page { padding: 18px 16px 40px; } }
 @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .kpi { padding: 12px; } .kpi .k-val { font-size: 16px; } .kpi .k-ico { display: none; } .tabs { flex-wrap: nowrap; overflow-x: auto; } .tab { white-space: nowrap; flex: 0 0 auto; } }
+
+/* Logótipo oficial (MIDAS 26): nunca se recolore nem se deforma; tem sempre base branca. */
+.logo, .demo-logo, .p-logo, #logoPrev, .org img { background: #fff; object-fit: contain; }
+.sidebar .logo { border-radius: 8px; box-shadow: none; }
+.doc-head .d-org .logo, .doc-org .logo { width: 62px; height: 62px; border-radius: 0; box-shadow: none; }
+.demo-logo { height: 76px; }
+.org img { height: 60px !important; }
+/* A etiqueta da via fica acima do título do documento, sem o tapar. */
+.via .via-label { position: static; display: table; margin: 0 0 8px auto; }
