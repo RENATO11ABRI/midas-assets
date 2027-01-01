@@ -273,3 +273,28 @@ Código ad80cf9 e, para a N-72 e a N-73, 1db97e2, com as migrações 016 e 017. 
 - **70.000 pagamentos:** contas e relatórios sem diferença. O relatório de pagamentos demora 5,5 s, acima do limite de 5 s, e o carregamento em dois computadores 16,6 s. Cortado pelo tempo limite do ensaio: faltaram a VOL-10 e metade da VOL-11.
 
 O «antes», no código publicado (v57) sobre a mesma base: falham N-65, N-66a, N-66c, N-66d, N-67, N-69b, N-70 e N-71. A N-68 não se reproduziu. N-66b e N-69 não têm «antes» válido, porque o guião chama funções que a v57 não tem.
+
+## v59: repetição na versão com as correcções N-74 a N-77 (1 Jan 2027, 2b55654)
+
+Réplica, só dados fictícios. Corrido neste commit, salvo indicação.
+
+| Ensaio | Resultado | Passagens |
+|---|---|---|
+| `testes-base.mjs` | 138 de 138 (136 numa das bases) | 4 |
+| `testes-volume.mjs`, 500 estudantes e 10.000 pagamentos | 12 de 12; 47.115.000 Kz iguais depois de dez alterações | 2 |
+| `testes-duas-sessoes.mjs`, N-65 a N-71 e N-75 | 26 de 26 | 1, mais 1 no 4019cf0 |
+| `testes-duas-sessoes.mjs`, N-76 a N-76e | 5 de 5 com fecho normal e 5 de 5 com fecho brusco | 1, mais 2 no 4019cf0 |
+| `testes-duas-sessoes.mjs`, N-77 | passa | 2 |
+| `testes-interrupcoes.mjs` | 21 de 21; a INT-3b (energia) só no 4019cf0 | 1, mais 1 no 4019cf0 |
+| `testes-estabilidade.mjs` | 32 de 34; falham N-52d e N-57b, limites declarados | 1, mais 2 no 4019cf0, das quais uma com 32 provas |
+| `testes-semana.mjs`, sete dias | 121 de 122, 0 Kz de diferença; a D1-05 falhou por causa do guião, já acertado, mas ainda não repetida | 1 |
+| Conjuntos antigos: módulos 27, importação 21, erros 17, operação 57, navegador 23, numeração 20, simultâneo 9, sessão 7, turmas 5 | sem falhas | 1 |
+| Bolsas e relatórios 15, contas 7, saídas 6 | sem falhas | 1, mais 1 no 4019cf0 |
+
+- **N-76, grave, corrigida:** com internet lenta, fechar a página depois de «guardadas» perdia a gravação a caminho, sem aviso. Aconteceu também sem corte simulado, na N-71 pela internet. O N-76d cobre a anulação de um pagamento; o N-76e, a mesma nota gravada duas vezes.
+- **N-77, média, corrigida:** um pagamento feito sem internet e recusado depois dava um aviso sem nome, valor nem motivo, e a Secretaria não podia abrir a lista das falhas.
+- **N-52e (teste obrigatório 6):** a base recusa à Secretaria um desconto na ficha, ao criar, ao alterar e por `fundir_estudante`.
+- **N-56b (teste obrigatório 8):** uma colocação paga aparece igual nos dois menus, na Direcção e na coordenação, e a mudança de estado também.
+- **Entrada lenta:** no `midas-staging`, com cerca de 6.000 fichas, entrar demora de 4,5 a 9 s. As fichas vêm em páginas de 1.000, uma atrás da outra: cerca de meio segundo por cada 1.000.
+
+Falhas que eram do guião e não do sistema, para quem repetir: esperas fixas com internet lenta (N-66d, N-67, N-68a, N-71, IMP-18); leitura só das primeiras 1.000 linhas da base (REC-01, REC-02, REL); BI sem o zero à esquerda a certas horas (semana); contacto procurado por um id que o sistema substitui (N-76b); avisos novos sem resposta do guião (NOT-02, RED-01, D1-05).
