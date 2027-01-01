@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, depois da auditoria operacional que abriu as falhas N-48 a N-60, e do ensaio de volume (N-61, N-62) e das revisões seguintes (N-63 a N-76). Estão corrigidas na v59, e a N-60 está aplicada na base oficial; os níveis só mudam quando a Frente 02 confirmar.
+Actualizado a 1 Jan 2027, pela Frente 01, depois da auditoria operacional que abriu as falhas N-48 a N-60, e do ensaio de volume (N-61, N-62) e das revisões seguintes (N-63 a N-77). Estão corrigidas na v59, e a N-60 está aplicada na base oficial; os níveis só mudam quando a Frente 02 confirmar.
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.
@@ -11,14 +11,14 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 | 1 | Matrículas e fichas | Validação pendente | Corrigir e testar de novo N-53, N-54, N-55 |
 | 2 | Estudantes: pesquisa, ficha, histórico | Validação pendente | Corrigir e testar de novo N-53 |
 | 3 | Cursos | 4 | Corrigir e testar N-48 e N-49; preços de sete cursos curtos (Director) |
-| 4 | Registo de pagamentos | Validação pendente | Corrigir e testar de novo N-51, N-52, N-60 |
+| 4 | Registo de pagamentos | Validação pendente | Corrigir e testar de novo N-51, N-52, N-60, N-77 |
 | 5 | Confirmação pela Direcção | 5 | Entrada em funcionamento com dados reais |
 | 6 | Talão provisório e recibo definitivo | 5 | Entrada em funcionamento com dados reais |
 | 7 | Anulação com motivo | 5 | Entrada em funcionamento com dados reais |
 | 8 | Recusa de pagamentos repetidos | 5 | Entrada em funcionamento com dados reais |
-| 9 | Fecho de caixa por unidade | Validação pendente | Corrigir e testar de novo N-51 |
+| 9 | Fecho de caixa por unidade | Validação pendente | Corrigir e testar de novo N-51, N-77 |
 | 10 | Tabela de preços, bolsas e descontos | Validação pendente | Corrigir e testar de novo N-52, N-60 |
-| 11 | Permissões por perfil e por unidade | Validação pendente | Corrigir e testar de novo N-50, N-57 |
+| 11 | Permissões por perfil e por unidade | Validação pendente | Corrigir e testar de novo N-50, N-57, N-77 |
 | 12 | Entrada da equipa e gestão de contas | Validação pendente | Corrigir e testar de novo N-59 |
 | 13 | Entrada do estudante com número e senha | Validação pendente | Corrigir e testar de novo N-59 |
 | 14 | Passagem de módulo | Validação pendente | Corrigir e testar de novo N-48 |

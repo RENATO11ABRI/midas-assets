@@ -1730,6 +1730,36 @@
         rows + "</tbody></table></div>";
     }).catch(function () { host.innerHTML = C.empty("", "Não foi possível ler os backups locais."); });
   };
+  // O que a base recusou, para quem o escreveu: está ao alcance de todos os perfis, a partir do indicador do menu.
+  V.verRecusas = function () {
+    var S = window.MidasSync, f = S.falhas();
+    if (!f.length) { C.closeModal(); C.toast("Não há recusas por tratar.", "ok"); return; }
+    var dinheiro = f.some(function (x) { return x.table === "pagamentos" && x.kind === "upsert"; });
+    C.modal({
+      title: "Recusas por tratar",
+      body: "<p>A base não aceitou " + (f.length === 1 ? "esta alteração" : "estas " + f.length + " alterações") + ". Nada disto está gravado nem entra nos totais.</p>" +
+        (dinheiro ? '<p class="help">Há dinheiro recebido que não está no sistema. Fale com a Direcção antes de o retirar da lista.</p>' : "") +
+        f.map(function (x, i) {
+          return '<div class="card mt" data-recusa="' + i + '"><strong>' + U.esc(D.descreverRecusa(x)) + '</strong><p class="help">Motivo: ' + U.esc(x.erro || "sem indicação") + "<br>Recusada em " + U.dataHoraPT(x.quando) + "</p>" +
+            '<button class="btn btn-primary btn-sm" data-recusa-repetir="' + i + '">Tentar de novo</button> <button class="btn btn-light btn-sm" data-recusa-tirar="' + i + '">Já tratei disto</button></div>';
+        }).join(""),
+      footer: '<button class="btn btn-light" id="rcsFechar">Fechar</button>',
+      onOpen: function (corpo) {
+        document.getElementById("rcsFechar").onclick = C.closeModal;
+        corpo.addEventListener("click", function (ev) {
+          var r = ev.target.getAttribute("data-recusa-repetir"), t = ev.target.getAttribute("data-recusa-tirar");
+          if (r !== null) { C.closeModal(); C.toast("A enviar de novo…", "ok"); S.reprocessarFalhas([f[+r]]).then(function () { S.rehidratar(true, true); }); }
+          if (t !== null) {
+            var d = D.descreverRecusa(f[+t]);
+            C.confirm("Retirar da lista: " + d + "? Faça-o só depois de a resolver. Fica registado no histórico quem a retirou.", function () {
+              if (window.MidasPerfil) window.MidasPerfil.registarAcesso("retirou uma recusa da lista: " + d + ". Motivo: " + (f[+t].erro || ""));
+              S.descartarFalhas([f[+t]]); C.toast("Retirada da lista.", "ok"); if (S.nFalhas()) V.verRecusas();
+            }, { yes: "Retirar" });
+          }
+        });
+      }
+    });
+  };
   V.renderFalhasSync = function () {
     var host = document.getElementById("falhasArea");
     if (!host || !window.MidasSync || !window.MidasSync.falhas) return;
@@ -1740,7 +1770,7 @@
       var o = op.obj || {};
       var ref = o.recibo || o.matricula || o.nome || o.id || op.id || "";
       return "<tr><td>" + U.dataHoraPT(op.quando) + "</td><td>" + U.esc(accao[op.kind] || op.kind) + "</td>" +
-        "<td>" + U.esc(op.table || "") + "</td><td><small>" + U.esc(String(ref)) + "</small></td>" +
+        "<td>" + U.esc(op.table || "") + "</td><td><small>" + U.esc(D.descreverRecusa ? D.descreverRecusa(op) : String(ref)) + "</small></td>" +
         "<td><small>" + U.esc(op.erro || "") + "</small></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Quando</th><th>Ação</th><th>Módulo</th><th>Registo</th><th>Motivo</th></tr></thead><tbody>' +
