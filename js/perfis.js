@@ -82,7 +82,7 @@
       if (window.MidasDemo) { window.MidasDemo.sair(); return; }
       // A saída só fica no histórico se a base a receber antes de a sessão acabar; sem rede, sai na mesma ao fim de 3 segundos.
       var fim = function () { location.reload(); };
-      Promise.race([Promise.resolve(D.acessoGravado), new Promise(function (ok) { setTimeout(ok, 3000); })]).then(function () {
+      Promise.race([Promise.all([D.acessoGravado, D.gravacoesEmCurso && D.gravacoesEmCurso()]), new Promise(function (ok) { setTimeout(ok, 3000); })]).then(function () {
         return window.Auth && window.Auth.logout && window.Auth.logout();
       }).then(fim, fim);
     },
