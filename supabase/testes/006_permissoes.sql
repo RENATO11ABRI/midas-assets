@@ -25,7 +25,8 @@ insert into public.pagamentos (id, dados) values
  ('t006_p', '{"id":"t006_p","recibo":"T006-1","estudanteId":"t006_a","unidade":"Zango 2","valorPago":12500,"data":"2026-02-01","categoria":"Propina","mesReferencia":"2026-02","confirmado":true}'),
  ('t006_q', '{"id":"t006_q","recibo":"T006-2","estudanteId":"t006_b","unidade":"Viana","valorPago":12500,"data":"2026-02-01","confirmado":false}'),
  ('t006_x', '{"id":"t006_x","recibo":"T006-3","estudanteId":"t006_a","unidade":"Zango 2","valorPago":500,"data":"2026-01-05","confirmado":true}');
-insert into public.registos (id, dados) values ('t006_n', '{"id":"t006_n","tipo":"nota","estudanteId":"t006_a","publicada":false,"p1":9}'), ('t006_d', '{"id":"t006_d","tipo":"devolucao","unidade":"Viana","valor":1}');
+insert into public.registos (id, dados) values ('t006_n', '{"id":"t006_n","tipo":"nota","estudanteId":"t006_a","publicada":false,"p1":9}'), ('t006_d', '{"id":"t006_d","tipo":"devolucao","unidade":"Viana","valor":1}'),
+  ('t006_s1', '{"tipo":"saldo_inicial","estudanteId":"t006_a","unidade":"Zango 2","valor":20000,"descricao":"interna"}'), ('t006_s2', '{"tipo":"devolucao","estudanteId":"t006_a","unidade":"Zango 2","valor":500,"motivo":"interno"}'), ('t006_s3', '{"tipo":"saldo_inicial","estudanteId":"t006_b","unidade":"Viana","valor":7}');
 
 set local role anon; select set_config('request.jwt.claims', '{}', true);
 select teste.igual('Sem sessão: estudantes', teste.conta('public.estudantes'), '0');
@@ -83,7 +84,8 @@ select teste.igual('Delegado: não altera notas', teste.tenta($$update public.re
 
 select teste.sou('00000000-0000-4000-8000-000000000009');  -- Estudante
 select teste.igual('Estudante: não lê tabelas', teste.conta('public.estudantes') || teste.conta('public.cursos') || teste.conta('public.registos') || teste.conta('public.pagamentos'), '0000');
-select teste.igual('Estudante: recebe só a sua ficha, sem BI', (select (d->'estudante'->>'nome') || coalesce(d->'estudante'->>'bi','') || jsonb_array_length(d->'registos') from public.portal_dados() d), 'TESTE A0');
+select teste.igual('Estudante: recebe só a sua ficha, sem BI', (select (d->'estudante'->>'nome') || coalesce(d->'estudante'->>'bi','') || jsonb_array_length(d->'registos') from public.portal_dados() d), 'TESTE A2');
+select teste.igual('Estudante: dívida anterior e devoluções só as suas, sem notas internas', (select string_agg((r->>'tipo') || (r->>'valor') || coalesce(r->>'descricao', r->>'motivo', ''), ',' order by r->>'tipo') from public.portal_dados() d, jsonb_array_elements(d->'registos') r), 'devolucao500,saldo_inicial20000');
 
 reset role; update public.perfis set trocar_senha = true where id = '00000000-0000-4000-8000-000000000009'; set local role authenticated;
 select teste.igual('Estudante por activar: não recebe dados', (select public.portal_dados()::text), '{"trocarSenha": true}');

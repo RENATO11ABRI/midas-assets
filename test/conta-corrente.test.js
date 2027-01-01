@@ -125,3 +125,14 @@ test("desenhar em lote dá os mesmos valores que a conta normal, e não guarda n
   db.registos.push({ id: "s2", tipo: "saldo_inicial", estudanteId: "L1", valor: 1000 });
   assert.strictEqual(D.saldoInicial("L1"), 4000);
 });
+
+test("cursos fora dos 18 meses: conta, Devedores e Situação dizem o mesmo", () => {
+  const criar = (o) => D.saveCurso(Object.assign({ nome: "TESTE " + Math.random(), tipo: "Curto", estado: "ativo" }, o)).nome;
+  const igual = (e) => { const c = conta(e), v = D.dividaVencida(e), s = D.situacao(e); assert.deepStrictEqual([v, s.divida], [c.vencida, c.vencida]); assert.ok(!s.bloqueado && !s.plano.multasGeradas); return c; };
+  const unico = novo({ curso: criar({ duracao: "4 semanas ou 8 sábados", valorTotal: 60000 }) }); // pagamento único: deve-se desde a matrícula
+  let c = igual(unico); assert.deepStrictEqual([c.vencida, c.futuras, c.saldo], [60000, 0, 60000]);
+  paga(unico, "Inscrição", 25000); c = igual(unico); assert.deepStrictEqual([c.vencida, c.saldo], [35000, 35000]);
+  const seis = novo({ curso: criar({ duracao: "6 meses", valorMensalidade: 10000 }) });
+  c = igual(seis); assert.ok(c.vencida > 0 && c.vencida % 10000 === 0); assert.strictEqual(c.saldo, 60000); assert.strictEqual(c.multas, 0);
+  D.saveRegisto({ tipo: "saldo_inicial", estudanteId: seis.id, valor: 3000 }); igual(seis);
+});

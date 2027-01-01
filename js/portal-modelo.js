@@ -57,7 +57,7 @@
     // ---- Pagamentos ----
     var faltasValor = colocacoes.reduce(function (s, c) { return s + c.faltasACobrar; }, 0);
     var estadoPag = plano.emAtraso > 0 ? "Em atraso" : plano.aguardarConfirmacao > 0 ? "A aguardar confirmação"
-      : (plano.dividaMultas + faltasValor) > 0 ? "Valores por pagar" : "Em dia";
+      : (plano.dividaMultas + faltasValor) > 0 || (o.conta && o.conta.vencida > 0) ? "Valores por pagar" : "Em dia";
     var pagamentos = {
       estado: estadoPag,
       total: plano.total + faltasValor,

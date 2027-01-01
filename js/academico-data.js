@@ -328,6 +328,12 @@
   };
 
   D._situacaoBase = function (est, hoje) {
+    // Multas e bloqueios são regra dos cursos de 18 meses. Nos outros, a dívida é a mesma da conta e dos Devedores.
+    var cur = est && est.curso ? D.cursoByNome(est.curso) : null;
+    if (cur && D._mesesDuracao(cur.duracao) !== Number(D.cfgAcademico().nMensalidades)) {
+      return { plano: Cob.plano({}), bloqueios: R.bloqueios(0, D.praticasDe(est, hoje).livre), excepcao: null, bloqueado: false, suspenso: false,
+        divida: _resumoAntigo(est).vencido, precoPorConfigurar: !(Number(cur.valorMensalidade) > 0) };
+    }
     var precoDe = D.precosDe(est), r = recebido(est);
     var plano = planoDe(est, hoje, precoDe, r.pags, r.multas);
     // Nenhum mês com preço: «Preço por configurar» — não se cobra nem se inventa valor.
@@ -368,7 +374,9 @@
     var desc = Number(est.desconto) || 0, v = k.vencido, f = k.futuro, a = Math.min(desc, v); v -= a; f -= Math.min(desc - a, f);
     return { vencido: v, futuro: f, total: v + f, desconto: desc };
   };
-  D.saldoDevedor = function (est, idx) { return comMensalidade(est) ? D.resumoCobranca(est).total : _saldoAntigo(est, idx) + (est ? D.saldoInicial(est.id) + D.dividaFaltas(est.id) : 0); };
+  // Curso com mensalidade mas sem valor total escrito: o total é a soma das linhas, como na conta.
+  function semTotal(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return !!c && !(Number(c.valorTotal) > 0); }
+  D.saldoDevedor = function (est, idx) { return comMensalidade(est) || semTotal(est) ? D.resumoCobranca(est).total : _saldoAntigo(est, idx) + (est ? D.saldoInicial(est.id) + D.dividaFaltas(est.id) : 0); };
   // Os oito valores da Direcção, mais os que os explicam. Conta e regra: MidasCobranca.contaCorrente.
   // `porConfigurar`: o curso ainda não tem mensalidade; a base mostrada não é o valor da formação.
   function tipoDaLinha(t) {
