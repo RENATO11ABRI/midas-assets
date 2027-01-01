@@ -1,5 +1,6 @@
 -- N-60: os seis tipos de pagamento com preço oficial (31/12/2026, docs/financeiro/PRECOS_OFICIAIS.md) que faltam na tabela de emolumentos.
--- ESTADO: POR APLICAR na base oficial. Precisa da autorização do Director.
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 18h21. Autorizada pelo Director às 18h18, com cópia externa antes (execução 53172135527, reposta igual: 20 tabelas, 230 linhas).
+-- Conferido depois: 26 emolumentos; os 20 que já existiam ficaram iguais; 0 estudantes e 0 pagamentos.
 -- Nomes, categorias e valores iguais aos de js/data.js. Só acrescenta: o que já existir, com qualquer valor, fica como está. Pode repetir-se.
 -- Reverter (enquanto não houver pagamentos com eles): delete from public.emolumentos where id like 'emo_n60_%';
 begin;
