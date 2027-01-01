@@ -1,9 +1,11 @@
 -- Correcção de valores na base oficial, para ficarem iguais a docs/financeiro/PRECOS_OFICIAIS.md (MIDAS-FIN-002).
 -- ESTADO: POR APLICAR. Exige autorização própria do Director: a das migrações 006 a 009 não a cobre.
--- Só muda os 11 registos abaixo, e só se tiverem o valor lido a 1 Jan 2027; se algum for outro, pára sem mudar nada.
+-- Muda 12 preços em 11 registos e põe certificados e declaração sem emolumento (decisão de 31 Dez 2026, 14:47).
+-- Só mexe se cada registo tiver o valor lido a 1 Jan 2027; se algum for outro, pára sem mudar nada.
+-- No site antigo, a aptidão para a defesa ainda pede o certificado pago: desligar lá esse critério se ele continuar em uso.
 -- Recusa-se a correr se já houver pagamentos: nesse caso o preço muda-se no sistema, com data de entrada em vigor.
--- Antes: select copias.criar('manual');   Reverter: trocar «de» com «para» na lista e voltar a correr.
--- Fica de fora, por decidir: certificado (59.998), termo de frequência, júri, sala, defesa, exame prático e os sete cursos curtos.
+-- Antes: select copias.criar('manual');   Reverter: trocar «de» com «para» nas duas listas e voltar a correr.
+-- Fica de fora, por decidir: termo de frequência, júri, sala, defesa, exame prático e os sete cursos curtos.
 begin;
 do $$
 declare x record; n int; feitos int := 0;
@@ -29,6 +31,17 @@ begin
     if n <> 1 then raise exception '%, %: esperava 1 registo com %, encontrei %. Nada foi alterado.', x.nome, x.campo, x.de, n; end if;
     feitos := feitos + 1;
   end loop;
-  raise notice '% valores corrigidos', feitos;
+  for x in select * from (values
+    ('Certificado de Fim do Curso',   59998, 0, 'ativo',   'inativo'),
+    ('Certificado de Participação',       0, 0, 'ativo',   'inativo'),
+    ('Declaração',                    10000, 0, 'inativo', 'inativo')
+  ) v(nome, de, para, estado_de, estado_para) loop
+    update public.emolumentos set dados = dados || jsonb_build_object('valor', x.para, 'estado', x.estado_para)
+      where dados->>'nome' = x.nome and (dados->>'valor')::numeric = x.de and dados->>'estado' = x.estado_de;
+    get diagnostics n = row_count;
+    if n <> 1 then raise exception '%: esperava 1 registo com % e %, encontrei %. Nada foi alterado.', x.nome, x.de, x.estado_de, n; end if;
+    feitos := feitos + 1;
+  end loop;
+  raise notice '% correcções feitas', feitos;
 end $$;
 commit;

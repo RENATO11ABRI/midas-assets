@@ -48,8 +48,11 @@ Lido na base `escola-gestao` a 1 Jan 2027. Nada foi alterado. Não há estudante
 | Total de Enfermagem, Farmácia e Análises Clínicas | 235.000 Kz | 242.500 Kz |
 | Técnico de Fisioterapia: mensalidade e total | 0 e 0 | 12.500 e 242.500 Kz |
 | Estágio Curricular | 60.000 Kz | 70.000 Kz |
+| Certificado de Fim do Curso | 59.998 Kz, activo | Sem emolumento: 0 e inactivo |
+| Certificado de Participação | 0, activo | 0 e inactivo |
+| Declaração | 10.000 Kz, inactiva | 0 e inactiva |
 | Inscrição, Preliminar, Túnica, Aula Prática, Fascículo, Cartão (segunda via) | 0 | 17.500, 35.000, 20.000, 10.000, 18.000 e 2.500 Kz |
 
-Correcção pronta em `supabase/correccoes/precos_oficiais.sql`: 12 valores em 11 registos, ensaiada em réplica (aplicar, repetir, reverter, valor inesperado, base com pagamentos). **Por aplicar: falta a autorização do Director.**
+Correcção pronta em `supabase/correccoes/precos_oficiais.sql`: 14 registos (12 preços, mais certificados e declaração sem emolumento), ensaiada em réplica (aplicar, repetir, reverter, valor inesperado, base com pagamentos). **Por aplicar: falta a autorização do Director.**
 
-**Por decidir:** a base oficial e `js/data.js` guardam Certificado de Fim do Curso a 59.998 Kz, activo. A 31 Dez (C 14:47) o Director decidiu que o certificado não tem emolumento no sistema. Vêm de Junho de 2026, sem confirmação na tabela acertada: Termo de Frequência 49.997, Mesa do Júri 19.999, Sala da Defesa 10.998, Emolumentos da Defesa 150.000 e Exame Prático 16.000. A Declaração (10.000) está inactiva na base oficial.
+**Por confirmar pelo Director:** vêm de Junho de 2026 e não estão na tabela acertada Termo de Frequência 49.997, Mesa do Júri 19.999, Sala da Defesa 10.998, Emolumentos da Defesa 150.000 e Exame Prático 16.000. A correcção não lhes mexe.
