@@ -1,0 +1,21 @@
+# Regras de cobrança da mensalidade
+
+Decisões do Director: `docs/decisoes-estagios-portal.md`. Cálculo: `js/cobranca.js` e `js/precos.js`.
+
+- 18 mensalidades seguidas, incluindo pausas e estágio. A primeira vence no dia 10 do mês seguinte ao início das aulas.
+- Só se paga a mensalidade inteira; podem pagar-se meses adiantados, sem desconto.
+- Multa a seguir ao dia 10, ou ao primeiro dia útil seguinte.
+
+## Tabela de preços (Finanças › Preços por curso)
+- Uma regra aplica-se a um curso e, se for preciso, a um módulo, uma geração ou uma unidade. Uma excepção aplica-se a um estudante e exige motivo.
+- Ganha a mais específica: excepção, módulo, geração, unidade, curso. Sem regra, vale a mensalidade base do curso.
+- Uma regra nasce «Por confirmar» e só conta depois de confirmada pelo Director ou pela Directora Administrativa.
+- O preço de um mês é o que está em vigor no dia em que esse mês vence.
+- Um pagamento vale pelo preço conhecido no dia em que foi feito: subir o preço não reabre meses já pagos.
+- Uma regra confirmada não se altera nem se apaga. Revoga-se, com motivo e de hoje em diante, e cria-se outra. É esse o histórico.
+- Os preços por módulo exigem «Meses por módulo». O valor não está decidido, por isso vem vazio.
+- Nas entradas até Setembro de 2026, sem geração na ficha, a geração é o ano de entrada (Midas25, Midas26). Depois disso, indica-se na turma.
+
+## Limites conhecidos
+- Se um estudante mudar de unidade ou de geração, os meses por pagar passam ao preço novo, incluindo os vencidos. Só importa se houver preços por unidade ou geração; resolve-se com o histórico de transferências.
+- A migração `008_tabela_de_precos.sql` não está aplicada. Até lá, a base ainda não impede a alteração de um preço confirmado.

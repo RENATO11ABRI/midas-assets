@@ -5,7 +5,7 @@
    - Pedidos a terceiros (Supabase, fontes, CDN): passam à rede (não cacheados aqui).
    Os dados do utilizador são geridos pela aplicação (localStorage + fila de
    sincronização do Supabase), não pelo service worker. */
-var CACHE = "midas-2026-v34";
+var CACHE = "midas-2026-v35";
 var SHELL = [
   "./",
   "./index.html",
@@ -19,12 +19,14 @@ var SHELL = [
   "./js/views.js",
   "./js/crm-views.js",
   "./js/cobranca.js",
+  "./js/precos.js",
   "./js/regras.js",
   "./js/academico-data.js",
   "./js/academico-views.js",
   "./js/financas.js",
   "./js/perfis.js",
   "./js/financas-app.js",
+  "./js/precos-app.js",
   "./js/importar.js",
   "./js/importar-app.js",
   "./js/exportar.js",
