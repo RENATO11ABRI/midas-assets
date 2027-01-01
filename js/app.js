@@ -1277,7 +1277,9 @@
       if (App._skipHash && App._skipHash === location.hash) { App._skipHash = null; App._pedida = null; return; }
       // Menu ou botão de recuar com dados por guardar: fica-se na página até haver resposta.
       var pedida = App._pedida === location.hash; App._pedida = null;
-      if (!pedida && location.hash !== "#" + App.current && C.porGuardar()) {
+      // Perfil sem esse menu: o endereço já voltou ao da página aberta. Não se sai, por isso não se redesenha.
+      if (!pedida && location.hash === "#" + App.current && C.porGuardar()) return;
+      if (!pedida && C.porGuardar()) {
         var destino = (location.hash || "#dashboard").slice(1);
         App._skipHash = "#" + App.current; location.hash = App._skipHash;
         C.antesDeSair(function () { App.navigate(destino, null, true); });
