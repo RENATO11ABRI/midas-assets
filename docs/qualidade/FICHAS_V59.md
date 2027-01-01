@@ -353,4 +353,17 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, no 1db97e2 (N-70c): 2 marcas antes, 0 depois, 0 gravadas. Por ensaiar na v57 |
 | Evidência posterior | Réplica da Frente 01, com 2,5 s de atraso: 2 marcas antes, 2 depois, 2 gravadas |
 | Teste de regressão | N-70c, no ensaio de duas sessões da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02: duas passagens na réplica e duas pela internet |
+
+## N-75
+
+| Campo | |
+|---|---|
+| Gravidade | Média |
+| Responsável | Frente 01 |
+| Causa | Mudar de turma, data, módulo, disciplina, separador ou menu redesenhava a página sem olhar para as presenças e as notas por guardar |
+| Correcção | Pergunta «Há dados por guardar»: ficar, sair sem guardar ou guardar e continuar. Vale também para as regras do Académico, para as fichas abertas na própria página, para o botão de recuar e para fechar a página. Uma sessão que expira fecha na mesma, e a entrada diz o que ficou por guardar |
+| Evidência anterior | Frente 02, no 554175b: marca e nota perdidas sem aviso em quatro de quatro passagens, duas na réplica e duas pela internet. Por ensaiar na v57 |
+| Evidência posterior | Réplica da Frente 01: 13 de 13 verificações, com presenças, notas, menu, recuar, nota inválida e sessão expirada |
+| Teste de regressão | N-75a e N-75b, no ensaio da Frente 02 |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
