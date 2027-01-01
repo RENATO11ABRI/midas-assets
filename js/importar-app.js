@@ -10,14 +10,14 @@
   var st = V._impState = { cat: "estudantes", texto: "", tabela: null, res: null, ficheiro: "" };
   var XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
   function hoje() { return U.hoje ? U.hoje() : new Date().toISOString().slice(0, 10); }
-  function podeCat(cat) { return ["pagamentos", "dividas", "funcionarios", "professores"].indexOf(cat) < 0 || P.direccao(); }
+  function podeCat(cat) { return ["pagamentos", "dividas", "funcionarios", "professores", "notas", "faltas", "estagios"].indexOf(cat) < 0 || P.direccao(); }
   function existentes() { var db = D.load(); return { estudantes: db.estudantes, pagamentos: db.pagamentos, cursos: db.cursos, unidades: db.unidades || [], formas: db.formasPagamento || [],
     turmas: D.registos("turma"), pessoal: D.registos("pessoal"), colocacoes: D.registos("colocacao") }; }
   function analisar() { st.res = st.tabela ? I.preparar(st.cat, st.tabela, existentes()) : null; }
 
   /* ---- Importar um lote ---- */
   D.importarLote = function (res, ficheiro) {
-    if (!podeCat(res.categoria)) throw new Error("Só a Direcção importa pagamentos.");
+    if (!podeCat(res.categoria)) throw new Error("Só a Direcção importa esta categoria.");
     var lote = D.saveRegisto({ tipo: "lote", categoria: res.categoria, ficheiro: ficheiro || "", linhas: res.validas.length, valor: res.totais.valor || 0, unidade: P.unidade(), estado: "Importado", recusadas: res.erros.length + res.duplicados.length });
     var dias = {}, antes = [];
     res.validas.forEach(function (v) {
@@ -69,22 +69,27 @@
   D.reverterLote = function (id) {
     var lote = D.registoById(id); if (!lote || lote.estado !== "Importado") throw new Error("Este lote não pode ser revertido.");
     if (!P.direccao() && lote.criadoPor !== P.nome()) throw new Error("Só quem importou ou a Direcção reverte o lote.");
-    var db = D.load(), presos = 0;
+    if (D.apagarLote && !P.direccao()) throw new Error("Com a base ligada, só a Direcção reverte um lote.");
+    var db = D.load(), presos = 0, fora = { estudantes: [], pagamentos: [], fechos: [], registos: [] };
+    function tirar(tabela, sai) { db[tabela] = (db[tabela] || []).filter(function (x) { if (!sai(x)) return true; fora[tabela].push(x.id); return false; }); }
     if (lote.categoria === "estudantes") {
-      db.estudantes = db.estudantes.filter(function (e) {
-        if (e.lote !== id) return true;
+      tirar("estudantes", function (e) {
+        if (e.lote !== id) return false;
         var usa = db.pagamentos.some(function (p) { return p.estudanteId === e.id; }) || (db.registos || []).some(function (r) { return r.estudanteId === e.id; });
-        if (usa) { presos++; return true; } return false;
+        if (usa) { presos++; return false; } return true;
       });
     }
     (lote.antes || []).forEach(function (a) {   // matrículas: repõe o que estava antes
       var e = db.estudantes.filter(function (x) { return x.id === a.id; })[0]; if (!e) return;
       Object.keys(a).forEach(function (k) { if (k !== "id") e[k] = a[k]; });
+      D.saveEstudante(e);
     });
-    db.pagamentos = db.pagamentos.filter(function (p) { return p.lote !== id; });
-    db.fechos = (db.fechos || []).filter(function (f) { return f.lote !== id; });
-    db.registos = (db.registos || []).filter(function (r) { return r.lote !== id || r.id === id; });
+    // Só saem linhas importadas; a base guarda a cópia de cada uma no histórico (auditoria).
+    tirar("pagamentos", function (p) { return p.lote === id; });
+    tirar("fechos", function (f) { return f.lote === id; });
+    tirar("registos", function (r) { return r.lote === id && r.id !== id; });
     D.save();
+    if (D.apagarLote) D.apagarLote(fora);
     lote.estado = "Revertido"; lote.revertidoPor = P.nome(); lote.revertidoEm = D.now(); lote.naoRemovidos = presos;
     D.saveRegisto(lote);
     return lote;

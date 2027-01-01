@@ -53,7 +53,7 @@
     horarios: ["Manhã I (08h–10h)", "Manhã II (10h–12h)", "Tarde (13h–15h)", "Sábado (09h–12h)"],
     tiposDocumento: ["Certificado", "Declaração", "Carteira profissional", "Cartão"],
     estadosDocumento: ["Pedido", "Em preparação", "Pronto para levantar", "Entregue"],
-    confirmacaoObrigatoria: false,
+    confirmacaoObrigatoria: true,
     mesesPorModulo: 0, // 0 = por definir pela Direcção; só é preciso para preços por módulo
     precos: {}
   };
@@ -94,6 +94,19 @@
         !(pag.id && D.pagamentoById(pag.id))) pag.confirmado = false;
     return _savePagBase.call(D, pag);
   };
+
+  // Índice por estudante: sem ele, Devedores com milhares de estudantes demorava 11 s.
+  var _idx = null, _idxRef = null, _idxN = -1;
+  D.pagamentosDeEstudante = function (estId) {
+    var arr = D.load().pagamentos;
+    if (_idxRef !== arr || _idxN !== arr.length) {
+      _idx = {}; arr.forEach(function (p) { (_idx[p.estudanteId] = _idx[p.estudanteId] || []).push(p); });
+      _idxRef = arr; _idxN = arr.length;
+    }
+    return (_idx[estId] || []).slice();
+  };
+  var _savePagIdx = D.savePagamento;
+  D.savePagamento = function (p) { _idxN = -1; return _savePagIdx.call(D, p); };
 
   // Linhas de um pagamento (um recibo pode ter vários emolumentos).
   function linhas(p) {
@@ -187,6 +200,12 @@
     if (soma < valor) return "O valor ultrapassa as mensalidades que faltam ao estudante (" + soma + " Kz).";
     return "A mensalidade só se paga inteira. A próxima (" + l[0].n + ".ª) é de " + l[0].valor + " Kz" + (l[1] ? "; duas são " + (l[0].valor + l[1].valor) + " Kz." : ".");
   };
+  // Quantas mensalidades inteiras paga `valor` (0 se não forem inteiras).
+  D.contarMensalidades = function (est, valor, quando) {
+    var l = D.mensalidadesAPagar(est, quando) || [], soma = 0;
+    for (var i = 0; i < l.length && soma < valor; i++) soma += l[i].valor;
+    return soma === valor ? i : 0;
+  };
   // O formulário do curso não traz o histórico nem a vigência: conserva-os e regista a mudança de preço.
   var _saveCursoBase = D.saveCurso;
   D.saveCurso = function (c) {
@@ -222,14 +241,49 @@
     };
   };
 
+  /* ---- Uma só conta da dívida ------------------------------------------
+     Devedores, ficha, extracto, carnê e Situação usam o mesmo cálculo. Os cursos
+     sem mensalidade mantêm o cálculo antigo. */
+  var _mapaAntigo = D.mapaPropinas.bind(D), _saldoAntigo = D.saldoDevedor.bind(D), _resumoAntigo = D.resumoCobranca.bind(D);
+  function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && D._mesesDuracao(c.duracao) === D.cfgAcademico().nMensalidades && temPreco(est, c) ? c : null; }
+  // Mensalidade base no curso ou, sem ela, algum preço confirmado que se aplique a este estudante.
+  function temPreco(est, c) { return Number(c.valorMensalidade) > 0 || (D.registos("preco").some(function (r) { return r.cursoId === c.id && r.estado === "Confirmado"; }) && !D._situacaoBase(est).precoPorConfigurar); }
+  function contas(est) {
+    var c = comMensalidade(est); if (!c) return null;
+    var s = D.situacao(est), dev = (Number(c.valorInscricao) || 0) + (Number(c.valorMatricula) || 0);
+    var pi = D.pagoPor(est.id, ["inscri", "matricula"]), pago = pi.confirmado + pi.porConfirmar;
+    var insc = Math.max(0, dev - pago), fut = 0;
+    s.plano.itens.forEach(function (i) { if (i.estado === "A vencer") fut += i.valor; });
+    return { s: s, dev: dev, pagoInsc: Math.min(pago, dev), insc: insc, vencido: insc + s.divida, futuro: fut };
+  }
+  D.resumoCobranca = function (est) {
+    var k = contas(est); if (!k) return _resumoAntigo(est);
+    var desc = Number(est.desconto) || 0, v = k.vencido, f = k.futuro, a = Math.min(desc, v); v -= a; f -= Math.min(desc - a, f);
+    return { vencido: v, futuro: f, total: v + f, desconto: desc };
+  };
+  D.saldoDevedor = function (est, idx) { return comMensalidade(est) ? D.resumoCobranca(est).total : _saldoAntigo(est, idx); };
+  D.mapaPropinas = function (est) {
+    var k = contas(est); if (!k) return _mapaAntigo(est);
+    var nome = { "Paga": "Pago", "Em atraso": "Atrasado", "A vencer": "Em Falta" }, itens = [];
+    if (k.dev) itens.push({ categoria: "Inscrição", descricao: "Inscrição", valorPrevisto: k.dev, vencimento: "", valorPago: k.pagoInsc, saldo: k.insc, estado: k.insc ? (k.pagoInsc ? "Parcial" : "Em Falta") : "Pago" });
+    k.s.plano.itens.forEach(function (i) { var pg = i.estado === "Paga" || i.estado === "A aguardar confirmação";
+      itens.push({ categoria: "Propina", descricao: "Mensalidade " + i.n, valorPrevisto: i.valor, vencimento: i.vencimento, valorPago: pg ? i.valor : 0, saldo: pg ? 0 : i.valor, estado: nome[i.estado] || i.estado }); });
+    if (k.s.plano.multasGeradas) itens.push({ categoria: "Multa", descricao: "Multas por atraso", valorPrevisto: k.s.plano.multasGeradas, vencimento: "", valorPago: k.s.plano.multasPagas, saldo: k.s.plano.dividaMultas, estado: k.s.plano.dividaMultas ? "Atrasado" : "Pago" });
+    var prev = itens.reduce(function (s, i) { return s + i.valorPrevisto; }, 0);
+    return { itens: itens, totalPrevisto: prev, totalPago: itens.reduce(function (s, i) { return s + i.valorPago; }, 0), totalDivida: k.vencido + k.futuro };
+  };
+
   // Estágio: pode ser colocado?
   D.avaliarColocacao = function (est, tipo, hoje) {
     var cfg = D.cfgAcademico();
     var sit = D.situacao(est, hoje);
     var chave = D._normNome(tipo);
     var pago = D.pagoPor(est.id, [chave]).confirmado;
-    // Pagamentos lançados só como "Estágio" (sem o tipo) também contam.
-    if (!pago) pago = D.pagoPor(est.id, ["estagio"]).confirmado;
+    // Um estágio pago só serve para esse estágio. Lançamentos antigos sem o tipo
+    // ("Estágio") contam apenas se não indicarem outro.
+    if (!pago) D.pagamentosDeEstudante(est.id).forEach(function (p) {
+      if (D.pagamentoConfirmado(p)) linhas(p).forEach(function (l) { if (/^(estagio ?)+$/.test(D._normNome(l.texto))) pago += l.valor; });
+    });
     return R.podeColocar({
       tipo: tipo, estudante: { estado: est.estado, delegado: !!est.delegado },
       pagoConfirmado: pago, mensalidadesEmAtraso: sit.plano.emAtraso,

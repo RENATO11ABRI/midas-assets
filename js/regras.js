@@ -77,7 +77,7 @@
   function notaDisciplina(n, config) {
     var c = cfg(config);
     n = n || {};
-    var tem = function (v) { return v !== null && v !== undefined && v !== "" && !isNaN(Number(v)); };
+    var tem = function (v) { return v !== null && v !== undefined && v !== "" && !isNaN(Number(v)) && Number(v) >= 0 && Number(v) <= 20; };
     if (!tem(n.p1) || !tem(n.p2) || !tem(n.exame)) {
       return { media: null, final: null, estado: "Em curso", recurso: false };
     }

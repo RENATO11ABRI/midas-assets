@@ -38,20 +38,13 @@
     if (/propina|mensalidade/.test(norm(textos)) && curso && F.precoDoCurso(curso).porConfigurar && D.situacao(est).precoPorConfigurar) {
       return Promise.reject(new Error("O curso «" + est.curso + "» está com «Preço por configurar». A Direcção tem de definir a mensalidade antes de se cobrar."));
     }
-    var mens = (itens || [extra]).filter(function (it) { var t = norm((it.categoria || "") + " " + (it.emolumento || "")); return /propina|mensalidade/.test(t) && !/multa/.test(t); })
-      .reduce(function (s, it) { return s + (Number(it.valorPago) || 0); }, 0);
-    var erroMens = D.erroMensalidade(est, mens, extra.data || "");
-    if (erroMens) return Promise.reject(new Error(erroMens));
     var valor = itens ? itens.reduce(function (s, it) { return s + (Number(it.valorPago) || 0); }, 0) : (Number(extra.valorPago) || 0);
     var resumo = itens ? (itens.length === 1 ? itens[0].emolumento : itens.map(function (it) { return it.emolumento; }).join(" + ")) : (extra.emolumento || "Outros");
     var novo = { estudanteId: est.id, valorPago: valor, emolumento: resumo, mesReferencia: extra.mesReferencia || "", formaPagamento: extra.formaPagamento || "",
       data: extra.data || D.now(), chaveOperacao: extra.chaveOperacao || "", referencia: extra.referencia || "" };
     var rep = extra.permitirRepetido ? null : F.repetido(D.pagamentos(), novo);
     if (rep) return Promise.reject(new Error("Este pagamento já foi registado (n.º " + rep.recibo + "). Não foi lançado de novo."));
-    return _criar.call(D, est, extra).then(function (p) {
-      if (extra.chaveOperacao) { p.chaveOperacao = extra.chaveOperacao; D.savePagamento(p); }
-      return p;
-    });
+    return _criar.call(D, est, extra);
   };
 
   // Caixa de um intervalo (a Secretaria só vê a sua unidade).
