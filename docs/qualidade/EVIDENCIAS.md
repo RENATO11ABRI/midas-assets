@@ -1,0 +1,211 @@
+# Evidências dos testes da Frente 02
+
+Versão: **integração v38**, commit `66d2091`. Data: 1 Jan 2027, 13h25 (Luanda). Base de testes local, só com dados fictícios.
+Resumo e leitura por módulo: `TESTES.md`.
+
+## Como repetir
+
+```
+bash supabase/staging/local/arrancar.sh                     # base nova, com as migrações 001 a 009
+node supabase/staging/local/testes-base.mjs                 # permissões, com uma sessão real por perfil
+npm i --prefix /tmp/midas-testes playwright-core
+node supabase/staging/local/testes-navegador.mjs            # percurso entre computadores e telemóvel
+node supabase/staging/local/testes-erros.mjs                # erros humanos, rede, módulo, A4, preços, reconciliação
+node --test
+bash supabase/staging/local/arrancar.sh limpar
+```
+
+Correr por esta ordem, numa base nova. O navegador indica-se em `CHROMIUM`, se não estiver em `/opt/pw-browsers/chromium`.
+
+## Base de dados: permissões, simultaneidade, ficheiros, preços e fecho
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| ENT-01 | As 16 contas fictícias entram com a sua senha | Passa |
+| ENT-02 | Senha errada é recusada | Passa |
+| ENT-03 | Ninguém cria conta sozinho pela internet | Passa |
+| ENT-04 estudantes | Sem sessão não se lê estudantes | Passa |
+| ENT-04 pagamentos | Sem sessão não se lê pagamentos | Passa |
+| ENT-04 registos | Sem sessão não se lê registos | Passa |
+| ENT-04 perfis | Sem sessão não se lê perfis | Passa |
+| ENT-04 fechos | Sem sessão não se lê fechos | Passa |
+| ENT-04 configuracoes | Sem sessão não se lê configuracoes | Passa |
+| ENT-04 auditoria | Sem sessão não se lê auditoria | Passa |
+| ENT-04 impressoes | Sem sessão não se lê impressoes | Passa |
+| ENT-04 transferencias | Sem sessão não se lê transferencias | Passa |
+| ENT-04 resumos_semanais | Sem sessão não se lê resumos_semanais | Passa |
+| ENT-05 estudantes | Conta desactivada não lê estudantes | Passa |
+| ENT-05 pagamentos | Conta desactivada não lê pagamentos | Passa |
+| ENT-05 registos | Conta desactivada não lê registos | Passa |
+| SEC-01 | Secretaria do Zango 2 só vê estudantes do Zango 2 | Passa |
+| SEC-02 | Secretaria do Zango 2 só vê pagamentos do Zango 2 | Passa |
+| SEC-03 | Secretaria de Viana só vê Viana | Passa |
+| SEC-04 | Secretaria inscreve na sua unidade | Passa |
+| SEC-05 | Secretaria não inscreve noutra unidade | Passa |
+| SEC-06 | Secretaria não puxa um estudante de outra unidade | Passa |
+| SEC-07 | Secretaria regista pagamento por confirmar | Passa |
+| SEC-08 | Um pagamento da Secretaria nunca nasce confirmado, mesmo que o peça | Passa |
+| SEC-09 | Secretaria não confirma pagamentos | Passa |
+| SEC-10 | Secretaria não altera o valor de um pagamento | Passa |
+| SEC-11 | Secretaria não apaga pagamentos | Passa |
+| SEC-12 | Nem o Director apaga um pagamento (anula-se) | Passa |
+| SEC-13 | Secretaria não se promove a Director | Passa |
+| SEC-14 | Secretaria não gere utilizadores | Passa |
+| SEC-15 | Secretaria não autoriza devoluções | Passa |
+| SEC-16 | Secretaria não lança despesas noutra unidade | Passa |
+| DIR-01 | Director vê as três unidades | Passa |
+| DIR-02 | Directora confirma o pagamento | Passa |
+| DIR-03 | A Secretaria vê a confirmação noutra sessão | Passa |
+| ACA-01 professor | O professor não vê pagamentos | Passa |
+| ACA-01 delegado | O delegado não vê pagamentos | Passa |
+| ACA-01 coordenador pedagógico | O coordenador pedagógico não vê pagamentos | Passa |
+| ACA-01 coordenador de estágios | O coordenador de estágios não vê pagamentos | Passa |
+| ACA-02 professor | O professor não lê fichas completas | Passa |
+| ACA-03 professor | O professor recebe a lista sem telefone nem BI | Passa |
+| ACA-02 delegado | O delegado não lê fichas completas | Passa |
+| ACA-03 delegado | O delegado recebe a lista sem telefone nem BI | Passa |
+| ACA-04 | Professor lança notas | Passa |
+| ACA-05 | Professor não publica notas | Passa |
+| ACA-06 | Delegado não lança notas | Passa |
+| ACA-07 | Delegado marca presenças da aula | Passa |
+| ACA-08 | Delegado não marca presenças do estágio | Passa |
+| ACA-09 | Coordenador de estágios marca presenças do estágio | Passa |
+| ACA-10 | Coordenador pedagógico cria disciplinas | Passa |
+| EST-01 estudantes | O estudante não lê a tabela estudantes | Passa |
+| EST-01 pagamentos | O estudante não lê a tabela pagamentos | Passa |
+| EST-01 registos | O estudante não lê a tabela registos | Passa |
+| EST-01 configuracoes | O estudante não lê a tabela configuracoes | Passa |
+| EST-01 perfis | O estudante não lê a tabela perfis | Passa |
+| EST-01 transferencias | O estudante não lê a tabela transferencias | Passa |
+| EST-01 impressoes | O estudante não lê a tabela impressoes | Passa |
+| EST-02 | O estudante recebe só a sua ficha | Passa |
+| EST-03 | A nota por publicar não aparece no portal | Passa |
+| EST-04 | A equipa não usa a função do portal | Passa |
+| POR-01 | Secretaria de outra unidade não cria a entrada | Passa |
+| POR-02 | Sem BI na ficha não se cria a entrada | Passa |
+| POR-03 | Professor não cria entradas | Passa |
+| POR-04 | Secretaria da unidade cria a entrada e recebe a senha provisória | Passa |
+| POR-05 | O estudante entra com a senha provisória | Passa |
+| POR-06 | Antes de activar, o portal não entrega a ficha | Passa |
+| POR-07 | BI errado não activa | Passa |
+| POR-08 | BI certo activa, mesmo escrito com espaços | Passa |
+| POR-09 | A senha provisória deixa de servir | Passa |
+| POR-10 | Com a senha nova vê a sua ficha | Passa |
+| POR-11 | Não se cria uma segunda entrada | Passa |
+| POR-12 | Secretaria não repõe senhas | Passa |
+| POR-13 | Directora repõe a senha | Passa |
+| POR-14 | Depois de reposta, a senha anterior deixa de servir | Passa |
+| SIM-01 | 30 recibos pedidos ao mesmo tempo por duas unidades: nenhum número repetido | Passa |
+| SIM-02 | 12 impressões ao mesmo tempo ficam numeradas de 1 a 12 | Passa |
+| SIM-03 | Dois registos com o mesmo identificador: só entra um | Passa |
+| IMP-01 | Outra unidade não imprime este recibo | Passa |
+| IMP-02 | Professor não imprime recibos | Passa |
+| IMP-03 | Ninguém escreve a contagem à mão | Passa |
+| CMP-01 | Secretaria junta o comprovativo | Passa |
+| CMP-02 | Outra unidade não junta comprovativos aqui | Passa |
+| CMP-03 | O estudante não junta nem lê comprovativos pela base | Passa |
+| CMP-04 | A Direcção abre o comprovativo | Passa |
+| CMP-05 | Outra unidade não abre o comprovativo | Passa |
+| CMP-06 | Não há endereço público | Passa |
+| CMP-07 | Um comprovativo não se troca nem se apaga | Passa |
+| CMP-08 | Ficheiros de outro tipo são recusados | Passa |
+| CMP-09 | Ficheiros com mais de 5 MB são recusados | Passa |
+| TRF-01 | Outra unidade não pede a transferência | Passa |
+| TRF-02 | Sem motivo não se pede | Passa |
+| TRF-03 | A Secretaria de origem pede | Passa |
+| TRF-04 | Não se pede duas vezes | Passa |
+| TRF-05 | A origem não aceita por si | Passa |
+| TRF-06 | Uma terceira unidade não vê o pedido | Passa |
+| TRF-07 | Duas decisões ao mesmo tempo: só vale uma | Passa |
+| TRF-08 | O estudante passa para Viana e sai do Zango 2 | Passa |
+| TRF-09 | Viana vê os pagamentos antigos, mas não os altera | Passa |
+| RES-01 | Duas pessoas da Direcção ao mesmo tempo criam um só resumo | Passa |
+| RES-02 | A Secretaria não lê o resumo | Passa |
+| RES-03 | O resumo guardado não se altera | Passa |
+| PRC-01 Secretaria | Secretaria não cria preços | Passa |
+| PRC-01 Coordenador | Coordenador não cria preços | Passa |
+| PRC-01 Professor | Professor não cria preços | Passa |
+| PRC-01 Estudante | Estudante não cria preços | Passa |
+| PRC-02 | Directora cria um preço por confirmar | Passa |
+| PRC-03 | O estudante não vê um preço por confirmar | Passa |
+| PRC-04 | Secretaria não confirma preços | Passa |
+| PRC-05 | Director confirma e o nome gravado é o verdadeiro | Passa |
+| PRC-06 | Um preço confirmado não muda de valor | Passa |
+| PRC-07 | Um preço confirmado não se apaga | Passa |
+| PRC-08 Coordenador Pedagógico | Coordenador Pedagógico não vê preços | Passa |
+| PRC-08 Coordenador de Estágios | Coordenador de Estágios não vê preços | Passa |
+| PRC-08 Professor | Professor não vê preços | Passa |
+| PRC-08 Delegado | Delegado não vê preços | Passa |
+| PRC-09 | Secretaria vê os preços | Passa |
+| PRC-10 | O estudante recebe os preços do seu curso e a sua excepção | Passa |
+| PRC-11 | O estudante não recebe outro curso nem a excepção de outro estudante | Passa |
+| PRC-12 | O portal não mostra motivos nem nomes | Passa |
+| PRC-13 | Dois preços iguais ao mesmo tempo: só entra um | Passa |
+| PRC-14 | Secretaria não revoga | Passa |
+| PRC-15 | Não se revoga para trás | Passa |
+| PRC-16 | Directora revoga com o seu nome | Passa |
+| PRC-17 | Secretaria não cria bolsas | Passa |
+| PRC-18 | Directora cria e confirma uma bolsa de 50% | Passa |
+| PRC-19 | Uma bolsa confirmada não se altera | Passa |
+| PRC-20 | Desconto acima de 100% ou sem estudante é recusado | Passa |
+| PRC-21 | Directora define o preço de um artigo geral | Passa |
+| PRC-22 | O estudante vê a sua bolsa e os artigos gerais, não a bolsa de outro | Passa |
+| FEC-01 | Não fecha com pagamentos por confirmar | Passa |
+| FEC-02 | Fecho com 1 Kz de diferença é recusado | Passa |
+| FEC-03 | A Secretaria não fecha o caixa | Passa |
+| FEC-04 | Direcção fecha o Zango 2; dois fechos ao mesmo tempo: só entra um | Passa |
+| FEC-05 | Zango 2 fechado não recebe mais nesse dia | Passa |
+| FEC-06 | Viana continua a receber no mesmo dia | Passa |
+| FEC-07 | «Todas» não fecha por cima do Zango 2 | Passa |
+| FEC-08 | Viana não vê o fecho do Zango 2 | Passa |
+| FEC-09 | Zango 2 vê o seu fecho | Passa |
+
+## Percurso no navegador, com sessões separadas
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| NAV-00 | Dia anterior por fechar bloqueia a Secretaria; o fecho da Directora desbloqueia | Passa |
+| NAV-01 | Secretaria do Zango 2 matricula um estudante pelo formulário | Passa |
+| NAV-02 | Regista um pagamento e o recibo sai como talão provisório | Passa |
+| NAV-03 | Junta o comprovativo no próprio recibo | Passa |
+| NAV-04 | A segunda impressão sai marcada como reimpressão n.º 1 | Passa |
+| NAV-05 | A Directora vê o pagamento e o comprovativo noutro computador e confirma | Passa |
+| NAV-06 | Depois de recarregar, a Secretaria vê a confirmação com o nome de quem confirmou | Passa |
+| NAV-07 | Viana não vê este estudante nem este pagamento | Passa |
+| NAV-08 | Sair e voltar a entrar noutro navegador: os dados estão lá | Passa |
+| NAV-09 | A Secretaria cria a entrada do estudante no ecrã Operação | Passa |
+| NAV-10 | O estudante activa a conta no telemóvel e vê o seu pagamento | Passa |
+| NAV-10B | No portal, o estudante vê a inscrição que pagou | **FALHA** |
+| NAV-11 | A Secretaria pede a transferência e Viana aceita | Passa |
+| NAV-12 | Dois computadores mudam campos diferentes da mesma ficha: ficam os dois | Passa |
+| NAV-13 | Listas descarregam em PDF, Word e Excel | Passa |
+| NAV-14 | Resumo semanal criado uma só vez, sem ninguém o pedir | Passa |
+| TEL prof-enfermagem | Todos os ecrãs de «prof-enfermagem» abrem no telemóvel, sem erro e sem passar da largura | Passa |
+| TEL delegado | Todos os ecrãs de «delegado» abrem no telemóvel, sem erro e sem passar da largura | Passa |
+| TEL coord-estagios | Todos os ecrãs de «coord-estagios» abrem no telemóvel, sem erro e sem passar da largura | Passa |
+| TEL coord-pedagogico | Todos os ecrãs de «coord-pedagogico» abrem no telemóvel, sem erro e sem passar da largura | Passa |
+| TEL sec-zango | Todos os ecrãs de «sec-zango» abrem no telemóvel, sem erro e sem passar da largura | Passa |
+| TEL director | Todos os ecrãs de «director» abrem no telemóvel, sem erro e sem passar da largura | Passa |
+| ERR-01 | Nenhum erro de programação em todo o percurso | **FALHA** |
+
+## Erros humanos, falha de rede, impressão e reconciliação
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| CXA-01 | Com Viana por fechar, a Secretaria do Zango 2 continua a receber | Passa |
+| HUM-01 | Pagamento de 0 Kz é recusado | Passa |
+| HUM-02 | Pagamento de valor negativo é recusado | Passa |
+| HUM-03 | Pagamento com data futura não fica gravado | Passa |
+| HUM-04 | Nome que não existe: pede a matrícula primeiro | Passa |
+| HUM-05 | Duplo clique lança um só pagamento | Passa |
+| RED-01 | Internet cai ao registar: avisa e não inventa recibo; ao repetir fica um só | Passa |
+| RED-02 | Ficha alterada sem internet chega à base quando a ligação volta | Passa |
+| TUR-01 professor | O professor vê a lista da sua turma, sem telefones nem BI | Passa |
+| TUR-01 delegado | O delegado vê a lista da sua turma, sem telefones nem BI | Passa |
+| MOD-01 | Passagem de módulo recusada enquanto faltam requisitos, e diz quais | Passa |
+| MOD-02 | Com tudo cumprido, o estudante passa ao módulo 2 e fica gravado | Passa |
+| IMP-A4 | O talão imprime numa só folha A4 | Passa |
+| PRE-01 | Secretaria vê os preços e não tem botões para os mudar | Passa |
+| PRE-02 | Directora define o preço base no ecrã; fica gravado e a Secretaria vê-o | Passa |
+| REC-01 | Cada dia e unidade: o total do ecrã é igual à soma da base, com 0 Kz de diferença | Passa |
+| REC-02 | Depois de anular um pagamento, os totais continuam iguais e o valor sai da conta | Passa |

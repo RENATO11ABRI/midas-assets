@@ -117,14 +117,14 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Campo | Frente 01 | Frente 02 | Frente 03 |
 |---|---|---|---|
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
-| Data e hora (Luanda) | 1 Jan 2027, 13h15 | por confirmar | 1 Jan 2027, 13h13 |
-| Fase | 6 | | 6 |
-| Versão de referência | integração v35 | | integração v35 |
-| Último commit consultado | `1c453b8` (F02), `40c666b` (F03) | | `96dbf7d` |
-| Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, POR-001, ACA-001, EST-001, DES-001 | | BD-001, BD-002, BD-003, FIN-001, FIN-002 |
-| Tarefas concluídas | INT-001 | | BD-001 e FIN-001 entregues, por validar; FIN-002 entregue, por validar |
-| Dependências | Validação da Frente 02; reversão da Frente 03 | | Validação da Frente 02; destino da cópia externa e registo livre (Director) |
-| Próxima actividade | Matriz das 38 falhas | | Preços de todos os artigos configuráveis, com bolsas e isenções |
+| Data e hora (Luanda) | 1 Jan 2027, 13h15 | 1 Jan 2027, 13h27 | 1 Jan 2027, 13h13 |
+| Fase | 6 | 6 | 6 |
+| Versão de referência | integração v35 | integração v38 | integração v35 |
+| Último commit consultado | `1c453b8` (F02), `40c666b` (F03) | `66d2091` | `96dbf7d` |
+| Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, POR-001, ACA-001, EST-001, DES-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001, BD-002, BD-003, FIN-001, FIN-002 |
+| Tarefas concluídas | INT-001 | QA-002 na v38; INF-001 verificada; validadas BD-001, FIN-001, FIN-002 e ACA-001; INF-002 à espera de duas respostas | BD-001 e FIN-001 entregues, por validar; FIN-002 entregue, por validar |
+| Dependências | Validação da Frente 02; reversão da Frente 03 | Correcção de NAV-10B e ERR-01 (Frente 01); uso do `midas-crm` (Director) | Validação da Frente 02; destino da cópia externa e registo livre (Director) |
+| Próxima actividade | Matriz das 38 falhas | Notas, presenças, estágios, inventário, indicação e importação no navegador | Preços de todos os artigos configuráveis, com bolsas e isenções |
 
 ## Como se trabalha
 
