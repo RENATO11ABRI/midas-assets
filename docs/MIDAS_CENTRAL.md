@@ -47,7 +47,7 @@ Nenhuma se aplica na base oficial sem autorização expressa do Director.
 - Só dados fictícios nos testes. Nada de estudantes reais nem de publicação sem autorização expressa. Nenhum ramo se apaga. Nenhum serviço pago sem autorização.
 - Repositório privado: autorizada a preparação; a mudança só depois de apresentada a verificação.
 
-**Por decidir:** aplicar a 010 e a 011 na base oficial; meses de aulas práticas por módulo; valores de Junho de 2026 ainda sem confirmação (Termo de Frequência, Mesa do Júri, Sala da Defesa, Emolumentos da Defesa, Exame Prático); correcção dos 12 preços guardados na base oficial;
+**Por decidir:** aplicar a 010 e a 011 na base oficial; meses de aulas práticas por módulo; valores de Junho de 2026 ainda sem confirmação (Termo de Frequência, Mesa do Júri, Sala da Defesa, Emolumentos da Defesa, Exame Prático); 
 preços de sete cursos curtos; se a renovação anual dá novo número de matrícula.
 
 ## Frentes e tarefas
@@ -74,8 +74,8 @@ Uma tarefa tem um só responsável. Estados: por fazer · em curso · entregue �
 | MIDAS-INF-002 | `midas-crm` pausado e `midas-staging` criado | 02 | 01 | P1 | concluída; ligação das previsões na v45 | — |
 | MIDAS-POR-001 | Entrada do estudante e recibos no portal | 01 | 02 | P1 | validada na v47 | — |
 | MIDAS-ACA-001 | Passagem de módulo | 01 | 02 | P1 | validada | 007 |
-| MIDAS-EST-001 | Aulas práticas controladas mês a mês | 01 | 02 | P1 | integrada, por validar | meses por módulo (Director) |
-| MIDAS-DES-001 | Identidade visual e logótipo em todos os ecrãs | 01 | 02 | P2 | logótipo validado; revisão ecrã a ecrã na v48, por validar | aprovação do Director |
+| MIDAS-EST-001 | Aulas práticas controladas mês a mês | 01 | 02 | P1 | validada na v55 | meses por módulo (Director) |
+| MIDAS-DES-001 | Identidade visual e logótipo em todos os ecrãs | 01 | 02 | P2 | logótipo validado; revisão ecrã a ecrã validada na v55 | aprovação do Director |
 | MIDAS-IMP-001 | Importação das outras oito categorias ligada à base | 01 | 02 | P2 | validada na v47 | — |
 | MIDAS-ACA-002 | Professores, disciplinas, horários e calendário ligados à base | 01 | 02 | P2 | validada na v47 | — |
 
@@ -84,7 +84,7 @@ Os commits `40c666b` e `62999ce` usam números próprios para FIN-002 e BD-004; 
 ## Progresso por módulo
 
 Nível: 0 por desenvolver · 1 código · 2 demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
-O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`, v47). Função a função: `PAINEL_POR_NIVEIS.md`. Nenhum módulo está no nível 5 ou 6.
+O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`, v55). Função a função: `PAINEL_POR_NIVEIS.md`. Nenhum módulo está no nível 5 ou 6.
 
 | Módulo | Resp. | Nível | O que falta |
 |---|---|---|---|
@@ -93,18 +93,18 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Autenticação | 03 | 4 | Registo livre desligado na base oficial |
 | Matrículas | 01 | 4 | Autorização para aplicar |
 | Gestão financeira: pagamentos, recibos, fecho, preços | 03 | 4 | Autorização para aplicar |
-| Conta do estudante e dívida | 03 e 01 | 4 | Multa nos cursos de 6 meses por decidir |
+| Conta do estudante e dívida | 03 e 01 | 4 | Autorização para aplicar |
 | Gestão académica: módulos, transferências, notas, turmas | 01 | 4 | Autorização para aplicar |
-| Professores (notas e delegado) | 01 | 4 (notas); 3 (presenças pelo delegado) | Migração 011 |
+| Professores (notas e delegado) | 01 | 4 | Aplicar a migração 011 |
 | Assiduidade | 01 | 4 | — |
 | Programa de indicação | 03 | 4 | — |
 | Inventário | 03 | 4 | — |
-| Relatórios | 01 | 4 (listas e resumo); 3 (painel e relatórios por período) | Validar a v48 |
+| Relatórios | 01 | 4 | Autorização para aplicar |
 | Portal do estudante | 01 | 4 | Autorização para aplicar |
-| Estágios e práticas | 01 | 3 | Práticas mês a mês |
+| Estágios e práticas | 01 | 4 | Meses de práticas por módulo (Director) |
 | Importação Excel | 01 | 4 | Ficheiros reais, só com autorização |
 | Cópias de segurança | 03 | 3 | Ligar a cópia externa |
-| Design institucional | 01 | 3 | Validar a v48; aprovação do Director |
+| Design institucional | 01 | 3 | Aprovação do Director |
 
 ## Problemas críticos em aberto
 
@@ -139,10 +139,10 @@ São conjuntos diferentes, com verificações que em parte se repetem: **não se
 
 ## Próximas prioridades
 
-1. Frente 02: validar na v55 as funções do nível 3, a N-28, a N-29, a N-31, a N-23 e a N-24 (dois computadores na mesma linha), a 011 (DEL-01, DEL-02, DOC-03), os relatórios por período, o modo noite e as práticas mês a mês; aplicar a 010 revista no `midas-staging`.
+1. Frente 02: 010 e 011 no `midas-staging` e testes pela internet. A v55 está validada.
 2. Frente 01: corrigir o que a validação encontrar.
-3. Frente 03: aplicar as 006 a 009 na base oficial depois da primeira cópia externa; corrigir o que a validação da 011 pedir.
-4. Director: segredos da cópia externa e autorização das alterações 006 a 009.
+3. Frente 03: depois da primeira cópia externa, aplicar na base oficial as 006 a 009 e a correcção dos 14 registos de preços, ambas autorizadas.
+4. Director: segredos da cópia externa, aprovação do aspecto e decisões em aberto.
 
 ## Confirmação de alinhamento
 
@@ -156,9 +156,9 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Versão de referência | integração v55 | integração v55 | integração v51 |
 | Último commit consultado | `d10f15a`; `70a6a7c` (F03) | `6884a37` | `9e93cc2` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
-| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; entregues por validar: o fim da FIN-004, EST-001 e DES-001 | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001; DES-001 falta só a aprovação do Director | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
-| Dependências | Validação da Frente 02 na v48; decisões do Director | Director: correr a 010 no `midas-staging` (texto entregue) e aprovar o aspecto | Director: escrever os dois segredos da cópia e decidir as 006 a 009. Frente 02: revalidar a 010 com o bloqueio por tabela |
-| Próxima actividade | Corrigir o que a Frente 02 encontrar na v48 | 010 e 011 no `midas-staging` e testes pela internet com a v55 | Primeira cópia externa e correcções que a validação da 011 pedir |
+| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 à espera do Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001; DES-001 falta só a aprovação do Director | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
+| Dependências | Decisões do Director | Director: correr a 010 no `midas-staging` (texto entregue) e aprovar o aspecto | Director: escrever os dois segredos da cópia e decidir as 006 a 009. Frente 02: revalidar a 010 com o bloqueio por tabela |
+| Próxima actividade | Preparar o fecho da Fase 6 | 010 e 011 no `midas-staging` e testes pela internet com a v55 | Primeira cópia externa e correcções que a validação da 011 pedir |
 
 ## Como se trabalha
 

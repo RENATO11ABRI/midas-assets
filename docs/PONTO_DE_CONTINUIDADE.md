@@ -16,8 +16,8 @@ Para outra sessão retomar. Actualizado: 1 Jan 2027, 15h12 (Luanda), pela Frente
 
 ## O que falta para fechar a Fase 6
 
-1. Frente 02: validar na v55 a N-23, a N-24, a migração 011, os relatórios por período, o modo noite, e as doze funções que restam no nível 3 (`PAINEL_POR_NIVEIS.md`).
-2. Migração 010 no `midas-staging`.
+1. Restam duas funções no nível 3: a cópia externa (segredos do Director) e a identidade visual (aprovação do Director). A Frente 02 validou a v55: 42 funções no nível 4 (`PAINEL_POR_NIVEIS.md`).
+2. Migrações 010 e 011 no `midas-staging`.
 3. Cópia fora do Supabase: pronta, à espera dos dois segredos no repositório `midas-copias`.
 
 ## O que só o Director pode fazer
