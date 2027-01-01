@@ -231,8 +231,7 @@
       (editing ? '<input type="hidden" name="id" value="' + e.id + '">' : "") +
       '<input type="hidden" name="matricula" value="' + U.esc(nextMat) + '">' +
       '<div class="form-actions">' +
-        '<label class="flex" style="margin-right:auto;font-size:13px;font-weight:600">' +
-          '<input type="checkbox" id="gerarRecibo" ' + (editing ? "" : "checked") + '> Gerar recibo do valor pago</label>' +
+        '<span class="help" style="margin-right:auto">O valor pago gera sempre um talão ou recibo.</span>' +
         '<button type="button" class="btn btn-light" id="matLimpar">Limpar formulário</button>' +
         '<button type="submit" class="btn btn-primary" id="matGerar">' + (editing ? "Guardar alterações" : "Gerar matrícula") + "</button>" +
       "</div></form></div>" +
@@ -471,7 +470,8 @@
     window.open(url, "_blank");
     // Regista que este estudante já foi lembrado (para não cobrar duas vezes).
     e.ultimoLembrete = U.agoraISO();
-    D.saveEstudante(e);
+    // O Financeiro envia o lembrete mas não altera fichas (a base recusa).
+    if (!window.MidasPerfil || window.MidasPerfil.e("admin", "directora", "secretaria")) D.saveEstudante(e);
     if (App.current === "devedores") V.renderDevedores();
   };
 
@@ -743,7 +743,7 @@
         "<td class='text-right num'><strong>" + U.moeda(p.valorPago) + "</strong></td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-pag-view="' + p.id + '">Recibo</button>' +
-          (podeEliminar ? '<button class="btn btn-danger btn-sm" data-pag-del="' + p.id + '">Eliminar</button>' : "") +
+          (podeEliminar ? '<button class="btn btn-danger btn-sm" data-pag-del="' + p.id + '">Anular</button>' : "") +
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
@@ -794,7 +794,7 @@
       title: "Registar Pagamento",
       body: '<form id="formPag">' +
         '<p class="help" style="margin-top:0">Escreva o nome do estudante. Se ainda não existir no sistema, ' +
-        "<strong>é criado automaticamente</strong> a partir deste pagamento.</p>" +
+        "faça primeiro a <strong>Nova Matrícula</strong>.</p>" +
         '<div class="form-grid">' +
         '<div class="field full"><label>Nome do estudante <span class="req">*</span></label>' +
           V.buscaInteligenteHTML("payEstNome", "Escreva o nome — sugere por curso, período e matrícula…", (sel ? sel.nome : ""), { hiddenId: "payEst" }) +
@@ -944,8 +944,9 @@
           var existente = (payEstHid && D.estudanteById(payEstHid.value)) || V.resolverEstudante(nomeRaw);
           if (existente) { registar(existente, false); return; }
           var semelhantes = D.estudantesSemelhantes(nomeRaw, contacto, null);
+          if (!semelhantes.length) { C.toast("Este estudante não está matriculado. Faça primeiro a Nova Matrícula.", "err"); return; }
           if (semelhantes.length) {
-            V.confirmaDuplicado(semelhantes, function (esc) { registar(esc, false); }, criarNovo);
+            V.confirmaDuplicado(semelhantes, function (esc) { registar(esc, false); }, function () { C.toast("Faça primeiro a Nova Matrícula.", "err"); });
           } else {
             criarNovo();
           }
@@ -1010,7 +1011,8 @@
         '<div class="form-actions">' +
           '<button class="btn btn-light" id="fcImprimir">Imprimir</button>' +
           '<button class="btn btn-gold" id="fcPdf">Guardar PDF</button>' +
-          '<button class="btn btn-primary" id="fcGuardar">Guardar fecho</button>' +
+          (!window.MidasPerfil || window.MidasPerfil.direccao() ? '<button class="btn btn-primary" id="fcGuardar">Guardar fecho</button>'
+            : '<span class="muted">O fecho do dia é guardado pela Direcção.</span>') +
         "</div></div>" +
       '<div class="card"><div class="card-head"><h3>Fechos guardados</h3></div><div id="fcGuardados"></div></div>';
   };
@@ -1047,7 +1049,7 @@
     if (!host) return;
     var list = D.fechos().slice().sort(function (a, b) { return (a.fechadoEm || "") < (b.fechadoEm || "") ? 1 : -1; });
     if (!list.length) { host.innerHTML = C.empty("", "Ainda não há fechos guardados."); return; }
-    var admin = !window.MidasUsers || D.auth().perfil === "admin";
+    var admin = !window.MidasPerfil || window.MidasPerfil.direccao();
     var rows = list.map(function (f) {
       return "<tr><td>" + U.dataPT(f.data) + "</td><td>" + U.esc(f.funcionario) + "</td>" +
         "<td class='text-right num'>" + U.moeda(f.totalGeral) + "</td><td>" + (f.numRecibos || 0) + "</td>" +
@@ -1133,6 +1135,8 @@
           '<option value="porFuncionario">Por funcionário</option>' +
           '<option value="porPeriodo">Estudantes por período</option>' +
           '<option value="porUnidade">Estudantes por unidade</option>' +
+          '<option value="receitasUnidade">Receitas por unidade</option>' +
+          '<option value="numeracao">Recibos anulados e números em falta</option>' +
           '<option value="dividas">Dívidas (saldo em falta)</option>' +
           '<option value="estagios">Estágios</option>' +
           '<option value="certificados">Certificados</option>' +
@@ -1182,6 +1186,20 @@
         }),
         totals: ["", "", "", "", "", "TOTAL", U.moeda(tot)]
       };
+    }
+    if (tipo === "receitasUnidade") {
+      var byU = {};
+      D.pagamentos().filter(function (p) { return inRange(p.data); }).forEach(function (p) { var k = p.unidade || "—"; byU[k] = byU[k] || { n: 0, t: 0 }; byU[k].n++; byU[k].t += Number(p.valorPago) || 0; });
+      var ku = Object.keys(byU).sort();
+      return { titulo: "Receitas por Unidade", sub: rangeTxt, headers: ["Unidade", "Nº recibos", "Total (Kz)"],
+        rows: ku.map(function (k) { return [U.esc(k), byU[k].n, U.num(byU[k].t)]; }), totals: ["TOTAL", "", U.moeda(ku.reduce(function (s, k) { return s + byU[k].t; }, 0))] };
+    }
+    if (tipo === "numeracao") {
+      var an = D.anulados().filter(function (p) { return inRange(p.data); }), fal = D.lacunasRecibos();
+      return { titulo: "Recibos anulados e números em falta", sub: rangeTxt, headers: ["Recibo", "Situação", "Motivo", "Por", "Valor (Kz)"],
+        rows: an.map(function (p) { return [U.esc(p.recibo), "Anulado", U.esc(p.motivoAnulacao || ""), U.esc(p.anuladoPor || ""), U.num(p.valorOriginal)]; })
+          .concat(fal.map(function (n) { return ["n.º " + n, "Sem recibo registado", "Número gasto numa tentativa recusada ou falhada", "", ""]; })),
+        totals: ["", "", "", "Anulados / em falta", an.length + " / " + fal.length] };
     }
     if (tipo === "receitasMes") {
       var byMonth = {};
@@ -1938,9 +1956,9 @@
       .sort(function (a, b) { return (a.dataInicio || "") < (b.dataInicio || "") ? 1 : -1; })[0];
   };
   V.renderAptidao = function () {
-    var q = (document.getElementById("aptSearch").value || "").toLowerCase();
-    var fc = document.getElementById("aptCurso").value;
-    var fe = document.getElementById("aptEstado").value;
+    var q = ((document.getElementById("aptSearch") || {}).value || "").toLowerCase();
+    var fc = ((document.getElementById("aptCurso") || {}).value || "");
+    var fe = ((document.getElementById("aptEstado") || {}).value || "");
     var avals = D.estudantes().filter(function (e) {
       if (fc && e.curso !== fc) return false;
       if (q && (e.nome + " " + e.matricula).toLowerCase().indexOf(q) < 0) return false;

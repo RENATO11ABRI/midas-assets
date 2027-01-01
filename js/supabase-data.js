@@ -15,6 +15,7 @@
 
   var cfg = window.MIDAS_CONFIG || {};
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return; // modo local
+  window.MIDAS_SO_SERVIDOR = true; // dados pessoais só na base, nunca no navegador
 
   if (!window.supabase || !window.supabase.createClient) {
     // Backend configurado mas a biblioteca não carregou (ex.: sem internet).
@@ -104,6 +105,11 @@
     }
     return pagina(0);
   }
+  // Professor e delegado recebem só a lista da turma (sem telefone, BI nem valores).
+  function lerEstudantes() {
+    if (["professor", "delegado"].indexOf(_perfil.perfil) < 0) return fetchAllSeguro("estudantes");
+    return sb.rpc("lista_turma").then(function (res) { if (res.error) { var e = new Error(res.error.message); e.supa = res.error; throw e; } return res.data || []; });
+  }
   // Renovação de sessão partilhada (evita 7 refresh em paralelo).
   var _refreshPromise = null;
   function refrescarSessao() {
@@ -162,7 +168,7 @@
     var op = { kind: "upsert", table: table, obj: obj };
     if (!navigator.onLine) { enfileirar(op); return; }
     var row = { id: obj.id, dados: obj, atualizado_em: new Date().toISOString() };
-    sb.from(table).upsert(row)
+    var p = sb.from(table).upsert(row)
       .then(function (res) {
         if (!res.error) return;
         // QUALQUER erro (auth OU servidor) → enfileira, para o registo NUNCA se
@@ -173,6 +179,37 @@
         else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error);
       })
       .catch(function () { enfileirar(op); }); // falha de rede -> fila
+    // O pagamento de um estudante novo espera que a ficha dele chegue à base.
+    if (table === "estudantes") { _fichaACaminho[obj.id] = p; p.then(function () { delete _fichaACaminho[obj.id]; }); }
+  }
+  var _fichaACaminho = {};
+
+  // Edição de uma ficha: envia só os campos alterados, para não apagar o que outra
+  // pessoa mudou entretanto. _orig guarda a ficha tal como veio da base.
+  var _orig = {};
+  function fotografar(lista) { _orig = {}; (lista || []).forEach(function (e) { _orig[e.id] = JSON.stringify(e); }); }
+  function gravarFicha(est) {
+    if (modoProtegido()) return;
+    var antes = _orig[est.id] ? JSON.parse(_orig[est.id]) : null;
+    _orig[est.id] = JSON.stringify(est);
+    if (!antes) { upsertRow("estudantes", est); return; }
+    var dif = {}, n = 0;
+    Object.keys(est).forEach(function (k) { if (JSON.stringify(est[k]) !== JSON.stringify(antes[k])) { dif[k] = est[k] === undefined ? null : est[k]; n++; } });
+    if (!n) return;
+    var op = { kind: "patch", table: "estudantes", id: est.id, obj: dif };
+    if (!navigator.onLine) { enfileirar(op); return; }
+    sb.rpc("fundir_estudante", { p_id: est.id, p_alteracoes: dif }).then(function (res) {
+      if (res.error) { enfileirar(op); if (ehErroAuth(res.error)) renovarSessao(); else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error); return; }
+      if (res.data) { Object.assign(est, res.data); _orig[est.id] = JSON.stringify(est); }
+    });
+  }
+
+  // Actualiza uma linha que já existe. Zero linhas = a base não deixou.
+  function enviarUpdate(op) {
+    return sb.from(op.table).update({ dados: op.obj, atualizado_em: new Date().toISOString() }).eq("id", op.obj.id).select("id").then(function (res) {
+      if (!res.error && !(res.data || []).length) return { error: { message: "sem permissão para alterar este registo" }, status: 403 };
+      return res;
+    });
   }
 
   function deleteRow(table, id) {
@@ -222,6 +259,9 @@
       var op = q[i++];
       var p = op.kind === "delete"
         ? sb.from(op.table).delete().eq("id", op.id)
+        : op.kind === "update" ? enviarUpdate(op)
+        : op.kind === "patch" ? sb.rpc("fundir_estudante", { p_id: op.id, p_alteracoes: op.obj })
+        : op.novo ? sb.from(op.table).upsert({ id: op.obj.id, dados: op.obj }, { ignoreDuplicates: true })
         : sb.from(op.table).upsert({ id: op.obj.id, dados: op.obj, atualizado_em: new Date().toISOString() });
       return p.then(function (res) {
         if (res && res.error) {
@@ -231,6 +271,8 @@
             renovarSessao();
             return fim(false);
           }
+          // Sem resposta do servidor (rede ou indisponibilidade): mantém na fila.
+          if (!res.status || res.status >= 500) { guardarResto(q.slice(i - 1)); return fim(false); }
           // Erro de servidor (RLS, violação de unicidade…): NÃO se perde — guarda-se
           // em "falhas" para revisão manual e prossegue, evitando bloquear a fila.
           houveFalha = true; registarFalha(op, res.error.message || "erro de servidor");
@@ -315,11 +357,11 @@
       })
       .then(function () { return Promise.all([
         fetchAllSeguro("cursos"), fetchAllSeguro("emolumentos"),
-        fetchAllSeguro("estudantes"), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), fetchAllSeguro("estagios"), fetchAllSeguro("leads"), fetchAllSeguro("mensagens")
+        lerEstudantes(), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), fetchAllSeguro("estagios"), fetchAllSeguro("leads"), fetchAllSeguro("mensagens")
       ]); })
       .then(function (r) {
         db.cursos = r[0]; db.emolumentos = r[1];
-        db.estudantes = r[2]; db.pagamentos = r[3]; db.fechos = r[4] || []; db.estagios = r[5] || []; db.leads = r[6] || []; db.mensagens = r[7] || [];
+        db.estudantes = r[2]; db.pagamentos = r[3]; fotografar(r[2]); db.fechos = r[4] || []; db.estagios = r[5] || []; db.leads = r[6] || []; db.mensagens = r[7] || [];
         var seeds = [];
         // Só semeia se o perfil tiver permissão de escrita (evita erros de RLS
         // para quem não é admin/directora). Os dados ficam na cache de qualquer forma.
@@ -389,6 +431,8 @@
       if (!Array.isArray(arr)) return;
       if (op.kind === "delete") {
         for (var i = 0; i < arr.length; i++) { if (arr[i] && arr[i].id === op.id) { arr.splice(i, 1); break; } }
+      } else if (op.kind === "patch") {
+        arr.forEach(function (x) { if (x && x.id === op.id) Object.assign(x, op.obj); });
       } else if (op.obj) {
         var achou = false;
         for (var j = 0; j < arr.length; j++) { if (arr[j] && arr[j].id === op.obj.id) { arr[j] = op.obj; achou = true; break; } }
@@ -454,16 +498,54 @@
   // settings + listas + sequências (nextMatricula/nextRecibo chamam this.save())
   D.save = function () { base.save(); if (!_suppressConfig) pushConfig(); };
 
-  D.saveEstudante = function (est) { var r = quiet(base.saveEstudante, [est]); upsertRow("estudantes", r); return r; };
+  D.saveEstudante = function (est) { var r = quiet(base.saveEstudante, [est]); gravarFicha(r); return r; };
   D.deleteEstudante = function (id) {
     var lx = quiet(base.deleteEstudante, [id]); deleteRow("estudantes", id);
     if (_lixoTabela) { if (lx) upsertRow("lixo", lx); } else pushConfig();
   };
 
-  D.savePagamento = function (pag) { var r = quiet(base.savePagamento, [pag]); upsertRow("pagamentos", r); return r; };
-  D.deletePagamento = function (id) {
-    var lx = quiet(base.deletePagamento, [id]); deleteRow("pagamentos", id);
-    if (_lixoTabela) { if (lx) upsertRow("lixo", lx); } else pushConfig();
+  // Novo = inserção. Já existente = actualização simples: a base diz se recusou (confirmar,
+  // anular) e nesse caso o ecrã volta a mostrar o que está na base.
+  D.savePagamento = function (pag) {
+    var existe = !!(pag.id && D.pagamentoById(pag.id));
+    var r = quiet(base.savePagamento, [pag]);
+    if (existe) actualizarPagamento(r); else upsertRow("pagamentos", r);
+    return r;
+  };
+  function actualizarPagamento(p) {
+    if (modoProtegido()) return;
+    var op = { kind: "update", table: "pagamentos", obj: p };
+    if (!navigator.onLine) { enfileirar(op); return; }
+    enviarUpdate(op).then(function (res) {
+      if (!res.error) return;
+      if (ehErroAuth(res.error)) { enfileirar(op); renovarSessao(); return; }
+      if (!res.status || res.status >= 500) { enfileirar(op); return; }
+      fail("A base recusou a alteração do pagamento " + (p.recibo || "") + ". Nada mudou.", res.error);
+      rehidratarQuentes(true);
+    }).catch(function () { enfileirar(op); });
+  }
+  // Um pagamento nunca se apaga da base.
+  D.deletePagamento = function () { toast("Um pagamento não se apaga: anula-se com motivo.", "err"); return null; };
+  // Reversão de um lote importado: apaga na base as linhas desse lote.
+  D.apagarLote = function (fora) {
+    ["pagamentos", "fechos", "registos", "estudantes"].forEach(function (t) { (fora[t] || []).forEach(function (id) { deleteRow(t, id); }); });
+  };
+  // Pagamento novo: o recibo só aparece depois de a base responder. Recusa da base =
+  // nada registado. Falha de rede depois de ter número = fica na fila, sem risco de repetir o número.
+  D.gravarNovoPagamento = function (pag) {
+    var r = quiet(base.savePagamento, [pag]);
+    var op = { kind: "upsert", table: "pagamentos", obj: r, novo: true };
+    return Promise.resolve(_fichaACaminho[r.estudanteId]).then(function () {
+      return sb.from("pagamentos").insert({ id: r.id, dados: r });
+    }).then(function (res) {
+      if (!res.error) return r;
+      if (ehErroAuth(res.error)) { enfileirar(op); renovarSessao(); return r; }
+      if (!res.status || res.status >= 500) { enfileirar(op); toast("Sem resposta da base: o pagamento " + r.recibo + " ficou guardado e será enviado.", "err"); return r; }
+      var m = res.error.message || "";
+      if (/Estudante inexistente/.test(m) && outboxLer().some(function (o) { return o.table === "estudantes" && ((o.obj && o.obj.id) || o.id) === r.estudanteId; })) { enfileirar(op); return r; }
+      var db = D.db(); db.pagamentos = db.pagamentos.filter(function (x) { return x.id !== r.id; });
+      throw new Error(/idx_pag_mensalidade_unica/.test(m) ? "Esta mensalidade já foi registada por outra pessoa." : "A base recusou o pagamento: " + m);
+    });
   };
 
   D.saveFecho = function (f) { var r = quiet(base.saveFecho, [f]); upsertRow("fechos", r); return r; };
@@ -476,7 +558,13 @@
   var _baseSaveRegisto = D.saveRegisto ? D.saveRegisto.bind(D) : null;
   var _baseDeleteRegisto = D.deleteRegisto ? D.deleteRegisto.bind(D) : null;
   if (_baseSaveRegisto) {
-    D.saveRegisto = function (o) { var r = quiet(_baseSaveRegisto, [o]); if (_registosTabela) upsertRow("registos", r); return r; };
+    D.saveRegisto = function (o) {
+      var r = quiet(_baseSaveRegisto, [o]); if (!_registosTabela) return r;
+      // O histórico de acessos só entra: quem o escreve não o pode ler nem alterar.
+      if (r.tipo === "acesso") sb.from("registos").insert({ id: r.id, dados: r }).then(function (res) { if (res.error) console.error("acesso", res.error); }, function () {});
+      else upsertRow("registos", r);
+      return r;
+    };
     D.deleteRegisto = function (id) { quiet(_baseDeleteRegisto, [id]); if (_registosTabela) deleteRow("registos", id); };
   }
 
@@ -529,12 +617,11 @@
     // e nunca pode perder dados do servidor. (O delete-all + reinsert era a raiz da
     // perda total: bastava a cache estar vazia/parcial.) Para remover registos,
     // use a eliminação normal (com reciclagem).
-    Promise.all([
-      bulkUpsert("cursos", db.cursos || []),
-      bulkUpsert("emolumentos", db.emolumentos || []),
-      bulkUpsert("estudantes", db.estudantes || []),
-      bulkUpsert("pagamentos", db.pagamentos || [])
-    ]).then(function () { toast("Dados sincronizados (mesclados) com o servidor.", "ok"); })
+    // Por ordem: os pagamentos precisam dos estudantes; os fechos vêm depois dos pagamentos.
+    var ordem = [["cursos", db.cursos], ["emolumentos", db.emolumentos], ["estudantes", db.estudantes],
+      ["pagamentos", db.pagamentos], ["fechos", db.fechos], ["estagios", db.estagios],
+      ["leads", db.leads], ["mensagens", db.mensagens]].concat(_registosTabela ? [["registos", db.registos]] : []);
+    ordem.reduce(function (p, x) { return p.then(function () { return bulkUpsert(x[0], x[1] || []); }); }, Promise.resolve()).then(function () { toast("Dados sincronizados (mesclados) com o servidor.", "ok"); })
       .catch(function (e) { fail("Falha ao sincronizar online.", e); });
   }
 
@@ -549,9 +636,9 @@
   base.nextRecibo = D.nextRecibo.bind(D);
   function alocarAtomico(tipo, prefixo, digitos, fallbackSync) {
     return sb.rpc("proximo_contador", { p_tipo: tipo }).then(function (res) {
+      // Nunca inventar um número no navegador: repetia recibos de outros estudantes.
       if (res.error || res.data == null) {
-        console.error("proximo_contador", res.error);
-        return fallbackSync(); // recorre ao contador local se a RPC falhar
+        throw new Error("Sem ligação à base: não é possível emitir " + (tipo === "recibo" ? "recibos" : "matrículas") + " agora. Nada foi registado; tente de novo quando a ligação voltar.");
       }
       var n = Number(res.data);
       var db = D.db();
@@ -611,10 +698,17 @@
       });
   }
 
+  // Enquanto a base responde (pode estar a acordar), nunca mostrar um ecrã em branco.
+  function mostrarEspera(screen) {
+    if (!screen) return;
+    screen.hidden = false; screen.classList.add("open");
+    screen.innerHTML = '<div class="login-card" role="status"><h1>A abrir o sistema…</h1><p class="login-hint">A ligar à base de dados. Se estiver parada, pode demorar até um minuto.</p></div>';
+  }
   function afterAuth(session, onReady) {
     _user = session.user;
     var screen = document.getElementById("loginScreen");
     var app = document.getElementById("app");
+    mostrarEspera(screen);
     return loadPerfil()
       .then(function () {
         if (!_perfil.ativo) {
@@ -628,9 +722,9 @@
         onReady();
       })
       .catch(function (err) {
-        fail(err.message || "Falha ao carregar os dados.", err);
-        sb.auth.signOut();
-        showSupaLogin(onReady, err.message);
+        if (/desativada/.test(err.message || "")) { sb.auth.signOut(); showSupaLogin(onReady, err.message); return; }
+        fail("Não foi possível abrir os dados.", err);
+        showSupaLogin(onReady, "A base de dados não respondeu. Espere um minuto e volte a entrar. Nenhum dado foi alterado.");
       });
   }
 
@@ -771,7 +865,7 @@
     var db = D.db();
     // fetchAllSeguro: se falhar (token expirado e sem renovação), LANÇA — assim
     // os db.* NÃO são substituídos por vazio (a cache/ecrã ficam intactos).
-    return Promise.all([fetchAllSeguro("estudantes"), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos")])
+    return Promise.all([lerEstudantes(), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), _registosTabela ? fetchAllSeguro("registos") : null])
       .then(function (r) {
         // Guarda anti-anomalia: NUNCA substituir uma cache não-vazia por VAZIO
         // (resposta de 0 linhas por RLS/sessão em vez de erro esvaziaria o ecrã).
@@ -784,7 +878,7 @@
           return false;
         }
         _avisoAnomalia = false; // recuperou: volta a poder avisar no futuro
-        db.estudantes = r[0]; db.pagamentos = r[1]; db.fechos = r[2] || [];
+        db.estudantes = r[0]; db.pagamentos = r[1]; fotografar(r[0]); if (_registosTabela && r[3]) db.registos = r[3]; db.fechos = r[2] || [];
         reconcileSeqs(db);
         aplicarOpsNaCache(outboxLer()); // preserva os registos offline pendentes
         notificarSync();
