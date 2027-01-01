@@ -578,6 +578,8 @@
       }
     });
   }
+  // O id da turma não muda com o nome: um computador ainda com o nome antigo chega à mesma linha.
+  function chaveTurma(nome) { var t = D.registos("turma").filter(function (x) { return x.nome === nome; })[0]; return t ? t.id : nome; }
   function guardarPresencas() {
     var p = st.pres, n = 0;
     linhasPresenca().forEach(function (l) {
@@ -589,7 +591,7 @@
       var reg = ex || { tipo: "presenca", contexto: p.contexto, refId: l.refId, estudanteId: l.estId, data: p.data };
       if (!ex && p.contexto === "aula") reg.turma = l.refId;
       reg.estado = el.value; n++;
-      if (ex) D.saveRegisto(reg); else D.gravarLinhaUnica(reg, [p.contexto, l.refId, l.estId, p.data]);
+      if (ex) D.saveRegisto(reg); else D.gravarLinhaUnica(reg, [p.contexto, chaveTurma(l.refId), l.estId, p.data]);
     });
     C.toast(n ? n + " presença(s) guardada(s)." : "Nada para guardar.", "ok");
     V.acadRefresh();
@@ -616,7 +618,7 @@
       // Só segue o que se escreveu aqui: outro professor pode ter lançado as outras provas entretanto.
       (v.mexidas || []).forEach(function (k) { if (!nova || v[k] !== "") reg[k] = v[k]; });
       if (publica) { reg.publicada = true; reg.publicadaEm = D.now(); }
-      if (nova) D.gravarLinhaUnica(reg, [n.turma, n.modulo, n.disciplina, estId]); else D.saveRegisto(reg);
+      if (nova) D.gravarLinhaUnica(reg, [chaveTurma(n.turma), n.modulo, n.disciplina, estId]); else D.saveRegisto(reg);
       cont++;
     });
     C.toast(publicar ? "Pauta publicada no portal (" + cont + " estudantes)." : "Notas guardadas.", "ok");

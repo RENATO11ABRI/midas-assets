@@ -491,7 +491,7 @@ begin
   lock table public.cursos, public.configuracoes, public.emolumentos, public.estudantes, public.estagios, public.leads, public.perfis, public.registos, public.unidades in share row exclusive mode;   -- a mesma ordem de renomear(), para nunca se esperarem uma à outra
   select dados into velha from public.registos where id = v_id;
   if velha is not null and velha->>'tipo' is distinct from 'turma' then raise exception 'Este registo não é uma turma.' using errcode = '22023'; end if;
-  entram := array(select x from unnest(ids) x where p_antes is null or not x = any (p_antes));
+  entram := array(select x from unnest(ids) x where velha is null or p_antes is null or not x = any (p_antes));   -- numa turma nova entram todos, e todos se conferem
   if velha is not null and p_antes is not null then
     ids := array(select e.id from public.estudantes e where (e.dados->>'turmaId' = v_id or e.dados->>'turma' = velha->>'nome') and not (e.id = any (p_antes) and not e.id = any (ids)) order by e.criado_em, e.id)
       || array(select x from unnest(entram) x where not exists (select 1 from public.estudantes e where e.id = x and (e.dados->>'turmaId' = v_id or e.dados->>'turma' = velha->>'nome')));
@@ -502,6 +502,7 @@ begin
   select x into falta from unnest(entram) x where not exists (select 1 from public.estudantes e where e.id = x
     and (public.meu_perfil() <> 'secretaria' or e.dados->>'unidade' = public.minha_unidade())) limit 1;
   if falta is not null then raise exception 'Há um estudante que não existe ou não é da sua unidade. Actualize a página.' using errcode = '42501'; end if;
+  if not p_dados ? 'delegadoId' and coalesce(d->>'delegadoId', '') <> '' and not d->>'delegadoId' = any (ids) then d := d || '{"delegadoId":""}'::jsonb; end if;   -- o delegado saiu da turma
   if coalesce(d->>'delegadoId', '') <> '' and not d->>'delegadoId' = any (ids) then raise exception 'O delegado tem de ser um estudante desta turma.' using errcode = '22023'; end if;
   if velha is not null and trim(regexp_replace(coalesce(d->>'nome', ''), '\s+', ' ', 'g')) is distinct from velha->>'nome' then perform public.renomear('turma', v_id, d->>'nome'); end if;
   if velha is null then insert into public.registos (id, dados) values (v_id, d);
@@ -512,6 +513,7 @@ begin
   get diagnostics n_out = row_count;
   -- Quem entra nesta turma sai da lista da outra.
   update public.registos r set atualizado_em = now(), dados = r.dados || jsonb_build_object('estudantes', (select coalesce(jsonb_agg(x), '[]'::jsonb) from jsonb_array_elements_text(r.dados->'estudantes') x where not x = any (ids)))
+      || case when r.dados->>'delegadoId' = any (ids) then jsonb_build_object('delegadoId', '') else '{}'::jsonb end
     where r.dados->>'tipo' = 'turma' and r.id <> v_id and jsonb_typeof(r.dados->'estudantes') = 'array' and r.dados->'estudantes' ?| ids;
   update public.estudantes e set atualizado_em = now(), dados = e.dados || jsonb_build_object('turma', d->'nome', 'turmaId', v_id, 'delegado', e.id = coalesce(d->>'delegadoId', ''))
       || case when coalesce(d->>'inicioAulas', '') <> '' then jsonb_build_object('inicioAulas', d->'inicioAulas') else '{}'::jsonb end

@@ -248,6 +248,22 @@
     if (!linha) Object.keys(antes).forEach(function (k) { if (!(k in meu)) delete novo[k]; });
     return novo;
   }
+  /* Duas pessoas mudam o mesmo campo: fica o último valor, mas quem grava depois é avisado do que lá estava. */
+  var CAMPO = { bi: "BI", contacto: "contacto", nome: "nome", curso: "curso", unidade: "unidade", turma: "turma", modulo: "módulo", estado: "estado", dataMatricula: "data da matrícula", inicioAulas: "início das aulas", dataNascimento: "data de nascimento", observacoes: "observações", p1: "1.ª prova", p2: "2.ª prova", exame: "exame", recurso: "recurso", professor: "professor" };
+  function avisarConflito(antes, meu, deles) {
+    if (!antes || !deles) return;
+    var mostra = function (x) { return x == null || x === "" ? "vazio" : typeof x === "object" ? "outra lista" : String(x).slice(0, 60); };
+    var l = Object.keys(meu).filter(function (k) {
+      return !/^(alterado|criado|actualizado|atualizado)/.test(k) && !Array.isArray(meu[k]) && !simples(meu[k]) && !igual(meu[k], antes[k]) && k in deles && !igual(deles[k], antes[k] === undefined ? null : antes[k]) && !igual(deles[k], meu[k]);
+    }).map(function (k) { return (CAMPO[k] || k) + ": a outra pessoa pôs «" + mostra(deles[k]) + "», ficou «" + mostra(meu[k]) + "»"; });
+    if (l.length) try { window.C.toast("Outra pessoa mudou o mesmo enquanto editava" + (deles.nome ? " (" + deles.nome + ")" : "") + ". " + l.join("; ") + ". Confirme qual é o certo.", "err", 15000); } catch (e) {}
+  }
+  // Só os campos mudados seguem; antes, vê-se se alguém mexeu nos mesmos.
+  function enviarPatch(op) {
+    return sb.from("estudantes").select("dados").eq("id", op.id).maybeSingle().then(function (l) { return l && !l.error && l.data ? l.data.dados : null; }, function () { return null; }).then(function (deles) {
+      return sb.rpc("fundir_estudante", { p_id: op.id, p_alteracoes: op.obj }).then(function (res) { if (!res.error) avisarConflito(op.antes, op.obj, deles); return res; });
+    });
+  }
   // Lê a linha, junta-lhe as diferenças e só grava se ninguém a mudou entretanto; senão, repete.
   function enviarFusao(op, vistaEm, vez) {
     return sb.from(op.table).select("dados,atualizado_em").eq("id", op.id).maybeSingle().then(function (res) {
@@ -262,6 +278,7 @@
       if (l.atualizado_em === vistaEm || vez > 5) return { error: { message: "sem permissão para alterar este registo" }, status: 403 };
       return sb.from(op.table).update({ dados: novo, atualizado_em: new Date().toISOString() }).eq("id", op.id).eq("atualizado_em", l.atualizado_em).select("dados").then(function (u) {
         if (u.error) return u;
+        if ((u.data || []).length) avisarConflito(op.antes, op.obj, l.dados);
         return (u.data || []).length ? { error: null, data: u.data[0].dados } : enviarFusao(op, l.atualizado_em, (vez || 0) + 1);
       });
     });
@@ -369,13 +386,13 @@
     var versao = est[VER] || _orig[est.id], antes = versao ? JSON.parse(versao) : null;
     fotografarUm(est);
     if (!antes) { upsertRow("estudantes", est); return; }
-    var dif = {}, n = 0;
-    Object.keys(est).forEach(function (k) { if (JSON.stringify(est[k]) !== JSON.stringify(antes[k])) { dif[k] = est[k] === undefined ? null : est[k]; n++; } });
+    var dif = {}, eram = {}, n = 0;
+    Object.keys(est).forEach(function (k) { if (JSON.stringify(est[k]) !== JSON.stringify(antes[k])) { dif[k] = est[k] === undefined ? null : est[k]; eram[k] = antes[k] === undefined ? null : antes[k]; n++; } });
     if (!n) return;
     if (_bloco) { paraBloco("estudantes", est, dif); return; }
-    var op = { kind: "patch", table: "estudantes", id: est.id, obj: dif };
+    var op = { kind: "patch", table: "estudantes", id: est.id, obj: dif, antes: eram };
     if (!navigator.onLine) { enfileirar(op); return; }
-    porLinha("estudantes", est.id, op, function () { return sb.rpc("fundir_estudante", { p_id: est.id, p_alteracoes: dif }).then(function (res) {
+    porLinha("estudantes", est.id, op, function () { return enviarPatch(op).then(function (res) {
       // Recusada por uma regra da base (documento repetido, desconto sem autorização): não se repete; o ecrã volta ao que está gravado.
       if (res.error && res.status >= 400 && res.status < 500 && !ehErroAuth(res.error)) { op.recusada = true; registarFalha(op, res.error.message); fail("A alteração não foi gravada: " + res.error.message, res.error); rehidratarQuentes(true, true); return; }
       if (res.error) { enfileirar(op); if (ehErroAuth(res.error)) renovarSessao(); else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error); return; }
@@ -446,7 +463,7 @@
         ? sb.from(op.table).delete().eq("id", op.id)
         : op.kind === "update" ? enviarUpdate(op)
         : op.kind === "fusao" ? enviarFusao(op)
-        : op.kind === "patch" ? sb.rpc("fundir_estudante", { p_id: op.id, p_alteracoes: op.obj })
+        : op.kind === "patch" ? enviarPatch(op)
         : op.novo ? sb.from(op.table).upsert({ id: op.obj.id, dados: op.obj }, { ignoreDuplicates: true })
         : sb.from(op.table).upsert({ id: op.obj.id, dados: op.obj, atualizado_em: new Date().toISOString() }); });
       return p.then(function (res) {
@@ -1343,7 +1360,7 @@
         q.push(op.kind === "delete"
           ? { kind: "delete", table: op.table, id: op.id }
           : op.kind === "fusao" ? { kind: "fusao", table: op.table, id: op.id, obj: op.obj, antes: op.antes }
-          : op.kind === "patch" ? { kind: "patch", table: op.table, id: op.id, obj: op.obj }
+          : op.kind === "patch" ? { kind: "patch", table: op.table, id: op.id, obj: op.obj, antes: op.antes }
           : { kind: "upsert", table: op.table, obj: op.obj });
       });
       outboxGravar(q);

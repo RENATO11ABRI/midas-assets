@@ -27,6 +27,12 @@ for r in 1 2 3 4 5; do
 done
 sort $ERR | uniq -c | cut -c1-200
 psql $Q -c "select 'cursos diferentes do actual', count(*) from estudantes e join cursos c on c.id='crs_vol' where e.dados->>'cursoId'='crs_vol' and e.dados->>'curso'<>c.dados->>'nome'" -c "select 'estudantes sem ligação ao curso', count(*) from estudantes where (id like 'est_v%' or id like 'c_\_%') and dados->>'cursoId' is distinct from 'crs_vol'" -c "select 'unidades fora da lista', count(*) from estudantes where dados->>'unidade' not in (select nome from unidades)" -c "select 'importados', count(*) from estudantes where id like 'c_\_%'" -c "select 'contactos gravados na última volta', count(*) from estudantes where dados->>'contacto' like '95%' and length(dados->>'contacto')<5"
+echo "== 20 ecrãs na mesma turma, cada um junta um estudante diferente; ao mesmo tempo, o curso muda"
+psql $Q -c "insert into estudantes(id,dados) select 'par'||n, jsonb_build_object('nome','TESTE P','unidade','Viana','curso','Curso TESTE Volume') from generate_series(1,20) n on conflict do nothing"
+ANTES=$(psql $Q -c "select coalesce(array_agg(id),'{}') from estudantes where dados->>'turmaId'='tv'")
+for i in $(seq 20); do psql $Q -c "$S select gravar_turma('{\"id\":\"tv\"}', '$ANTES'::text[] || 'par$i'::text, '$ANTES'::text[])" 2>&1 >/dev/null | grep ERROR & done
+psql $Q -c "$S select renomear('curso','crs_vol','Curso Par')" 2>&1 >/dev/null | grep ERROR & wait
+psql $Q -c "select 'juntos', count(*) from estudantes where id like 'par%' and dados->>'turmaId'='tv'" -c "select 'lista igual às fichas', (select count(*) from estudantes where dados->>'turmaId'='tv') = jsonb_array_length(dados->'estudantes') from registos where id='tv'"
 echo "== a mesma parte enviada por dois computadores ao mesmo tempo, 10 vezes"
 for r in $(seq 10); do for k in 1 2; do psql $Q -c "$S select gravar_lote((select jsonb_agg(jsonb_build_object('tabela','pagamentos','id','rep${r}_'||n,'dados',jsonb_build_object('estudanteId','est_v_'||n,'unidade','Cazenga','valorPago',500,'categoria','Inscrição','data',(now() at time zone 'Africa/Luanda')::date,'confirmado',true))) from generate_series(1,50) n))" 2>&1 >/dev/null | grep ERROR & done; wait; done
 psql $Q -c "select 'pagamentos', count(*), 'recibos diferentes', count(distinct dados->>'recibo') from pagamentos where id like 'rep%'"
