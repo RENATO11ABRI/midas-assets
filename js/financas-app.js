@@ -44,10 +44,7 @@
       data: extra.data || D.now(), chaveOperacao: extra.chaveOperacao || "", referencia: extra.referencia || "" };
     var rep = extra.permitirRepetido ? null : F.repetido(D.pagamentos(), novo);
     if (rep) return Promise.reject(new Error("Este pagamento já foi registado (n.º " + rep.recibo + "). Não foi lançado de novo."));
-    return _criar.call(D, est, extra).then(function (p) {
-      if (extra.chaveOperacao) { p.chaveOperacao = extra.chaveOperacao; D.savePagamento(p); }
-      return p;
-    });
+    return _criar.call(D, est, extra);
   };
 
   // Caixa de um intervalo (a Secretaria só vê a sua unidade).
