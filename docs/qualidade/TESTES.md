@@ -148,7 +148,7 @@ N-34 a N-40 corrigidas e confirmadas na v57. A N-41 é dos manuais e está com a
 
 ## Nível 5
 
-Critério: passa no `midas-staging`, pela internet, com os perfis reais da função; nenhuma falha crítica ou média aberta; nenhuma decisão ou prova real em falta. **20 de 44** na v58; 19 na v57, a publicada, por causa da função 33. Eram 38 e 37 até à auditoria de estabilização de 1 Jan 2027, que encontrou 13 falhas novas (N-48 a N-60) e tirou 18 funções do nível 5, por ordem do Director.
+Critério: passa no `midas-staging`, pela internet, com os perfis reais da função; nenhuma falha crítica ou média aberta; nenhuma decisão ou prova real em falta. **18 de 44** na v58; 17 na v57, a publicada, por causa da função 33. Eram 38 e 37 até à auditoria de estabilização de 1 Jan 2027. As 13 primeiras falhas (N-48 a N-60) tiraram 18 funções do nível 5; os ensaios de duas sessões (N-66 a N-74) tiraram mais duas, a 18 e a 19.
 
 | N.º no painel | Função | Prova |
 |---|---|---|
@@ -158,8 +158,6 @@ Critério: passa no `midas-staging`, pela internet, com os perfis reais da funç
 | 8 | Recusa de pagamentos repetidos | D1-06 a D1-08, HUM-05, RED-01 |
 | 15 | Transferência entre unidades | D5-08, NAV-11 |
 | 16 | Listas em PDF, Word e Excel, e resumo semanal | NAV-13, NAV-14 |
-| 18 | Notas e publicação | D4-01, D4-04, NOT-01 a NOT-04 |
-| 19 | Presenças de aula | D3-08 a D3-10, PRS-01, PRS-02 |
 | 20 | Programa de indicação | D6-02, IND-01, IND-02 |
 | 21 | Inventário | D6-04, D6-06, INV-01 a INV-03 |
 | 24 | Devoluções e despesas | D6-01, D6-03, DSP-01 a DSP-03, DEV-01 a DEV-04 |
@@ -173,7 +171,7 @@ Critério: passa no `midas-staging`, pela internet, com os perfis reais da funç
 | 42 | Calendário académico | OPE-05 a OPE-07 |
 | 44 | Identidade visual com o logótipo original | Aprovada pelo Director; seis perfis no telemóvel (TEL), NOI-01 |
 
-**Validação pendente, 18.** Voltam ao nível 5 quando a falha estiver corrigida e o ensaio repetido:
+**Validação pendente, 20.** Voltam ao nível 5 quando a falha estiver corrigida e o ensaio repetido:
 
 | N.º | Função | Falha | Provas a repetir |
 |---|---|---|---|
@@ -187,6 +185,8 @@ Critério: passa no `midas-staging`, pela internet, com os perfis reais da funç
 | 13 | Entrada do estudante com número e senha | N-59: o portal aceita oito caracteres quaisquer | D4-02, D4-03, NAV-09, NAV-10 |
 | 14 | Passagem de módulo | N-48: as disciplinas ficam com o nome antigo do curso | MOD-01, MOD-02 |
 | 17 | Turmas e delegado | N-48: as turmas ficam com o nome antigo | D1-10 a D1-12, TUR-01 a TUR-05, DEL-01 a DEL-03 |
+| 18 | Notas e publicação | N-67, N-70, N-71: duas linhas para a mesma nota; texto apagado ao voltar à janela | D4-01, D4-04, NOT-01 a NOT-04, N-67b, N-68, N-70a, N-71 |
+| 19 | Presenças de aula | N-66, N-67, N-70, N-74: presenças repetidas ou apagadas | D3-08 a D3-10, PRS-01, PRS-02, N-66, N-67a, N-70b, N-70c |
 | 22 | Conta do estudante com os oito valores | N-48: a dívida desaparece | D7-16, CON-01 a CON-07 |
 | 23 | Devedores e dívida vencida | N-48: a dívida desaparece | D2-04, D2-14, D4-08, FOR-01 |
 | 26 | Portal do estudante (consulta) | N-48: a conta do estudante lê o curso pelo nome | D4-05, D7-17, NAV-10B, CON-03, CON-04 |
@@ -250,4 +250,26 @@ Ramo `fase6/portal-v59` (PR 95), no `midas-staging`, pela internet, com a migra�
 - **N-61, crítica, também na v57 publicada:** com mais de 1.000 linhas numa tabela, cada computador carrega linhas repetidas e deixa outras de fora, sem aviso. Com 11.618 pagamentos na base, o ecrã da Directora tinha 11.618 linhas mas só 10.676 diferentes. O recebido aparecia com 172.783.046 Kz, contra 171.691.548 Kz na base. Causa: `fetchAll` pagina só por `criado_em`, e as linhas gravadas no mesmo lote têm a mesma hora.
 - **N-62, média:** mudar o nome do curso com 10.000 pagamentos fecha o separador do navegador, porque grava um a um.
 
-Até a N-61 estar corrigida, as 20 funções do nível 5 só valem com menos de 1.000 linhas por tabela, que foi o tamanho dos ensaios anteriores.
+Até a N-61 estar corrigida, as 18 funções do nível 5 só valem com menos de 1.000 linhas por tabela, que foi o tamanho dos ensaios anteriores.
+
+## v59: repetição depois das correcções (1 Jan 2027)
+
+Código ad80cf9 e, para a N-72 e a N-73, 1db97e2, com as migrações 016 e 017. Só dados fictícios. **Nada aqui devolve funções ao nível 5**: faltam os ensaios com pagamentos pela internet e a correcção da N-74.
+
+| Ensaio | Réplica | Internet (`midas-staging`) |
+|---|---|---|
+| `testes-estabilidade.mjs` | 30 de 32, duas vezes | 31 de 32, uma vez; a N-52d não conta |
+| `testes-interrupcoes.mjs` | 1.ª passagem 17 de 19, 2.ª 19 de 20; as falhas eram do guião e passaram depois de corrigido | Sem pagamentos, duas vezes |
+| `testes-duas-sessoes.mjs` | 14 de 14 e 15 de 15, antes da N-70c | 14 de 15 e 13 de 14 |
+| `testes-volume.mjs`, 500 e 10.000 | 12 de 12, duas vezes | Por fazer |
+| `testes-volume.mjs`, 30.000 pagamentos na base | 12 de 12, uma vez | Por fazer |
+| `testes-volume.mjs`, 70.000 pagamentos na base | Incompleto | Por fazer |
+
+- **47.115.000 Kz** de dívida vencida, iguais antes, depois da mudança de nome do curso e depois de cada uma de dez alterações sem efeito financeiro, estudante a estudante, com 10.000 pagamentos.
+- **Abertas, limites declarados:** N-52d (a base aceita 90.000 Kz por um artigo de 35.000 Kz num pedido directo) e N-57b (a base aceita uma colocação sem pagamento, só da Direcção).
+- **Internet, a repetir depois da meia-noite:** o caixa de 1 Jan do `midas-staging` já estava fechado. Por isso a N-65 não se pôde ensaiar e a N-52d parece ter passado sem ter sido posta à prova.
+- **N-73, média:** um lote de turmas dizia «Revertido» com a turma ainda na base. Corrigida no 1db97e2; INT-7d passa.
+- **N-74, média, aberta:** com internet lenta, as marcas de presença apagam-se quando chega a resposta sobre quem pode assistir. N-70b falhou uma vez em duas pela internet; N-70c reproduz sempre que a resposta demora 3 segundos.
+- **70.000 pagamentos:** contas e relatórios sem diferença. O relatório de pagamentos demora 5,5 s, acima do limite de 5 s, e o carregamento em dois computadores 16,6 s. Cortado pelo tempo limite do ensaio: faltaram a VOL-10 e metade da VOL-11.
+
+O «antes», no código publicado (v57) sobre a mesma base: falham N-65, N-66a, N-66c, N-66d, N-67, N-69b, N-70 e N-71. A N-68 não se reproduziu. N-66b e N-69 não têm «antes» válido, porque o guião chama funções que a v57 não tem.
