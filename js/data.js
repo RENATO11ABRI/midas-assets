@@ -19,7 +19,8 @@
     "Declaração", "Túnica", "Certificado de Participação", "Certificado de Fim do Curso",
     "Mesa do Júri", "Sala da Defesa", "Emolumentos da Defesa", "Aula Prática",
     "Orientação", "Exame Prático", "Termo de Frequência", "Diploma de Mérito",
-    "Cartão de Estudante", "Fascículo", "Outros"
+    "Cartão de Estudante", "Fascículo", "Estágio de Observação", "Actualização de Módulo",
+    "Exame de Recurso", "Segunda Chamada", "Multa", "Falta ao Estágio", "Outros"
   ];
   // Valores predefinidos (Kz) dos emolumentos da defesa/finalistas (editáveis em Configurações)
   var VALORES_EMOLUMENTO = {
@@ -28,7 +29,10 @@
     "Mesa do Júri": 19999,
     "Sala da Defesa": 10998,
     "Diploma de Mérito": 0,
-    "Estágio Curricular": 60000,
+    "Inscrição": 17500, "Estágio de Observação": 22000, "Estágio Preliminar": 35000,
+    "Estágio Curricular": 70000, "Túnica": 20000, "Aula Prática": 10000, "Fascículo": 18000,
+    "Cartão de Estudante": 2500, "Actualização de Módulo": 10000, "Exame de Recurso": 5500,
+    "Segunda Chamada": 5500, "Multa": 2000, "Falta ao Estágio": 250,
     "Declaração": 10000,
     "Exame Prático": 16000,
     "Emolumentos da Defesa": 150000
@@ -186,6 +190,7 @@
       cursos: [],
       estudantes: [],
       pagamentos: [],
+      anulados: [],
       fechos: [],
       estagios: [],
       registos: [],
@@ -346,7 +351,14 @@
         return;
       }
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(_db));
+        // Com base online, o navegador guarda só preferências e listas: nunca
+        // estudantes, telefones ou pagamentos (computadores partilhados).
+        var guardar = _db;
+        if (window.MIDAS_SO_SERVIDOR) {
+          guardar = Object.assign({}, _db);
+          ["estudantes", "pagamentos", "anulados", "fechos", "estagios", "registos", "leads", "lixo"].forEach(function (k) { guardar[k] = []; });
+        }
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(guardar));
       } catch (e) {
         // Ex.: QuotaExceededError. Os dados continuam em memória e (em modo
         // Supabase) são gravados no servidor; só a cache local falhou.
@@ -522,7 +534,13 @@
       var db = this.load();
       if (curso.id) {
         for (var i = 0; i < db.cursos.length; i++) {
-          if (db.cursos[i].id === curso.id) { db.cursos[i] = curso; this.save(); return curso; }
+          if (db.cursos[i].id === curso.id) {
+            // Guarda os preços anteriores: uma subida de preço não pode reabrir meses já pagos.
+            var antes = Number(db.cursos[i].valorMensalidade) || 0;
+            var hist = (db.cursos[i].mensalidadesAnteriores || []).slice();
+            if (antes > 0 && antes !== Number(curso.valorMensalidade) && hist.indexOf(antes) < 0) hist.push(antes);
+            curso.mensalidadesAnteriores = hist;
+            db.cursos[i] = curso; this.save(); return curso; }
         }
       }
       curso.id = this.uid("crs");
@@ -599,6 +617,9 @@
     },
     saveEstudante: function (est) {
       var db = this.load();
+      // Desistente: a cobrança pára na data da desistência.
+      if (est.estado === "desistente") { if (!est.trancadoEm) { est.trancadoEm = ymdLocal(new Date()); est.trancadoPor = "desistência"; } }
+      else if (est.trancadoPor === "desistência") { est.trancadoEm = ""; est.trancadoPor = ""; }
       if (est.id) {
         for (var i = 0; i < db.estudantes.length; i++) {
           if (db.estudantes[i].id === est.id) { db.estudantes[i] = est; this.save(); return est; }
@@ -651,6 +672,16 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || isNaN(new Date(dia + "T00:00:00").getTime())) {
         return Promise.reject(new Error("Data do pagamento inválida (" + data + "). Use o formato AAAA-MM-DD."));
       }
+      if (dia > ymdLocal(new Date())) {
+        return Promise.reject(new Error("A data do pagamento não pode ser no futuro (" + dia + ")."));
+      }
+      if (!est || !est.id || !this.estudanteById(est.id)) return Promise.reject(new Error("Escolha um estudante já matriculado."));
+      var linhasP = (extra.itens && extra.itens.length) ? extra.itens : [{ categoria: extra.categoria, emolumento: extra.emolumento, valorPago: extra.valorPago }];
+      if (linhasP.some(function (l) { return !(Number(l.valorPago) > 0); })) return Promise.reject(new Error("Cada linha do pagamento tem de ter um valor maior do que zero."));
+      var erroM = this._validarMensalidade(est, linhasP, extra.mesReferencia);
+      if (erroM) return Promise.reject(new Error(erroM));
+      var cursoE = est.curso ? this.cursoByNome(est.curso) : null;
+      var mensalidadeActual = cursoE ? Number(cursoE.valorMensalidade) || 0 : 0;
       if (this.diaFechadoPara(data)) {
         return Promise.reject(new Error("O caixa do dia " + dia + " já está fechado — reabra o fecho desse dia para registar."));
       }
@@ -673,6 +704,8 @@
           categoria: itens ? (itens[0].categoria || "") : (extra.categoria || ""),
           itens: itens || undefined,
           mesReferencia: extra.mesReferencia || "",
+          valorMensalidade: mensalidadeActual || undefined,
+          modulo: est.modulo || "",
           valorPago: valorTotal,
           formaPagamento: extra.formaPagamento || "",
           // "Recebido por": nunca deixar vazio — recai no utilizador autenticado.
@@ -680,8 +713,59 @@
           referencia: extra.referencia || "",
           observacoes: extra.observacoes || ""
         };
-        return self.savePagamento(pag);
+        return self.gravarNovoPagamento ? self.gravarNovoPagamento(pag) : self.savePagamento(pag);
       });
+    },
+    // Mensalidade: só inteira, e cada mês só se paga uma vez.
+    _validarMensalidade: function (est, linhas, mes) {
+      var self = this;
+      var eh = function (l) { return /propina|mensalidade/.test(self._normNome((l.categoria || "") + " " + (l.emolumento || ""))); };
+      var total = linhas.filter(eh).reduce(function (s, l) { return s + (Number(l.valorPago) || 0); }, 0);
+      if (!total) return "";
+      var c = est.curso ? this.cursoByNome(est.curso) : null, unit = c ? Number(c.valorMensalidade) || 0 : 0;
+      if (!unit) return "";
+      if (Math.abs(total / unit - Math.round(total / unit)) > 1e-9) return "A mensalidade só se paga inteira: " + unit + " Kz por mês (ou múltiplos).";
+      var n = Math.round(total / unit), max = this._mesesDuracao(c.duracao) || 18;
+      var idxMes = function (m) { var x = String(m || "").match(/^(\d{4})-(\d{2})/); return x ? +x[1] * 12 + (+x[2] - 1) : null; };
+      var ini = idxMes(mes), jaPagos = 0, choque = "";
+      this.pagamentosDeEstudante(est.id).forEach(function (p) {
+        var ls = (p.itens && p.itens.length) ? p.itens : [p], t = ls.filter(eh).reduce(function (s, l) { return s + (Number(l.valorPago) || 0); }, 0);
+        if (!t) return;
+        var k = Math.max(1, Math.round(t / (Number(p.valorMensalidade) || unit))); jaPagos += k;
+        var a = idxMes(p.mesReferencia);
+        if (ini != null && a != null && ini < a + k && a < ini + n) choque = p.recibo;
+      });
+      if (choque) return "Este mês já está pago (recibo " + choque + ").";
+      if (jaPagos + n > max) return "O valor ultrapassa as " + max + " mensalidades do curso (já pagas: " + jaPagos + ").";
+      return "";
+    },
+    // Um pagamento não se apaga: anula-se com motivo e continua visível.
+    anulados: function () { return this.load().anulados || []; },
+    anularPagamento: function (id, motivo) {
+      var db = this.load(), p = this.pagamentoById(id);
+      motivo = String(motivo || "").trim();
+      if (!p) return { error: "Pagamento não encontrado." };
+      if (motivo.length < 5) return { error: "Escreva o motivo da anulação." };
+      if (this.diaFechadoPara(p.data)) return { error: "O caixa desse dia já está fechado. Reabra o fecho antes de anular." };
+      var a = this.auth() || {};
+      p.anulado = true; p.motivoAnulacao = motivo; p.anuladoPor = a.nome || a.user || ""; p.anuladoEm = this.now();
+      db.pagamentos = db.pagamentos.filter(function (x) { return x.id !== id; });
+      db.anulados = (db.anulados || []).concat([p]);
+      this.save();
+      return { pagamento: p };
+    },
+    // Separa o que vem da base: válidos para as contas, anulados só para consulta.
+    repartirPagamentos: function (todos) {
+      var db = this.load();
+      db.pagamentos = (todos || []).filter(function (p) { return !p.anulado; });
+      db.anulados = (todos || []).filter(function (p) { return p.anulado; });
+    },
+    // Números de recibo em falta na sequência (gastos sem recibo registado).
+    lacunasRecibos: function () {
+      var nums = this.load().pagamentos.concat(this.anulados()).map(function (p) { var m = String(p.recibo || "").match(/(\d+)$/); return m ? +m[1] : 0; });
+      var tem = {}, max = 0; nums.forEach(function (n) { tem[n] = 1; if (n > max) max = n; });
+      var f = []; for (var i = 1; i < max && f.length < 500; i++) if (!tem[i]) f.push(i);
+      return f;
     },
     // Resumo do caixa de um dia (por forma de pagamento, emolumento e funcionário).
     resumoCaixa: function (ymd, funcionario) {
