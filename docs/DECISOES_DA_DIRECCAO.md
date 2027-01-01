@@ -17,6 +17,9 @@
 | 13h21 | Valor base da formação: 242.500 Kz. A conta mostra oito valores em separado; prestações futuras não são dívida vencida |
 | 13h24 | Fisioterapia: 12.500 Kz por mês |
 | 13h24 | Nenhuma Secretaria usa o `midas-crm` |
+| 13h33 | Numeração anual e independente por documento, com o ano de Luanda; primeiro no ambiente de testes |
+| 13h33 | Base de testes `midas-staging` autorizada, sem custos |
+| 13h36 | Logótipo original entregue |
 
 ## Por decidir
 
@@ -24,6 +27,6 @@
 |---|---|
 | Aplicar as alterações 006 a 009 na base oficial | Nada se aplica |
 | Meses de aulas práticas por curso e módulo | O sistema controla os meses em que houve aulas |
-| Destino da cópia de segurança externa | Cópia interna diária |
+| Multa nos cursos de 6 meses | Sem multa, a título provisório |
+| Renovação anual com novo número de matrícula ou com o mesmo | Mantém-se o mesmo |
 | Preços de sete cursos curtos | «Preço por configurar»; não se cobra |
-| Numeração dos recibos em cada ano | O ano muda com a data e a contagem continua, sem recomeçar |

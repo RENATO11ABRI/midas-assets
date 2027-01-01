@@ -15,4 +15,4 @@ Uma só paleta, igual em todos os computadores. Não há escolha de cores no sis
 - Vermelho só para dívida vencida, recusa e eliminação. Amarelo só para o que espera confirmação ou configuração.
 - Valores em Kz não se partem em duas linhas.
 - Onde se muda: `css/midas-os.css` (ecrã), `css/styles.css` (base e papel), `css/portal.css` (portal).
-- **Logótipo:** o actual é provisório. Troca-se em Configurações › Instituição, ou em `assets/logo.svg`, quando o original chegar.
+- **Logótipo:** o original do Director, recebido a 1 Jan 2027. Completo em `assets/logo.png` (documentos); símbolo em `assets/simbolo-192.png` e `simbolo-512.png` (ecrãs). Não se redesenha nem se mudam as cores; sobre o menu azul leva base branca.
