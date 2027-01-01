@@ -31,6 +31,9 @@ select teste.igual('… não apaga o de outra', teste.tenta($$delete from public
 select teste.igual('… não cria para outra', teste.tenta($$insert into public.registos(id, dados) values ('t013_h2', '{"tipo":"horario","turma":"T013 V"}')$$), 'ERRO');
 select teste.igual('… apaga o da sua', teste.tenta($$delete from public.registos where id = 't013_hz'$$), '1');
 select teste.igual('… e apaga a sua turma', teste.tenta($$delete from public.registos where id = 't013_n'$$), '1');
+select teste.igual('… cria aula e apaga a turma antes da aula', teste.tenta($$insert into public.registos(id, dados) values ('t013_t2', '{"tipo":"turma","nome":"T013 T2","unidade":"Zango 2"}')$$) || teste.tenta($$insert into public.registos(id, dados) values ('t013_h3', '{"tipo":"horario","turma":"T013 T2"}')$$) || teste.tenta($$delete from public.registos where id = 't013_t2'$$), '111');
+select teste.igual('… a aula sem turma não se altera', teste.tenta($$update public.registos set dados = dados || '{"dia":"Sexta"}' where id = 't013_h3'$$), '0');
+select teste.igual('… mas apaga-se', teste.tenta($$delete from public.registos where id = 't013_h3'$$), '1');
 select teste.igual('Disciplinas (do curso): como estavam', teste.tenta($$update public.registos set dados = dados || '{"modulo":"2"}' where id = 't013_d'$$), '1');
 select teste.igual('Continua a ver as turmas de todas as unidades', (select count(*)::text from public.registos where id in ('t013_z','t013_v')), '2');
 select teste.sou(3);
