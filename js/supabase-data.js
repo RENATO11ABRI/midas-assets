@@ -252,6 +252,10 @@
   function enviarFusao(op, vistaEm, vez) {
     return sb.from(op.table).select("dados,atualizado_em").eq("id", op.id).maybeSingle().then(function (res) {
       if (res.error) return res;
+      if (!res.data && !Object.keys(op.antes).length && !vez) return sb.from(op.table).insert({ id: op.id, dados: op.obj, atualizado_em: new Date().toISOString() }).select("dados").then(function (i) {
+        // Outra pessoa criou a mesma linha neste instante: juntam-se as duas.
+        return i.error ? (i.error.code === "23505" ? enviarFusao(op, "", 1) : i) : { error: null, data: i.data[0].dados };
+      });
       if (!res.data) return { error: { message: "este registo já não existe na base: outra pessoa eliminou-o" }, status: 409 };
       var l = res.data, novo = fundir(op.antes, op.obj, l.dados, true);
       if (igual(novo, l.dados)) return { error: null, data: l.dados };
@@ -295,6 +299,10 @@
       if (o.alteracoes && x.alteracoes) Object.assign(o.alteracoes, x.alteracoes);
     });
     return ops.map(function (o) { return o.obj ? { tabela: o.tabela, id: o.id, dados: JSON.parse(JSON.stringify(o.obj)) } : o; });
+  }
+  if (D.gravarLinhaUnica) {
+    var _linhaUnica = D.gravarLinhaUnica;
+    D.gravarLinhaUnica = function (obj, partes) { if (_registosTabela) obj[VER] = "{}"; return _linhaUnica(obj, partes); };
   }
   D.emBloco = function (fn, progresso) {
     if (!_registosTabela) return Promise.resolve().then(fn);
@@ -888,10 +896,13 @@
       if (!_registosTabela || !r) return _renomearRegistoLocal(id, novo);
       return operacaoUnica("renomear", { p_tipo: r.tipo, p_id: id, p_novo: String(novo || "").trim() }, "o nome não pode mudar");
     };
-    D.gravarTurma = function (t) {
+    // `aberta`: a turma como o ecrã a mostrou. Seguem só as diferenças, para não desfazer o que outra pessoa gravou.
+    D.gravarTurma = function (t, aberta) {
       if (!_registosTabela) return _gravarTurmaLocal(t);
-      var dados = Object.assign({}, t); if (!dados.id) dados.id = D.uid("reg");
-      return operacaoUnica("gravar_turma", { p_dados: dados, p_estudantes: (dados.estudantes || []).slice() }, "a turma não pode ser guardada").then(function (d) { return D.registoById(dados.id) || d; });
+      var ids = (t.estudantes || []).slice(), dados = {};
+      Object.keys(t).forEach(function (k) { if (k !== "estudantes" && (!aberta || k === "id" || !igual(t[k], aberta[k]))) dados[k] = t[k]; });
+      if (!dados.id) dados.id = D.uid("reg");
+      return operacaoUnica("gravar_turma", { p_dados: dados, p_estudantes: ids, p_antes: aberta ? (aberta.estudantes || []).slice() : null }, "a turma não pode ser guardada").then(function (d) { return D.registoById(dados.id) || d; });
     };
   }
   D.deleteCurso = function (id) { quiet(base.deleteCurso, [id]); deleteRow("cursos", id); };

@@ -89,10 +89,13 @@ begin
     if coalesce(d->>'unidade', '') <> '' then d := public.liga_ref(d, v, 'unidade', true); end if;
     new.dados := d; return new;
   end if;
+  -- Presença numa aula: o refId é o nome da turma. Anda sempre com ela, senão a presença fica solta quando o nome muda.
+  if t = 'presenca' and d->>'contexto' = 'aula' and coalesce(d->>'turma', '') = '' then d := d || jsonb_build_object('turma', coalesce(d->>'refId', '')); end if;
   foreach k in array array['curso', 'unidade', 'turma'] loop
     if d ? k or d ? (k || 'Id') then d := public.liga_ref(d, v, k, not historico or (v is null and auth.uid() is not null));   -- ao nascer, o nome actual; depois, o da época
     end if;
   end loop;
+  if t = 'presenca' and d->>'contexto' = 'aula' then d := d || jsonb_build_object('refId', d->'turma'); end if;
   if tg_table_name = 'registos' and t in ('nota', 'provas', 'horario') and (coalesce(d->>'disciplina', '') <> '' or d ? 'disciplinaId') then
     x := public.ref_nome('disciplina', nullif(d->>'disciplinaId', ''));
     if x is null or (v is not null and d->>'disciplinaId' is not distinct from v->>'disciplinaId' and d->>'disciplina' is distinct from v->>'disciplina') then
@@ -477,18 +480,26 @@ grant execute on function public.renomear_curso(text, text) to authenticated;
 
 -- 7) GRAVAR UMA TURMA E OS SEUS ESTUDANTES: TUDO OU NADA ------------------------------------
 -- p_estudantes: a lista completa. Quem não vier na lista e estiver na turma, sai.
-create or replace function public.gravar_turma(p_dados jsonb, p_estudantes text[] default '{}')
+-- p_antes: quem o ecrã mostrava na turma ao abrir. Só entra e sai quem o ecrã mudou; o que outra pessoa fez entretanto fica.
+-- Quem está na turma é o que dizem as fichas, não a lista guardada no registo da turma.
+drop function if exists public.gravar_turma(jsonb, text[]);
+create or replace function public.gravar_turma(p_dados jsonb, p_estudantes text[] default '{}', p_antes text[] default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare v_id text := nullif(p_dados->>'id', ''); d jsonb; velha jsonb; n_in int; n_out int; falta text; ids text[] := coalesce(p_estudantes, '{}');
+declare v_id text := nullif(p_dados->>'id', ''); d jsonb; velha jsonb; n_in int; n_out int; falta text; ids text[] := coalesce(p_estudantes, '{}'); entram text[];
 begin
   if v_id is null then raise exception 'A turma não tem identificador. Actualize a página.' using errcode = '22023'; end if;
   lock table public.estudantes, public.registos in share row exclusive mode;
   select dados into velha from public.registos where id = v_id;
   if velha is not null and velha->>'tipo' is distinct from 'turma' then raise exception 'Este registo não é uma turma.' using errcode = '22023'; end if;
+  entram := array(select x from unnest(ids) x where p_antes is null or not x = any (p_antes));
+  if velha is not null and p_antes is not null then
+    ids := array(select e.id from public.estudantes e where (e.dados->>'turmaId' = v_id or e.dados->>'turma' = velha->>'nome') and not (e.id = any (p_antes) and not e.id = any (ids)) order by e.criado_em, e.id)
+      || array(select x from unnest(entram) x where not exists (select 1 from public.estudantes e where e.id = x and (e.dados->>'turmaId' = v_id or e.dados->>'turma' = velha->>'nome')));
+  end if;
   d := coalesce(velha, '{}'::jsonb) || p_dados || jsonb_build_object('tipo', 'turma', 'estudantes', to_jsonb(ids));
   if not coalesce(public.pode_escrever_registo('turma', d) and public.registo_da_minha_unidade(d) and (velha is null or public.registo_da_minha_unidade(velha)), false) then
     raise exception 'Sem permissão para gravar esta turma.' using errcode = '42501'; end if;
-  select x into falta from unnest(ids) x where not exists (select 1 from public.estudantes e where e.id = x
+  select x into falta from unnest(entram) x where not exists (select 1 from public.estudantes e where e.id = x
     and (public.meu_perfil() <> 'secretaria' or e.dados->>'unidade' = public.minha_unidade())) limit 1;
   if falta is not null then raise exception 'Há um estudante que não existe ou não é da sua unidade. Actualize a página.' using errcode = '42501'; end if;
   if coalesce(d->>'delegadoId', '') <> '' and not d->>'delegadoId' = any (ids) then raise exception 'O delegado tem de ser um estudante desta turma.' using errcode = '22023'; end if;
@@ -499,6 +510,9 @@ begin
   update public.estudantes e set atualizado_em = now(), dados = (e.dados - 'turmaId') || jsonb_build_object('turma', '', 'delegado', false)
     where (e.dados->>'turmaId' = v_id or e.dados->>'turma' = d->>'nome') and not e.id = any (ids);
   get diagnostics n_out = row_count;
+  -- Quem entra nesta turma sai da lista da outra.
+  update public.registos r set atualizado_em = now(), dados = r.dados || jsonb_build_object('estudantes', (select coalesce(jsonb_agg(x), '[]'::jsonb) from jsonb_array_elements_text(r.dados->'estudantes') x where not x = any (ids)))
+    where r.dados->>'tipo' = 'turma' and r.id <> v_id and jsonb_typeof(r.dados->'estudantes') = 'array' and r.dados->'estudantes' ?| ids;
   update public.estudantes e set atualizado_em = now(), dados = e.dados || jsonb_build_object('turma', d->'nome', 'turmaId', v_id, 'delegado', e.id = coalesce(d->>'delegadoId', ''))
       || case when coalesce(d->>'inicioAulas', '') <> '' then jsonb_build_object('inicioAulas', d->'inicioAulas') else '{}'::jsonb end
       || case when coalesce(d->>'modulo', '') <> '' then jsonb_build_object('modulo', d->'modulo') else '{}'::jsonb end
@@ -507,8 +521,8 @@ begin
   get diagnostics n_in = row_count;
   return jsonb_build_object('id', v_id, 'nome', d->'nome', 'estudantes', n_in, 'sairam', n_out);
 end $$;
-revoke all on function public.gravar_turma(jsonb, text[]) from public, anon;
-grant execute on function public.gravar_turma(jsonb, text[]) to authenticated;
+revoke all on function public.gravar_turma(jsonb, text[], text[]) from public, anon;
+grant execute on function public.gravar_turma(jsonb, text[], text[]) to authenticated;
 
 -- 8) VÁRIAS LINHAS, TUDO OU NADA, com as permissões de quem chama -----------------------------
 -- p_ops: [{tabela, id, dados}] cria (se já existir, não repete) ou [{tabela, id, alteracoes}] junta campos. Devolve [{tabela, id, dados}] pela mesma ordem.
