@@ -9,7 +9,8 @@ Fontes: **D** = `docs/decisoes-estagios-portal.md`; **C** = conversa «Teste e e
 ## Acertado
 | Artigo | Valor | Fonte |
 |---|---|---|
-| Mensalidade | 12.500 Kz fixos, 18 mensalidades, até ao dia 10 | D, «Dinheiro» e quinta ronda |
+| Mensalidade | 12.500 Kz fixos, 18 mensalidades, até ao dia 10, nos quatro cursos de 18 meses: Enfermagem, Farmácia, Análises Clínicas e Fisioterapia | D, «Dinheiro» e quinta ronda; Fisioterapia: resposta «SIM» do Director, 1 Jan 2027, 13:24 |
+| **Valor base da formação** | **242.500 Kz** (17.500 + 18 × 12.500) | Directiva do Director, 1 Jan 2027, 13:21 |
 | Inscrição | 17.500 Kz, em duas linhas: 10.000 de inscrição e 7.500 de cartão e t-shirt | C 14:47; D, quarta ronda |
 | Multa por mês em atraso | 2.000 Kz, repete todos os meses | C 14:32 |
 | Estágio de Observação | 22.000 Kz | C 14:28 |
@@ -34,7 +35,7 @@ Os 7.500 Kz **fazem parte** dos 17.500 Kz da inscrição. O sistema conta 17.500
 ## Não aparece ou não bate certo
 | Assunto | O que se encontrou | Como fica |
 |---|---|---|
-| Técnico de Fisioterapia | Nenhum valor próprio. A regra geral diz 12.500 Kz para os cursos de 18 meses, mas a 31 Dez e a 1 Jan o curso ficou na lista dos que não têm preço. **Leitura proposta: 12.500 Kz**, à espera da resposta do Director | «Preço por configurar» até lá |
 | Sete cursos curtos (Flebotomia Avançado, Tratamento de Feridas, Primeiros Socorros, Urgência e Emergência, Recepcionista Hospitalar, Enfermagem do Trabalho, Logística) | Sem mensalidade. A 31 Dez ficou decidido que só os 4 cursos de 18 meses entram no sistema novo | «Preço por configurar» |
 | Total do curso no catálogo | Está 235.000 Kz. Com 17.500 de inscrição e 18 × 12.500, a soma é 242.500 Kz | Corrigido no código: o ecrã soma a inscrição e as mensalidades. O valor guardado na base oficial continua 235.000 e não foi alterado |
+| Técnico de Fisioterapia na base oficial | A mensalidade guardada ainda é 0 | A Direcção escreve 12.500 em Finanças › Preços, ou autoriza a correcção. Até lá o sistema não cobra |
 | Meses de práticas por módulo | Ficou «eu defino por módulo e curso», sem números | Por definir |

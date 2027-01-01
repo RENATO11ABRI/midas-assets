@@ -14,7 +14,7 @@ const D = w.MidasData, P = w.MidasPerfil;
 const papel = (perfil, unidade) => { P._forcado = { perfil, nome: "TESTE " + perfil, unidade: unidade || "" }; };
 const dia = (n) => { const d = new Date(Date.now() + n * 864e5); return d.toISOString().slice(0, 10); };
 const enf = D.cursos().find((c) => /Enfermagem/.test(c.nome) && Number(c.valorMensalidade) === 12500);
-const fis = D.cursos().find((c) => /Fisioterapia/.test(c.nome));
+const fis = D.saveCurso({ nome: "TESTE curso sem preço", tipo: "Médio", duracao: "18 meses", valorInscricao: 17500, valorMensalidade: 0, valorTotal: 0, estado: "ativo" });
 const novoEst = (o) => D.saveEstudante(Object.assign({ nome: "TESTE " + Math.random(), curso: enf.nome, unidade: "Zango 2", estado: "ativo", dataMatricula: dia(-100), inicioAulas: dia(-100) }, o));
 const paga = (e, valor, quando) => D.savePagamento({ estudanteId: e.id, estudanteNome: e.nome, categoria: "Propina", emolumento: "Mensalidade", valorPago: valor, data: quando || D.now(), confirmado: true });
 
@@ -62,7 +62,7 @@ test("só meses inteiros, e nunca mais do que falta", () => {
   assert.match(D.erroMensalidade(e, 12500, ""), /não tem mensalidades/);
 });
 
-test("Fisioterapia fica por configurar até haver um preço confirmado", () => {
+test("curso sem mensalidade fica por configurar até haver um preço confirmado", () => {
   const e = novoEst({ curso: fis.nome });
   assert.strictEqual(D.situacao(e).precoPorConfigurar, true);
   const r = D.guardarPreco({ cursoId: fis.id, valor: 9000, vigenteDe: dia(-300) });

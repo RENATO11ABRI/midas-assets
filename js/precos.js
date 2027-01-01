@@ -83,7 +83,7 @@
     var e = c.estudante || {}, q = { artigo: c.artigo, cursoId: (c.curso || {}).id, geracao: e.geracao, unidade: e.unidade, modulo: e.modulo, vencimento: c.data || c.hoje, quando: c.quando };
     var g = regraPara(semEstudante(c.regras), q), valor = g ? num(g.valor) : num(c.base);
     var x = txt(e.id) ? regraPara((c.regras || []).filter(function (r) { return txt(r.estudanteId); }), Object.assign({}, q, { estudanteId: e.id, vencimento: c.hoje, quando: "" })) : null;
-    if (x) return { valor: num(x.desconto) > 0 ? comDesconto(valor, x) : num(x.valor), semExcepcao: valor, origem: "excepcao", regraId: x.id || "" };
+    if (x) return { valor: num(x.desconto) > 0 ? comDesconto(valor, x) : num(x.valor), semExcepcao: valor, natureza: txt(x.natureza), origem: "excepcao", regraId: x.id || "" };
     return { valor: valor, semExcepcao: valor, origem: g ? "regra" : valor ? "base" : "", regraId: g ? g.id || "" : "" };
   }
 
@@ -96,11 +96,14 @@
     }) : null;
     if (r && num(r.desconto) > 0) {
       var b0 = precoDoMes(Object.assign({}, c, { regras: semEstudante(c.regras) }));
-      return { valor: comDesconto(b0.valor, r), origem: "excepcao", regraId: r.id || "", porConfigurar: b0.porConfigurar };
+      return { valor: comDesconto(b0.valor, r), semExcepcao: b0.valor, natureza: txt(r.natureza), origem: "excepcao", regraId: r.id || "", porConfigurar: b0.porConfigurar };
     }
-    if (r) return { valor: num(r.valor), origem: txt(r.estudanteId) ? "excepcao" : "regra", regraId: r.id || "", porConfigurar: false };
+    if (r) {
+      var exc = !!txt(r.estudanteId), b1 = exc ? precoDoMes(Object.assign({}, c, { regras: semEstudante(c.regras) })) : null;
+      return { valor: num(r.valor), semExcepcao: b1 && !b1.porConfigurar ? b1.valor : num(r.valor), natureza: txt(r.natureza), origem: exc ? "excepcao" : "regra", regraId: r.id || "", porConfigurar: false };
+    }
     var b = precoBase(curso, c.vencimento, c.quando);
-    return { valor: b, origem: b ? "curso" : "", regraId: "", porConfigurar: !b };
+    return { valor: b, semExcepcao: b, natureza: "", origem: b ? "curso" : "", regraId: "", porConfigurar: !b };
   }
 
   // Devolve a frase do erro, ou "" se a regra pode ser guardada.

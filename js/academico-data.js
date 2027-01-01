@@ -144,7 +144,22 @@
     var total = D.registos("saldo_inicial").filter(function (r) { return r.estudanteId === estId; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
     return total ? Math.max(0, total - D.pagoPor(estId, ["divida anterior", "saldo anterior"]).confirmado) : 0;
   };
-  D.situacao = function (est, hoje) { var s = D._situacaoBase(est, hoje), ini = D.saldoInicial(est.id); s.saldoInicial = ini; s.divida += ini; return s; };
+  // Faltas no estágio: cada uma é cobrada (decisão de 31 Dez 2026). Entram na dívida até serem pagas.
+  D.faltasCobradas = function (estId) {
+    // Ciclos simples: esta conta corre para cada estudante da lista de devedores.
+    var l = lista(), ids = null, pres = {}, i, r, t = 0;
+    for (i = 0; i < l.length; i++) { r = l[i]; if (r.estudanteId === estId && r.tipo === "colocacao") { ids = ids || {}; ids[r.id] = 1; } }
+    if (!ids) return 0;
+    for (i = 0; i < l.length; i++) { r = l[i]; if (ids[r.refId] && r.tipo === "presenca" && r.contexto === "estagio") (pres[r.refId] = pres[r.refId] || []).push(r); }
+    Object.keys(pres).forEach(function (id) { t += R.faltasEstagio(pres[id], D.cfgAcademico()).aCobrar; });
+    return t;
+  };
+  D.dividaFaltas = function (estId) { var v = D.faltasCobradas(estId); return v ? Math.max(0, v - D.pagoPor(estId, ["falta"]).confirmado) : 0; };
+  D.situacao = function (est, hoje) {
+    var s = D._situacaoBase(est, hoje);
+    s.saldoInicial = D.saldoInicial(est.id); s.dividaFaltas = D.dividaFaltas(est.id);
+    s.divida += s.saldoInicial + s.dividaFaltas; return s;
+  };
   /* ---- Preço de cada mês (tabela de preços em js/precos.js) ------------- */
   // Geração escrita na ficha; nas entradas até Setembro de 2026 vale o ano de entrada (decisão de 31 Dez 2026).
   D.geracaoDe = function (est) {
@@ -319,18 +334,56 @@
   function temPreco(est, c) { return Number(c.valorMensalidade) > 0 || (D.registos("preco").some(function (r) { return r.cursoId === c.id && r.estado === "Confirmado" && window.MidasPrecos.artigoDe(r) === "Mensalidade"; }) && !D._situacaoBase(est).precoPorConfigurar); }
   function contas(est) {
     var c = comMensalidade(est); if (!c) return null;
-    var s = D.situacao(est), dev = D.precoArtigo("Inscrição", est, { desde: primeiroPagamento(est, ["inscri"]) || (est.dataMatricula ? String(est.dataMatricula).slice(0, 10) + "T23:59:59" : "") }).valor + (Number(c.valorMatricula) || 0);
+    var s = D.situacao(est), pr = D.precoArtigo("Inscrição", est, { desde: primeiroPagamento(est, ["inscri"]) || (est.dataMatricula ? String(est.dataMatricula).slice(0, 10) + "T23:59:59" : "") }), dev = pr.valor + (Number(c.valorMatricula) || 0);
     var pi = D.pagoPor(est.id, ["inscri", "matricula"]), pago = pi.confirmado + pi.porConfirmar;
     var insc = Math.max(0, dev - pago), fut = 0;
     s.plano.itens.forEach(function (i) { if (i.estado === "A vencer") fut += i.valor; });
-    return { s: s, dev: dev, pagoInsc: Math.min(pago, dev), insc: insc, vencido: insc + s.divida, futuro: fut };
+    return { s: s, dev: dev, precoInsc: pr, pagoInsc: Math.min(pago, dev), insc: insc, vencido: insc + s.divida, futuro: fut };
   }
   D.resumoCobranca = function (est) {
-    var k = contas(est); if (!k) return _resumoAntigo(est);
+    var k = contas(est);
+    if (!k) { var r = _resumoAntigo(est), m = D.saldoInicial(est.id) + D.dividaFaltas(est.id); r.vencido += m; r.total += m; return r; }
     var desc = Number(est.desconto) || 0, v = k.vencido, f = k.futuro, a = Math.min(desc, v); v -= a; f -= Math.min(desc - a, f);
     return { vencido: v, futuro: f, total: v + f, desconto: desc };
   };
-  D.saldoDevedor = function (est, idx) { return comMensalidade(est) ? D.resumoCobranca(est).total : _saldoAntigo(est, idx); };
+  D.saldoDevedor = function (est, idx) { return comMensalidade(est) ? D.resumoCobranca(est).total : _saldoAntigo(est, idx) + (est ? D.saldoInicial(est.id) + D.dividaFaltas(est.id) : 0); };
+  // Os oito valores da Direcção, mais os que os explicam. Conta e regra: MidasCobranca.contaCorrente.
+  // `porConfigurar`: o curso ainda não tem mensalidade; a base mostrada não é o valor da formação.
+  function tipoDaLinha(t) {
+    return tem(t, ["multa"]) ? "multa" : tem(t, ["propina", "mensalidade"]) ? "mensalidade" : tem(t, ["inscri", "matricula"]) ? "inscricao"
+      : tem(t, ["divida anterior", "saldo anterior"]) ? "anterior" : tem(t, ["falta"]) ? "falta" : "extra";
+  }
+  D.contaCorrente = function (est) {
+    var c = comMensalidade(est), curso = est && est.curso ? D.cursoByNome(est.curso) : null, ls = [];
+    D.pagamentosDeEstudante(est.id).forEach(function (p) {
+      if (p.anulado) return;
+      var conf = D.pagamentoConfirmado(p);
+      linhas(p).forEach(function (l) {
+        var t = tipoDaLinha(l.texto);
+        // Cursos sem plano mensal: tudo o que é do curso abate ao valor do curso.
+        if (!c && t !== "anterior" && t !== "falta") t = D._valorCurso({ emolumento: l.texto, valorPago: l.valor }) ? "inscricao" : "extra";
+        ls.push({ tipo: t, valor: l.valor, confirmado: conf });
+      });
+    });
+    var o = { linhas: ls, descontoFicha: est.desconto, faltas: D.faltasCobradas(est.id),
+      saldoAnterior: D.registos("saldo_inicial").filter(function (r) { return r.estudanteId === est.id; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0),
+      devolucoes: D.registos("devolucao").filter(function (r) { return r.estudanteId === est.id; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0) };
+    if (c) {
+      var k = contas(est), i = k.precoInsc, m = Number(c.valorMatricula) || 0;
+      o.plano = k.s.plano;
+      o.inscricao = { valor: i.valor + m, semExcepcao: i.semExcepcao + m, natureza: i.natureza };
+      if (est.trancadoEm) o.itensNaoGerados = planoDe(Object.assign({}, est, { trancadoEm: "" }), null, D.precosDe(est), [], 0).itens.slice(k.s.plano.itens.length);
+      return Cob.contaCorrente(o);
+    }
+    o.plano = Cob.plano({});
+    var previsto = curso ? _mapaAntigo(est).totalPrevisto : 0, r = _resumoAntigo(est), x;
+    o.inscricao = { valor: previsto }; o.descontoFicha = Math.min(Number(est.desconto) || 0, previsto);
+    x = Cob.contaCorrente(o);
+    // Aqui quase nada tem prazo: só é vencido o que o plano antigo dá como vencido.
+    var fut = Math.min(x.vencida, r.futuro); x.vencida -= fut; x.futuras += fut;
+    x.porConfigurar = !!curso && D._mesesDuracao(curso.duracao) === Number(D.cfgAcademico().nMensalidades) && !(Number(curso.valorTotal) > 0);
+    return x;
+  };
   D.mapaPropinas = function (est) {
     var k = contas(est); if (!k) return _mapaAntigo(est);
     var nome = { "Paga": "Pago", "Em atraso": "Atrasado", "A vencer": "Em Falta" }, itens = [];
@@ -338,6 +391,8 @@
     k.s.plano.itens.forEach(function (i) { var pg = i.estado === "Paga" || i.estado === "A aguardar confirmação";
       itens.push({ categoria: "Propina", descricao: "Mensalidade " + i.n, valorPrevisto: i.valor, vencimento: i.vencimento, valorPago: pg ? i.valor : 0, saldo: pg ? 0 : i.valor, estado: nome[i.estado] || i.estado }); });
     if (k.s.plano.multasGeradas) itens.push({ categoria: "Multa", descricao: "Multas por atraso", valorPrevisto: k.s.plano.multasGeradas, vencimento: "", valorPago: k.s.plano.multasPagas, saldo: k.s.plano.dividaMultas, estado: k.s.plano.dividaMultas ? "Atrasado" : "Pago" });
+    [["Dívida anterior", k.s.saldoInicial], ["Faltas no estágio", k.s.dividaFaltas]].forEach(function (x) {
+      if (x[1]) itens.push({ categoria: x[0], descricao: x[0], valorPrevisto: x[1], vencimento: "", valorPago: 0, saldo: x[1], estado: "Atrasado" }); });
     var prev = itens.reduce(function (s, i) { return s + i.valorPrevisto; }, 0);
     return { itens: itens, totalPrevisto: prev, totalPago: itens.reduce(function (s, i) { return s + i.valorPago; }, 0), totalDivida: k.vencido + k.futuro };
   };

@@ -93,7 +93,7 @@
     var set = (D.db().settings.academico) || {};
     var est = Object.assign({}, e, { turma: D.turmaDe(e) });
     return M.construir({
-      est: est, plano: s.plano, bloqueios: s.bloqueios, registos: D.registos(), regras: R, cfg: cfg, pagamentos: D.pagamentosDeEstudante(e.id),
+      est: est, plano: s.plano, bloqueios: s.bloqueios, registos: D.registos(), regras: R, cfg: cfg, pagamentos: D.pagamentosDeEstudante(e.id), conta: D.cursoByNome(e.curso) ? D.contaCorrente(e) : null,
       contactoUnidade: (set.contactos && set.contactos[e.unidade]) || "",
       dadosBancarios: set.dadosBancarios || null, lidos: lidos(e.matricula)
     });
@@ -213,9 +213,12 @@
       var p = m.pagamentos, b = p.dadosBancarios;
       var h = "<h2>Pagamentos</h2><div class='p-card'>" +
         linha("Situação", tag(p.estado, p.estado === "Em dia" ? "ok" : p.estado === "Em atraso" ? "mau" : "aviso")) +
-        linha("Mensalidades em dívida", kz(p.dividaMensalidades)) + linha("Multas", kz(p.dividaMultas)) +
-        (p.dividaFaltas ? linha("Faltas no estágio", kz(p.dividaFaltas)) : "") +
-        linha("Total em dívida", "<strong>" + kz(p.total) + "</strong>") + "</div>";
+        (p.conta ? Cob.linhasConta(p.conta).map(function (l) {
+          return linha(l.k, (l.forte ? "<strong>" : "") + (l.porConfigurar ? "Preço por configurar" : kz(l.v)) + (l.forte ? "</strong>" : "") + (l.nota ? "<br><span class='p-nota'>" + esc(l.nota) + "</span>" : ""));
+        }).join("") + (p.conta.certo ? "" : "<p class='p-nota'>Conta a conferir. Fale com a Secretaria.</p>")
+        : linha("Mensalidades em dívida", kz(p.dividaMensalidades)) + linha("Multas", kz(p.dividaMultas)) +
+          (p.dividaFaltas ? linha("Faltas no estágio", kz(p.dividaFaltas)) : "") +
+          linha("Total em dívida", "<strong>" + kz(p.total) + "</strong>")) + "</div>";
       h += "<h2>Os meus recibos</h2><div class='p-card'>" + (p.recibos.length ? p.recibos.map(function (x) {
         return "<div class='p-linha'><span>" + esc(x.descricao) + "<br><span class='p-nota'>" + esc(x.recibo) + " · " + dataPT(x.data) + "</span></span><span>" +
           (x.estado === "Anulado" ? "<s>" + kz(x.valor) + "</s>" : kz(x.valor)) + "<br>" + tag(x.estado, x.estado === "Confirmado" ? "ok" : x.estado === "Anulado" ? "mau" : "aviso") + "</span></div>";

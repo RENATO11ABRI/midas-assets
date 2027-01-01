@@ -16,7 +16,7 @@ Nenhuma funcionalidade está no nível 4 ou 5: ainda não existem contas de test
 | Devoluções autorizadas | 2 | Demonstração |
 | Despesas | 2 | Demonstração |
 | Caixa por período e unidade, reconciliação | 2 | Demonstração, diferença 0 Kz |
-| Preço por configurar (8 cursos) | 2 | Demonstração e testes |
+| Preço por configurar (7 cursos curtos; Fisioterapia confirmada a 1 Jan 2027) | 2 | Demonstração e testes |
 | Tabela de preços (curso, módulo, geração, unidade, excepções, vigência, histórico) | 2 | Criar, confirmar, simular e recusar percorridos na demonstração; regras da base testadas numa réplica PostgreSQL. Falta aplicar a migração 008 |
 | Programa de indicação | 2 | Registo visto na demonstração; pagar o bónus não foi percorrido |
 | Controlo de stock | 2 | Saldo visto na demonstração; movimento novo não foi percorrido |

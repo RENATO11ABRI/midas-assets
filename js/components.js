@@ -331,14 +331,21 @@
   };
 
   // ---- Extrato de conta do estudante (A4) ---------------------------------
+  // Os oito valores da conta (ficha e extracto). Cálculo único: D.contaCorrente.
+  C.contaHTML = function (c) {
+    return '<table class="conta"><tbody>' + window.MidasCobranca.linhasConta(c).map(function (l) {
+      return "<tr" + (l.forte ? ' class="forte"' : "") + "><td>" + U.esc(l.k) + (l.nota ? " <small>" + U.esc(l.nota) + "</small>" : "") + '</td><td class="num ' + (l.tom || "") + '">' +
+        (l.porConfigurar ? "Preço por configurar" : U.moeda(l.v)) + "</td></tr>";
+    }).join("") + "</tbody></table>" + (c.certo ? "" : '<p class="conta-aviso">Conta a conferir: há uma devolução ou um valor pago que não bate com o plano. Fale com a Direcção.</p>');
+  };
   C.extratoHTML = function (est) {
     var s = D.db().settings;
     var pags = D.pagamentosDeEstudante(est.id).slice().sort(function (a, b) { return (a.data || "") < (b.data || "") ? -1 : 1; });
     var pago = D.totalPagoEstudante(est.id);
     var curso = D.cursoByNome(est.curso);
     var totalCurso = D.totalCurso(curso);
-    var saldo = totalCurso ? D.saldoDevedor(est) : 0;
-    var situacao = !totalCurso ? "—" : (saldo > 0 ? "Em dívida" : "Regularizado");
+    var cc = curso && totalCurso ? D.contaCorrente(est) : null;
+    var situacao = !cc ? "—" : (cc.vencida > 0 ? "Com dívida vencida" : "Em dia");
     var linhas = pags.length ? pags.map(function (p) {
       return "<tr><td>" + U.dataPT(p.data) + "</td><td>" + U.esc(p.recibo) + "</td><td>" + U.esc(p.emolumento) +
         "</td><td>" + U.esc(p.formaPagamento || "") + "</td><td style='text-align:right'>" + U.moeda(p.valorPago) + "</td></tr>";
@@ -353,8 +360,7 @@
       "</div>" +
       "<table><thead><tr><th>Data</th><th>Recibo</th><th>Categoria</th><th>Forma</th><th style='text-align:right'>Valor</th></tr></thead><tbody>" +
         linhas + "</tbody></table>" +
-      '<div class="doc-amount"><span class="k">Total pago</span><span class="v num">' + U.moeda(pago) + "</span></div>" +
-      (totalCurso ? '<div class="doc-amount"><span class="k">Saldo em dívida</span><span class="v num">' + U.moeda(saldo) + "</span></div>" : "") +
+      (cc ? C.contaHTML(cc) : '<div class="doc-amount"><span class="k">Total pago</span><span class="v num">' + U.moeda(pago) + "</span></div>") +
       '<p style="margin:6px 0"><strong>Situação financeira:</strong> ' + U.esc(situacao) + "</p>" +
       C._docSign() + C._docFoot() + "</div>";
   };
@@ -392,7 +398,7 @@
       '<div class="ps-head"><div><h2>Mapa de Propinas</h2><div>' + U.esc(est.nome) + " · " + U.esc(est.matricula) + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       '<div class="doc-grid" style="margin-bottom:10px">' + C._docItem("Curso", est.curso) + C._docItem("Período", est.periodo) + "</div>" +
-      "<table><thead><tr><th>Descrição</th><th>Vencimento</th><th style='text-align:right'>Previsto</th><th style='text-align:right'>Pago</th><th style='text-align:right'>Em dívida</th><th>Estado</th></tr></thead><tbody>" +
+      "<table><thead><tr><th>Descrição</th><th>Vencimento</th><th style='text-align:right'>Previsto</th><th style='text-align:right'>Pago</th><th style='text-align:right'>Dívida vencida</th><th>Estado</th></tr></thead><tbody>" +
         linhas + "</tbody></table>" +
       '<div class="doc-amount"><span class="k">Total previsto</span><span class="v num">' + U.moeda(m.totalPrevisto) + "</span></div>" +
       '<div class="doc-amount"><span class="k">Total pago</span><span class="v num">' + U.moeda(m.totalPago) + "</span></div>" +
@@ -414,14 +420,14 @@
   C.turmaHTML = function (t, estudantes) {
     var s = D.db().settings;
     var linhas = (estudantes && estudantes.length) ? estudantes.map(function (e, i) {
-      var saldo = D.saldoDevedor(e);
+      var saldo = D.dividaVencida(e);
       return "<tr><td>" + (i + 1) + "</td><td>" + U.esc(e.nome) + "</td><td>" + U.esc(e.matricula || "") +
         "</td><td>" + U.esc(e.contacto || "") + "</td><td>" + U.esc(e.estado || "") +
         "</td><td style='text-align:right'>" + U.moeda(D.totalPagoEstudante(e.id)) +
         "</td><td style='text-align:right'>" + (saldo > 0 ? U.moeda(saldo) : "—") + "</td></tr>";
     }).join("") : "<tr><td colspan='7' style='text-align:center;color:#888'>Sem estudantes.</td></tr>";
     var n = (estudantes || []).length;
-    var comDiv = (estudantes || []).filter(function (e) { return D.saldoDevedor(e) > 0; }).length;
+    var comDiv = (estudantes || []).filter(function (e) { return D.dividaVencida(e) > 0; }).length;
     return '<div class="print-sheet" id="turmaDoc">' +
       '<div class="ps-head"><div><h2>Lista de Turma</h2><div>' + U.esc(t.curso) + " · " + U.esc(t.periodo) + " · " + U.esc(t.anoLectivo) + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong><br><small>" + U.esc(s.sistema) + "</small></div></div>" +
@@ -429,7 +435,7 @@
         linhas + "</tbody></table>" +
       '<div class="doc-amount"><span class="k">Total de estudantes</span><span class="v num">' + n + "</span></div>" +
       '<div class="doc-amount"><span class="k">Regularizados</span><span class="v num">' + (n - comDiv) + "</span></div>" +
-      '<div class="doc-amount"><span class="k">Com dívida</span><span class="v num">' + comDiv + "</span></div>" +
+      '<div class="doc-amount"><span class="k">Com dívida vencida</span><span class="v num">' + comDiv + "</span></div>" +
       C._docSign() + C._docFoot() + "</div>";
   };
 

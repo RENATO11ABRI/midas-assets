@@ -87,6 +87,7 @@
       itens.push({
         n: i + 1, ano: d.getFullYear(), mes: d.getMonth(), vencimento: venc,
         limite: limite(d.getFullYear(), d.getMonth(), feriados), valor: pr ? pr.valor : valor,
+        semExcepcao: pr && pr.semExcepcao != null ? pr.semExcepcao : pr ? pr.valor : valor, natureza: (pr && pr.natureza) || "",
         estado: !pr ? "" : pr.porConfigurar ? "Preço por configurar" : pr.valor > 0 ? "" : "Isento", pagoEm: "", multas: 0, valorMulta: 0
       });
     }
@@ -107,6 +108,7 @@
           if (resto < custo) break; // só mensalidades inteiras
           resto -= custo;
           m.valor = custo; // fica o preço a que foi paga
+          if (c && c.valor > 0) { m.semExcepcao = c.semExcepcao == null ? c.valor : c.semExcepcao; m.natureza = c.natureza || ""; }
           m.pagoEm = dataP;
           m.estado = p.confirmado ? "Paga" : "A aguardar confirmação";
           m.multas = contarMultas(m.ano, m.mes, dataP, feriados);
@@ -151,7 +153,80 @@
     };
   }
 
-  var api = { plano: plano, limite: limite, vencimento: vencimento, contarMultas: contarMultas };
+  /* Conta do estudante: uma só conta para a ficha, o extracto e o portal.
+     o = { plano          resultado de plano()
+           itensNaoGerados  mensalidades que a matrícula trancada deixou de gerar
+           inscricao      { valor, semExcepcao, natureza }
+           linhas         [{ tipo: "mensalidade"|"multa"|"inscricao"|"anterior"|"falta"|"extra", valor, confirmado }]
+           saldoAnterior, faltas   valores cobrados (antes de pagamentos)
+           descontoFicha  desconto fixo em Kz escrito na ficha
+           devolucoes     dinheiro devolvido ao estudante }
+     Regra que tem de bater certo ao kwanza:
+       saldo = base - naoGerado + emolumentosAdicionais + multas + faltas + saldoAnterior
+               - descontos - bolsas - (pagos - devolucoes - porImputar)
+       saldo = vencida + futuras + aConfirmar
+     `vencida` é o que já se pode cobrar; `futuras` são mensalidades cujo prazo ainda não passou.
+     Um mês já vencido e pago por confirmar continua em `vencida` até a Direcção confirmar. */
+  function contaCorrente(o) {
+    var p = o.plano, ins = o.inscricao || { valor: 0 }, rec = {}, pagos = 0, pendentes = 0;
+    function n(v) { return Number(v) || 0; }
+    (o.linhas || []).forEach(function (l) {
+      var r = rec[l.tipo] = rec[l.tipo] || { conf: 0, pend: 0 };
+      if (l.confirmado) { r.conf += n(l.valor); pagos += n(l.valor); } else { r.pend += n(l.valor); pendentes += n(l.valor); }
+    });
+    function de(t) { return rec[t] || { conf: 0, pend: 0 }; }
+    var c = { base: 0, naoGerado: 0, emolumentosAdicionais: de("extra").conf + de("extra").pend, multas: p.multasGeradas, faltas: n(o.faltas), saldoAnterior: n(o.saldoAnterior),
+      descontos: 0, bolsas: 0, pagos: pagos, devolucoes: n(o.devolucoes), porConfirmar: pendentes, porImputar: 0, vencida: 0, futuras: 0, aConfirmar: de("extra").pend, saldo: 0 };
+    function preco(x) {
+      var sem = x.semExcepcao == null ? n(x.valor) : n(x.semExcepcao), dif = sem - n(x.valor);
+      c.base += sem;
+      if (/bolsa/i.test(x.natureza || "")) c.bolsas += dif; else c.descontos += dif;
+    }
+    preco(ins);
+    var pagas = 0;
+    p.itens.forEach(function (i) {
+      preco(i);
+      if (i.estado === "Paga") pagas += i.valor;
+      else if (i.estado === "A vencer") c.futuras += i.valor;
+    });
+    (o.itensNaoGerados || []).forEach(function (i) { var sem = i.semExcepcao == null ? n(i.valor) : n(i.semExcepcao); c.base += sem; c.naoGerado += sem; });
+    c.vencida = p.total;
+    // O que não está em atraso nem por vencer, mas foi entregue e falta confirmar.
+    var aguardam = p.itens.reduce(function (s, i) { return s + (i.estado === "A aguardar confirmação" ? i.valor : 0); }, 0);
+    c.aConfirmar += aguardam - (p.dividaMensalidades - p.itens.reduce(function (s, i) { return s + (i.estado === "Em atraso" ? i.valor : 0); }, 0));
+    function parcela(valor, r, comPendente) { // dívida simples: abate o confirmado; o por confirmar só se for a inscrição
+      var a = Math.min(valor, r.conf), b = comPendente ? Math.min(valor - a, r.pend) : 0;
+      c.porImputar += r.conf - a; c.aConfirmar += b; c.vencida += valor - a - b;
+    }
+    parcela(n(ins.valor), de("inscricao"), true);
+    parcela(c.saldoAnterior, de("anterior"), false);
+    parcela(c.faltas, de("falta"), false);
+    c.porImputar += de("mensalidade").conf - pagas + de("multa").conf - p.multasPagas - c.devolucoes;
+    // O desconto da ficha abate primeiro ao vencido e depois às prestações futuras.
+    var d = n(o.descontoFicha), a = Math.min(d, c.vencida), b = Math.min(d - a, c.futuras);
+    c.vencida -= a; c.futuras -= b; c.descontos += a + b;
+    c.saldo = c.vencida + c.futuras + c.aConfirmar;
+    c.diferenca = c.base - c.naoGerado + c.emolumentosAdicionais + c.multas + c.faltas + c.saldoAnterior - c.descontos - c.bolsas - (c.pagos - c.devolucoes - c.porImputar) - c.saldo;
+    c.certo = c.diferenca === 0 && c.porImputar >= 0; // negativo: devolveu-se dinheiro que ainda conta como pago
+    return c;
+  }
+
+  /* A conta em linhas para mostrar: os oito valores da Direcção aparecem sempre;
+     os que os explicam só quando não são zero. Prestações futuras nunca são dívida. */
+  function linhasConta(c) {
+    function l(k, v, o) { return Object.assign({ k: k, v: v }, o || {}); }
+    function se(k, v, o) { return v ? [l(k, v, o)] : []; }
+    return [].concat(
+      [l("Valor base da formação", c.base, { porConfigurar: !!c.porConfigurar })], se("Mensalidades não geradas (matrícula trancada)", -c.naoGerado),
+      [l("Emolumentos adicionais", c.emolumentosAdicionais)], se("Multas", c.multas), se("Faltas no estágio", c.faltas), se("Dívida anterior", c.saldoAnterior),
+      [l("Descontos autorizados", -c.descontos || 0), l("Bolsas atribuídas", -c.bolsas || 0), l("Valores pagos", c.pagos, { tom: "ok" })],
+      se("Devoluções", c.devolucoes), se("Pago a mais, por imputar", c.porImputar),
+      [l("Dívida vencida", c.vencida, { tom: c.vencida > 0 ? "mau" : "ok", forte: true }), l("Prestações futuras", c.futuras, { nota: "ainda dentro do prazo" })],
+      se("À espera de confirmação", c.aConfirmar, { tom: "aviso" }),
+      [l("Saldo contratual", c.saldo, { forte: true, nota: "dívida vencida + prestações futuras" + (c.aConfirmar ? " + por confirmar" : "") })]);
+  }
+
+  var api = { plano: plano, contaCorrente: contaCorrente, linhasConta: linhasConta, limite: limite, vencimento: vencimento, contarMultas: contarMultas };
   root.MidasCobranca = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

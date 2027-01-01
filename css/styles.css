@@ -445,6 +445,13 @@ body.dark .login-card { background: #fff; }
 }
 @media (max-width: 480px) { .stats { grid-template-columns: 1fr; } }
 
+/* Conta do estudante: ficha e extracto, no ecrã e no papel */
+table.conta { width: 100%; border-collapse: collapse; margin: 6px 0 16px; font-size: 13.5px; }
+table.conta td { padding: 7px 4px; border-bottom: 1px solid var(--line); } table.conta td:last-child { text-align: right; white-space: nowrap; font-weight: 600; }
+table.conta small { color: var(--muted); font-weight: 400; } table.conta .forte td { font-weight: 700; }
+table.conta .mau { color: var(--danger); } table.conta .ok { color: var(--ok); } table.conta .aviso { color: var(--warn); }
+.conta-aviso { color: var(--danger); font-weight: 600; font-size: 13px; }
+
 /* ===== Print (A4) ===== */
 @media print {
   .sidebar, .topbar, .overlay, .page-actions, .toolbar, .nav,

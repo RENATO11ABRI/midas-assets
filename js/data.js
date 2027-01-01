@@ -70,7 +70,7 @@
       c("Curso Médio de Análises Clínicas", "Médio", "18 meses", "", "", 17500, 0, 12500, 242500),
 
       // ===== Intensivos / Imersão — inscrição presencial 17.500 (online 10.000) =====
-      c("Técnico de Fisioterapia", "Intensivo", "18 meses", "", "", 17500, 0, 0, 0),
+      c("Técnico de Fisioterapia", "Intensivo", "18 meses", "", "", 17500, 0, 12500, 242500),
       c("Flebotomia Avançado", "Intensivo", sem, "Fim de Semana", "Sábado", 17500, 0, 0, 35000),
       c("Tratamento de Feridas", "Intensivo", sem, "Fim de Semana", "Sábado", 17500, 0, 0, 35000),
       c("Primeiros Socorros", "Intensivo", sem, "Fim de Semana", "Sábado", 17500, 0, 0, 35000),
@@ -1061,6 +1061,9 @@
       return { vencido: venc, futuro: fut, total: Math.max(0, m.totalDivida - (Number(est && est.desconto) || 0)), desconto: Number(est && est.desconto) || 0 };
     },
 
+    // Dívida vencida: o que falta pagar menos as prestações cujo prazo ainda não passou.
+    dividaVencida: function (est) { return Math.max(0, this.saldoDevedor(est) - this.resumoCobranca(est).futuro); },
+
     // ---- Leads (pré-matrícula / funil) ------------------------------------
     leads: function () { return this.load().leads || []; },
     leadById: function (id) { return (this.load().leads || []).filter(function (l) { return l.id === id; })[0]; },
@@ -1495,11 +1498,10 @@
         if (!grupos[key]) grupos[key] = { id: key, curso: e.curso, periodo: per, anoLectivo: ano, estudantes: [] };
         grupos[key].estudantes.push(e);
       });
-      var idxPago = self._totalPagoIndex();
       var arr = Object.keys(grupos).map(function (k) {
         var g = grupos[k];
         g.total = g.estudantes.length;
-        g.comDivida = g.estudantes.filter(function (e) { return self.saldoDevedor(e, idxPago) > 0; }).length;
+        g.comDivida = g.estudantes.filter(function (e) { return self.dividaVencida(e) > 0; }).length;
         g.regularizados = g.total - g.comDivida;
         g.nome = g.curso + " — " + g.periodo + " — " + g.anoLectivo;
         return g;

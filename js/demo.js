@@ -35,7 +35,7 @@
     db.formasPagamento = ["Transferência", "Depósito", "TPA do Midas"];
     db.periodos = ["Manhã I (08h–10h)", "Manhã II (10h–12h)", "Tarde (13h–15h)", "Sábado (09h–12h)"];
     db.settings.instituicao = "Grupo Midas Angola"; db.settings.razaoSocial = "DEMONSTRAÇÃO — dados fictícios";
-    var porConf = ["Técnico de Fisioterapia", "Flebotomia Avançado", "Tratamento de Feridas", "Primeiros Socorros", "Urgência e Emergência", "Recepcionista Hospitalar", "Enfermagem do Trabalho", "Logística"];
+    var porConf = ["Flebotomia Avançado", "Tratamento de Feridas", "Primeiros Socorros", "Urgência e Emergência", "Recepcionista Hospitalar", "Enfermagem do Trabalho", "Logística"];
     var norm = function (s) { return D._normNome ? D._normNome(s) : String(s).toLowerCase(); };
     db.cursos.forEach(function (c) { c.unidade = ""; if (porConf.some(function (n) { return norm(c.nome).indexOf(norm(n)) >= 0; })) c.valorMensalidade = 0; });
     var comPreco = db.cursos.filter(function (c) { return Number(c.valorMensalidade) === 12500; }).slice(0, 3);

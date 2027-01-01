@@ -32,8 +32,7 @@
     var concluidos = estudantes.filter(function (e) { return e.estado === "concluído" || e.estado === "concluido"; }).length;
     // Índice de pagamentos calculado UMA vez (em vez de varrer todos os pagamentos
     // por estudante — evita O(estudantes × pagamentos) no dashboard).
-    var idxPg = D._totalPagoIndex();
-    var comDivida = estudantes.filter(function (e) { return D.saldoDevedor(e, idxPg) > 0; }).length;
+    var comDivida = estudantes.filter(function (e) { return D.dividaVencida(e) > 0; }).length;
     // Com o plano de mensalidades activo, o indicador passa a ser "valores em atraso" (o que já venceu).
     var emAtraso = D.situacao ? estudantes.filter(function (e) { return e.estado === "ativo" && D.situacao(e).divida > 0; }).length : null;
 
@@ -54,7 +53,7 @@
     var chartForma = Object.keys(mForma).map(function (k) { return { label: k, value: mForma[k] }; }).sort(function (a, b) { return b.value - a.value; });
     var mMatMes = agg(estudantes, function (e) { return U.ym(e.dataMatricula); }, null);
     var chartMatMes = Object.keys(mMatMes).sort().slice(-12).map(function (k) { return { label: U.mesAno(k + "-01"), value: mMatMes[k] }; });
-    var chartDevedores = estudantes.map(function (e) { return { label: e.nome, value: D.saldoDevedor(e, idxPg) }; })
+    var chartDevedores = estudantes.map(function (e) { return { label: e.nome, value: D.dividaVencida(e) }; }) // só o que já venceu
       .filter(function (x) { return x.value > 0; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 8);
 
     var html =
@@ -394,7 +393,7 @@
       '<div class="card mb"><div class="toolbar">' +
         '<div class="search-box"><input id="devSearch" placeholder="Pesquisar estudante (nome, matrícula, contacto)…"></div>' +
         '<div class="field"><label>Curso</label><select id="devCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
-        '<label class="check-row" style="align-self:flex-end"><input type="checkbox" id="devVencidas"> Só com propinas vencidas</label>' +
+        '<label class="check-row" style="align-self:flex-end"><input type="checkbox" id="devVencidas"> Mostrar também quem só tem prestações futuras</label>' +
         '<button class="btn btn-light" id="devCsv">Exportar CSV</button>' +
       "</div></div><div id=\"devTable\"></div>";
   };
@@ -402,7 +401,7 @@
     var idx = D._totalPagoIndex();
     var fc = (document.getElementById("devCurso") || {}).value || "";
     var q = (document.getElementById("devSearch") || {}).value || "";
-    var soVencidas = !!(document.getElementById("devVencidas") || {}).checked;
+    var comFuturas = !!(document.getElementById("devVencidas") || {}).checked;
     var nq = q ? D._normNome(q) : "";
     return D.estudantes().map(function (e) { return { e: e, divida: D.saldoDevedor(e, idx) }; })
       .filter(function (x) {
@@ -411,8 +410,8 @@
         if (nq && D._normNome((x.e.nome || "") + " " + (x.e.matricula || "") + " " + (x.e.contacto || "")).indexOf(nq) < 0) return false;
         return true;
       })
-      .map(function (x) { x.cob = D.resumoCobranca(x.e); return x; }) // vencido vs futuro (só p/ devedores)
-      .filter(function (x) { return !soVencidas || x.cob.vencido > 0; })
+      .map(function (x) { var r = D.resumoCobranca(x.e); x.cob = { vencido: D.dividaVencida(x.e), futuro: r.futuro }; return x; }) // vencido vs futuro (só p/ devedores)
+      .filter(function (x) { return comFuturas || x.cob.vencido > 0; })
       .sort(function (a, b) { return (b.cob.vencido - a.cob.vencido) || (b.divida - a.divida); });
   };
   V.renderDevedores = function () {
@@ -421,9 +420,9 @@
     var totFut = U.sum(list, function (x) { return x.cob.futuro; });
     var stats = document.getElementById("devStats");
     if (stats) stats.innerHTML =
-      V._stat("Devedores", list.length, { icon: "alert", accent: "danger" }) +
-      V._stat("Vencido (a cobrar já)", U.moeda(totVenc), { icon: "alert", accent: "danger" }) +
-      V._stat("A vencer", U.moeda(totFut), { icon: "calendar" });
+      V._stat("Com dívida vencida", list.filter(function (x) { return x.cob.vencido > 0; }).length, { icon: "alert", accent: "danger" }) +
+      V._stat("Dívida vencida", U.moeda(totVenc), { icon: "alert", accent: "danger" }) +
+      V._stat("Prestações futuras", U.moeda(totFut), { icon: "calendar" });
     var host = document.getElementById("devTable");
     if (!host) return;
     if (!list.length) { host.innerHTML = C.empty("", "Sem devedores com os filtros atuais."); return; }
@@ -445,9 +444,9 @@
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-      "<th>Estudante</th><th>Curso</th><th>Contacto</th><th class=\"text-right\">Vencido</th><th class=\"text-right\">A vencer</th><th>Último lembrete</th><th>Ações</th>" +
+      "<th>Estudante</th><th>Curso</th><th>Contacto</th><th class=\"text-right\">Dívida vencida</th><th class=\"text-right\">Prestações futuras</th><th>Último lembrete</th><th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
-      '<p class="help mt">' + list.length + " devedor(es) · vencido " + U.moeda(totVenc) + " · a vencer " + U.moeda(totFut) + ".</p>";
+      '<p class="help mt">' + list.length + " estudante(s) · dívida vencida " + U.moeda(totVenc) + " · prestações futuras " + U.moeda(totFut) + ".</p>";
   };
   // Lembrete de pagamento por WhatsApp (reutilizado pela ficha e pelos devedores).
   V.lembrarWhatsApp = function (estId) {
@@ -456,11 +455,10 @@
     var url0 = U.whatsappURL(num);
     if (!url0) { C.toast("Sem contacto de WhatsApp válido para este estudante.", "err"); return; }
     var s = D.db().settings;
-    var cob = D.resumoCobranca(e);
-    var valor = cob.vencido > 0 ? cob.vencido : (cob.total > 0 ? cob.total : D.saldoDevedor(e));
-    var linhaVenc = cob.vencido > 0
-      ? "Encontra-se em atraso o valor de " + U.moeda(cob.vencido) + "."
-      : "Consta no sistema uma pendência de " + U.moeda(valor) + ".";
+    var cob = { vencido: D.dividaVencida(e) };
+    // Prestações futuras não são dívida: a quem está em dia não se envia cobrança.
+    if (!(cob.vencido > 0)) { C.toast("Este estudante não tem dívida vencida. Não há nada a cobrar.", "err"); return; }
+    var linhaVenc = "Encontra-se em atraso o valor de " + U.moeda(cob.vencido) + ".";
     var msg = "Olá, " + e.nome + ". Aqui é a Secretaria do " + s.instituicao +
       ".\n\n" + linhaVenc +
       "\n\nPedimos que regularize o pagamento para manter a sua situação académica em dia.\n\n" +
@@ -479,10 +477,7 @@
     var e = D.estudanteById(id);
     if (!e) return;
     var pags = D.pagamentosDeEstudante(id).sort(U.by("data"));
-    var pago = U.sum(pags, function (p) { return p.valorPago; });
-    var curso = D.cursoByNome(e.curso);
-    var totalCurso = D.totalCurso(curso);
-    var saldo = totalCurso ? D.saldoDevedor(e) : 0; // a mesma conta dos Devedores
+    var conta = D.cursoByNome(e.curso) ? D.contaCorrente(e) : null;
     var cursoEmFalta = D.cursoEmFalta(e);
 
     var dl = function (k, v) { return '<div class="dl-item"><div class="k">' + U.esc(k) + '</div><div class="v">' + U.esc(v || "—") + "</div></div>"; };
@@ -509,12 +504,7 @@
           dl("Período", e.periodo) + dl("Duração", e.duracao) +
           dl("Regime", e.regime) + dl("Data da matrícula", U.dataPT(e.dataMatricula)) +
         "</div>" +
-        '<div class="grid stats mb" style="grid-template-columns:repeat(' + (Number(e.desconto) > 0 ? 4 : 3) + ',1fr)">' +
-          V._stat("Total pago", U.moeda(pago), "") +
-          (Number(e.desconto) > 0 ? V._stat("Bolsa / Desconto", "− " + U.moeda(e.desconto), { accent: "green" }) : "") +
-          V._stat("Valor do curso", cursoEmFalta ? "⚠ Curso removido" : (totalCurso ? U.moeda(totalCurso) : "—"), "") +
-          V._stat("Saldo em falta", cursoEmFalta ? "⚠ Não calculável" : (totalCurso ? U.moeda(saldo) : "—"), "") +
-        "</div>" +
+        (conta ? "<h4>Conta do estudante</h4>" + C.contaHTML(conta) : "") +
         "<h4>Histórico de pagamentos</h4>" +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Data</th><th>Recibo</th><th>Emolumento</th><th>Forma</th><th class="text-right">Valor</th><th></th></tr></thead><tbody>' +
         histRows + "</tbody></table></div>" +
@@ -524,7 +514,7 @@
         '<button class="btn btn-light" onclick="App.closeModal()">Fechar</button>' +
         '<button class="btn btn-light" id="fichaEdit">Editar</button>' +
         '<button class="btn btn-gold" id="fichaPay">Novo pagamento</button>' +
-        (saldo > 0 && U.whatsappURL(e.whatsapp || e.contacto) ? '<button class="btn btn-light" id="fichaWhats">Lembrar no WhatsApp</button>' : "") +
+        (conta && conta.vencida > 0 && U.whatsappURL(e.whatsapp || e.contacto) ? '<button class="btn btn-light" id="fichaWhats">Lembrar no WhatsApp</button>' : "") +
         '<button class="btn btn-light" id="fichaCarne">Mapa de Propinas</button>' +
         '<button class="btn btn-light" id="fichaExtrato">Gerar Extrato</button>' +
         '<button class="btn btn-primary" id="fichaPrint">Imprimir histórico</button>',
@@ -1150,7 +1140,7 @@
           '<option value="porUnidade">Estudantes por unidade</option>' +
           '<option value="receitasUnidade">Receitas por unidade</option>' +
           '<option value="numeracao">Recibos anulados e números em falta</option>' +
-          '<option value="dividas">Dívidas (saldo em falta)</option>' +
+          '<option value="dividas">Dívidas vencidas</option>' +
           '<option value="estagios">Estágios</option>' +
           '<option value="certificados">Certificados</option>' +
           '<option value="defesa">Defesa Final</option>' +
@@ -1325,16 +1315,16 @@
     if (tipo === "dividas") {
       var idxD = D._totalPagoIndex();
       var devedores = D.estudantes().map(function (e) {
-        return { e: e, pago: idxD[e.id] || 0, divida: D.saldoDevedor(e, idxD) };
+        return { e: e, pago: idxD[e.id] || 0, divida: D.dividaVencida(e), futuro: D.resumoCobranca(e).futuro };
       }).filter(function (x) { return x.divida > 0; }).sort(function (a, b) { return b.divida - a.divida; });
       var totDiv = U.sum(devedores, function (x) { return x.divida; });
       return {
-        titulo: "Relatório de Dívidas", sub: rangeTxt,
-        headers: ["Matrícula", "Nome", "Curso", "Total pago (Kz)", "Em dívida (Kz)"],
+        titulo: "Relatório de Dívidas Vencidas", sub: rangeTxt,
+        headers: ["Matrícula", "Nome", "Curso", "Total pago (Kz)", "Dívida vencida (Kz)", "Prestações futuras (Kz)"],
         rows: devedores.map(function (x) {
-          return [U.esc(x.e.matricula), U.esc(x.e.nome), U.esc(x.e.curso), U.num(x.pago), U.num(x.divida)];
+          return [U.esc(x.e.matricula), U.esc(x.e.nome), U.esc(x.e.curso), U.num(x.pago), U.num(x.divida), U.num(x.futuro)];
         }),
-        totals: ["", "", "", "TOTAL EM DÍVIDA", U.moeda(totDiv)]
+        totals: ["", "", "", "DÍVIDA VENCIDA", U.moeda(totDiv), ""]
       };
     }
     if (tipo === "estagios" || tipo === "certificados" || tipo === "defesa") {
@@ -2159,10 +2149,9 @@
     var q = D._normNome((document.getElementById("tuEstSearch") || {}).value || "");
     var fe = (document.getElementById("tuEstEstado") || {}).value || "";
     var ff = (document.getElementById("tuEstFin") || {}).value || "";
-    var idxT = D._totalPagoIndex();
     return t.estudantes.filter(function (e) {
       if (fe && e.estado !== fe) return false;
-      if (ff) { var dv = D.saldoDevedor(e, idxT) > 0; if (ff === "Com dívida" && !dv) return false; if (ff === "Regularizados" && dv) return false; }
+      if (ff) { var dv = D.dividaVencida(e) > 0; if (ff === "Com dívida" && !dv) return false; if (ff === "Regularizados" && dv) return false; }
       if (q && D._normNome((e.nome || "") + " " + (e.matricula || "") + " " + (e.contacto || "")).indexOf(q) < 0) return false;
       return true;
     }).sort(function (a, b) { return (a.nome || "") < (b.nome || "") ? -1 : 1; });
@@ -2174,7 +2163,7 @@
     if (!list.length) { host.innerHTML = C.empty("", "Sem estudantes para mostrar."); return; }
     var idxTR = D._totalPagoIndex();
     var rows = list.map(function (e, i) {
-      var pago = idxTR[e.id] || 0, saldo = D.saldoDevedor(e, idxTR), up = D.ultimoPagamentoDe(e.id);
+      var pago = idxTR[e.id] || 0, saldo = D.dividaVencida(e), up = D.ultimoPagamentoDe(e.id);
       return "<tr><td>" + (i + 1) + "</td>" +
         "<td><strong>" + U.esc(e.nome) + "</strong></td>" +
         "<td>" + U.esc(e.matricula || "—") + "</td><td>" + U.esc(e.contacto || "—") + "</td>" +
@@ -2190,7 +2179,7 @@
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
       "<th>Nº</th><th>Nome</th><th>Matrícula</th><th>Contacto</th><th>Período</th><th>Estado</th>" +
-      '<th class="text-right">Total pago</th><th class="text-right">Em dívida</th><th>Último pag.</th><th>Ações</th>' +
+      '<th class="text-right">Total pago</th><th class="text-right">Dívida vencida</th><th>Último pag.</th><th>Ações</th>' +
       "</tr></thead><tbody>" + rows + "</tbody></table></div><p class='help mt'>" + list.length + " estudante(s).</p>";
   };
   // §10 — conferir lista de nomes colada (não cria estudantes; só confere)

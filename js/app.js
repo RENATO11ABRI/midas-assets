@@ -374,7 +374,7 @@
       var list = V._devedoresFiltrados();
       if (!list.length) { C.toast("Sem devedores para exportar.", "err"); return; }
       U.exportCSV("devedores-" + U.hoje() + ".csv",
-        ["Matrícula", "Nome", "Curso", "Contacto", "Vencido (Kz)", "A vencer (Kz)", "Total em dívida (Kz)", "Último lembrete"],
+        ["Matrícula", "Nome", "Curso", "Contacto", "Dívida vencida (Kz)", "Prestações futuras (Kz)", "Saldo contratual (Kz)", "Último lembrete"],
         list.map(function (x) {
           return [x.e.matricula || "", x.e.nome || "", x.e.curso || "", x.e.contacto || "",
             U.num(x.cob.vencido), U.num(x.cob.futuro), U.num(x.divida), x.e.ultimoLembrete ? U.ymd(x.e.ultimoLembrete) : ""];

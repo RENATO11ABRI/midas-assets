@@ -76,6 +76,7 @@
           estado: p.anulado ? "Anulado" : p.confirmado === false ? "A aguardar confirmação" : "Confirmado"
         };
       }).sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : a.recibo < b.recibo ? 1 : -1; }),
+      conta: o.conta || null,
       dadosBancarios: o.dadosBancarios || null
     };
 

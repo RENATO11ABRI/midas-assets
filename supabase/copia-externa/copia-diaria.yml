@@ -1,0 +1,43 @@
+# Cópia diária da base oficial. Este ficheiro só funciona num repositório PRIVADO, em .github/workflows/copia-diaria.yml.
+# Segredos: LIGACAO_BASE (Supabase › Connect › Session pooler) e PALAVRA_PASSE (16 caracteres ou mais).
+name: Cópia de segurança diária
+on:
+  schedule:
+    - cron: "40 2 * * *"   # 03:40 em Luanda, depois da cópia interna das 03:15
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: copia
+jobs:
+  copiar:
+    if: github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      ensaio:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: ensaio }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar as ferramentas do PostgreSQL 17
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -yq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Copiar, cifrar e ensaiar a reposição
+        env:
+          ORIGEM: ${{ secrets.LIGACAO_BASE }}
+          PALAVRA_PASSE: ${{ secrets.PALAVRA_PASSE }}
+          TESTE: postgresql://postgres:ensaio@localhost:5432/postgres
+          PGSSLMODE: prefer
+        run: ./copiar.sh saida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copia-${{ github.run_id }}
+          path: saida/midas-*.tar.gpg*
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0

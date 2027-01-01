@@ -6,7 +6,7 @@
 - Teste de recuperação num esquema isolado (`copias_teste`): seis tabelas comparadas pelo conteúdo com o original — iguais.
 - Cópia automática diária às 02h15 UTC (03h15 em Luanda), tarefa `copia-diaria` do pg_cron.
   A primeira execução automática ainda não foi observada. Verificar com:
-  `select id, criada_em, origem, ok, linhas from copias.registo order by id desc limit 5;`
+  `select id, criada_em, tipo, ok, linhas from copias.registo order by id desc limit 5;`
 
 ## Como criar e recuperar à mão
 - Criar: `select copias.criar('manual');`
@@ -16,12 +16,36 @@
 Está na mesma base de dados. Protege contra apagar ou estragar dados por engano; NÃO protege se o projecto
 Supabase for apagado ou ficar inacessível. O plano gratuito não tem cópias do próprio Supabase.
 
-## Cópia externa independente (preparada, por aplicar — depende da Direcção)
-Regra: nunca num repositório público.
-Opção recomendada, sem custos:
-1. A Direcção cria um repositório PRIVADO no GitHub (ex.: `midas-copias`).
-2. Guarda nele, como segredo (`Settings → Secrets`), a ligação à base de dados (Supabase → Project Settings → Database → Connection string).
-3. Uma tarefa diária do GitHub nesse repositório faz `pg_dump`, cifra o ficheiro com uma palavra-passe (segundo segredo) e guarda-o como artefacto durante 90 dias.
-4. Uma vez por mês descarrega-se uma cópia para o computador da Direcção e para uma pen.
-5. A cópia externa só conta como validada depois de um teste de recuperação bem-sucedido.
-O ficheiro da tarefa fica escrito quando existir o repositório privado; os segredos só o dono os pode criar.
+## Cópia externa (MIDAS-BD-003): pronta e ensaiada, por ligar
+Ficheiros em `supabase/copia-externa/`. Regra: nunca guardar cópias num repositório público.
+
+O que faz, todos os dias às 03h40 de Luanda:
+1. Lê a base oficial, sem a alterar: tabelas, funções, permissões e contas de acesso.
+2. Cifra tudo num só ficheiro (AES-256). Sem a palavra-passe, ninguém o abre.
+3. Abre o ficheiro cifrado, repõe-no numa base vazia e descartável e compara com o original, tabela a tabela.
+4. Só guarda a cópia se as duas forem iguais. Se não forem, a tarefa falha e o GitHub avisa o dono por correio.
+5. Cada cópia fica 90 dias no repositório privado.
+
+### Para ligar (só o Director pode)
+1. Criar no GitHub um repositório **privado**, por exemplo `midas-copias`.
+2. Supabase › Connect › **Session pooler**: copiar a ligação e pôr nela a palavra-passe da base. A ligação directa não serve, porque o GitHub não a alcança (IPv6).
+3. No repositório privado, em Settings › Secrets and variables › Actions, criar `LIGACAO_BASE` e `PALAVRA_PASSE` (16 caracteres ou mais).
+4. Guardar a `PALAVRA_PASSE` também em papel, no cofre. Se se perder, as cópias não se abrem.
+
+A Frente 03 coloca lá os ficheiros desta pasta (`copia-diaria.yml` em `.github/workflows/`) e confirma a primeira cópia.
+Nunca escrever estas duas informações numa conversa.
+
+### Para recuperar numa emergência
+1. Criar um projecto Supabase novo e vazio e descarregar a última cópia.
+2. `DESTINO="<ligação do projecto novo>" PALAVRA_PASSE="..." ./repor.sh midas-AAAA-MM-DD-HHMM.tar.gpg`
+   O programa recusa-se a escrever numa base que já tenha tabelas, por isso não pode estragar a oficial.
+3. Publicar de novo as funções de `supabase/functions`, repor as definições de entrada, o agendamento e a cópia interna (migração 001), e mudar o endereço em `js/config.js`.
+
+### Ensaiado numa réplica (PostgreSQL 16, dados fictícios, 1 Jan 2027)
+- 18 tabelas e 7.686 linhas repostas iguais, com escritas a decorrer durante a cópia.
+- Os testes SQL 006 a 009 passam na base reposta: as permissões voltam como estavam.
+- São recusados: palavra-passe errada, ficheiro estragado, base que já tem tabelas, permissões a mais e contador atrasado.
+
+### O que não está provado nem incluído
+- Ainda não correu contra a base oficial nem no GitHub, nem com a versão 17: faltam o repositório e a ligação.
+- Os ficheiros enviados (comprovativos) não entram na cópia. Hoje não há nenhum; é preciso tratar disso antes de os activar.
