@@ -168,9 +168,10 @@
     var op = { kind: "upsert", table: table, obj: obj };
     if (!navigator.onLine) { enfileirar(op); return; }
     var row = { id: obj.id, dados: obj, atualizado_em: new Date().toISOString() };
-    var p = sb.from(table).upsert(row)
+    var semNumero = faltaNumero(table, obj), pedido = sb.from(table).upsert(row);
+    var p = (semNumero ? pedido.select("dados").single() : pedido)
       .then(function (res) {
-        if (!res.error) return;
+        if (!res.error) { if (semNumero && res.data) guardarNumero(table, obj, res.data.dados); return; }
         // QUALQUER erro (auth OU servidor) → enfileira, para o registo NUNCA se
         // perder. A fila volta a tentar e, se o servidor rejeitar de forma
         // definitiva, fica em "falhas" para revisão (nunca desaparece em silêncio).
@@ -278,7 +279,7 @@
           houveFalha = true; registarFalha(op, res.error.message || "erro de servidor");
           return passo();
         }
-        return op.novo ? lerNumero(op).then(passo) : passo();
+        return op.kind === "upsert" && faltaNumero(op.table, op.obj) ? lerNumero(op).then(passo) : passo();
       }).catch(function () {
         // Falha de rede: mantém esta e as seguintes + as novas, para nova tentativa.
         guardarResto(q.slice(i - 1));
@@ -294,14 +295,24 @@
     });
   }
 
-  // Um pagamento que ficou em espera só recebe o número quando chega à base: vai buscá-lo.
+  // Documentos a que a base dá número ao gravar. Quem grava sem número vai buscá-lo a seguir.
+  function faltaNumero(table, o) {
+    if (!D.numerosDaBase || !o) return false;
+    return table === "pagamentos" ? !D.numeroDoc(o) : table === "estudantes" ? !o.matricula : table === "estagios" ? !o.numero
+      : table === "registos" && o.tipo === "colocacao" && !o.numero;
+  }
+  function guardarNumero(table, obj, dados) {
+    var lista = D.db()[table] || [], alvo = lista.filter(function (x) { return x.id === obj.id; })[0];
+    [obj, alvo].forEach(function (o) { if (o) ["matricula", "numMatricula", "recibo", "talao", "numero"].forEach(function (k) { if (dados[k] && !o[k]) o[k] = dados[k]; }); });
+    if (alvo && table === "estudantes" && _orig[obj.id]) _orig[obj.id] = JSON.stringify(Object.assign(JSON.parse(_orig[obj.id]), { matricula: alvo.matricula, numMatricula: alvo.numMatricula }));
+    return alvo;
+  }
+  // Um pagamento que ficou em espera só recebe o número quando chega à base.
   function lerNumero(op) {
-    var p = D.numerosDaBase && op.table === "pagamentos" && D.pagamentos().filter(function (x) { return x.id === op.obj.id; })[0];
-    if (!p || D.numeroDoc(p)) return Promise.resolve();
-    return Promise.resolve(sb.from("pagamentos").select("dados").eq("id", p.id).single()).then(function (res) {
+    return Promise.resolve(sb.from(op.table).select("dados").eq("id", op.obj.id).single()).then(function (res) {
       if (res.error || !res.data) return;
-      Object.assign(p, res.data.dados); D.save();
-      toast("O pagamento de " + (p.estudanteNome || "estudante") + " chegou à base com o número " + D.numeroDoc(p) + ". Já pode imprimir o comprovativo.", "ok");
+      var p = guardarNumero(op.table, op.obj, res.data.dados); D.save();
+      if (p && op.table === "pagamentos") toast("O pagamento de " + (p.estudanteNome || "estudante") + " chegou à base com o número " + D.numeroDoc(p) + ". Já pode imprimir o comprovativo.", "ok");
     }).catch(function () {});
   }
 
