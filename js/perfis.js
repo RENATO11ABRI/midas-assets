@@ -76,6 +76,7 @@
     sair: function (motivo) {
       if (P._aSair) return;
       P._aSair = true;
+      if (motivo && window.C && window.C.lembrarPerdidos) window.C.lembrarPerdidos();
       P.registarAcesso(motivo || "saída");
       try { localStorage.removeItem(CHAVE_ACT); sessionStorage.removeItem("midas_rascunho_matricula"); sessionStorage.setItem("midas_saida_motivo", motivo || ""); } catch (e) {}
       if (window.MidasDemo) { window.MidasDemo.sair(); return; }

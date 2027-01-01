@@ -60,7 +60,7 @@
   // Recuperação de senha (admin, por email): ao voltar do link de recuperação
   sb.auth.onAuthStateChange(function (event) {
     // A sessão acabou noutro separador: este volta já à entrada, para ninguém escrever o que a base vai recusar.
-    if (event === "SIGNED_OUT" && _user) { _user = null; location.reload(); return; }
+    if (event === "SIGNED_OUT" && _user) { _user = null; if (window.MidasPerfil && !window.MidasPerfil._aSair) { window.C.lembrarPerdidos(); window.MidasPerfil._aSair = true; } location.reload(); return; }
     if (event !== "PASSWORD_RECOVERY") return;
     var np = window.prompt("Recuperação de senha — escreva a NOVA palavra-passe (8 ou mais caracteres, com letras e números):");
     if (np === null) return;
@@ -1148,6 +1148,7 @@
   }
 
   function showSupaLogin(onReady, erro) {
+    try { var perdidos = sessionStorage.getItem("midas_por_guardar"); sessionStorage.removeItem("midas_por_guardar"); if (perdidos) erro = (erro ? erro + " " : "") + perdidos; } catch (e) {}
     var s = D.db().settings;
     var screen = document.getElementById("loginScreen");
     var app = document.getElementById("app");

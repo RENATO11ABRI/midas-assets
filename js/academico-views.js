@@ -392,7 +392,7 @@
     var turma = p.contexto === "aula" ? p.ref : ((D.registoById(p.ref) || {}).turma || "");
     var t = D.turmasAcademicas().filter(function (x) { return x.nome === turma; })[0];
     var dia = p.contexto === "pratica" ? String((D.registoById(p.ref) || {}).data || p.data).slice(0, 10) : p.data;
-    var acesso = D.acessoAulas ? D.acessoAulas(dia, turma, function () { if (document.getElementById("acadPresData")) refrescarComMarcas(); }) : undefined;
+    var acesso = D.acessoAulas ? D.acessoAulas(dia, turma, function () { if (document.getElementById("acadPresData")) V.acadRefresh(); }) : undefined;
     (t ? t.estudantes : []).forEach(function (e) {
       if (acesso !== undefined) {
         // Sem resposta da base não se marca ninguém como presente às cegas.
@@ -521,25 +521,54 @@
       '<div id="acadRoot">' + nav + '<div id="acadBody">' + (st.tab ? ABA[st.tab]() : C.empty("", "Sem acesso.")) + "</div></div>";
   };
   if (D.desenharEmLote) D.desenharEmLote(V, ["academico"]);
-  // Uma resposta que chega tarde redesenha a lista: o que já se marcou e não se guardou volta ao seu lugar.
-  function refrescarComMarcas() {
-    var marcas = [].filter.call(document.querySelectorAll('#acadRoot input[name^="pr_"]:checked'), function (i) { return !i.defaultChecked; }).map(function (i) { return [i.name, i.value]; }), foram = 0;
-    V.acadRefresh();
-    marcas.forEach(function (m) {
-      var novo = [].filter.call(document.querySelectorAll('#acadRoot input[name^="pr_"]'), function (i) { return i.name === m[0] && i.value === m[1]; })[0];
-      if (novo && !novo.disabled) novo.checked = true; else foram++;
-    });
-    if (foram) C.toast(foram + " marca(s) saíram da lista porque o estudante não pode assistir. Confirme antes de guardar.", "err", 10000);
+  // O que se escreveu e não se guardou, com a maneira de o voltar a encontrar depois de redesenhar.
+  function porGuardar() {
+    var tem = function (sel, mudou) { return [].filter.call(document.querySelectorAll("#acadRoot " + sel), mudou); };
+    return tem('input[name^="pr_"]:checked', function (i) { return !i.defaultChecked; }).map(function (i) { return { t: "pr", a: i.name, v: i.value }; })
+      .concat(tem(".acad-nota", function (i) { return i.value !== i.defaultValue; }).map(function (i) { return { t: "nota", a: i.getAttribute("data-est"), b: i.getAttribute("data-k"), v: i.value }; }))
+      .concat(tem("#acadCfg input, #acadCfg textarea", function (i) { return i.value !== i.defaultValue; }).map(function (i) { return { t: "cfg", a: i.name, b: i.getAttribute("data-preco"), v: i.value }; }));
   }
-  V.acadRefresh = function () {
+  function campoDe(m) {
+    return [].filter.call(document.querySelectorAll("#acadRoot " + (m.t === "pr" ? 'input[name^="pr_"]' : m.t === "nota" ? ".acad-nota" : "#acadCfg input, #acadRoot #acadCfg textarea")), function (i) {
+      return m.t === "pr" ? i.name === m.a && i.value === m.v : m.t === "nota" ? i.getAttribute("data-est") === m.a && i.getAttribute("data-k") === m.b : i.name === m.a && i.getAttribute("data-preco") === m.b;
+    })[0];
+  }
+  V.acadPorGuardar = function () {
+    var l = porGuardar(); if (!l.length) return null;
+    var t = l[0].t;
+    return { texto: t === "pr" ? "Tem " + l.length + " presença(s) marcada(s) e não guardada(s)." : t === "nota" ? "Tem " + l.length + " nota(s) escrita(s) e não guardada(s)." : "As regras e os preços que mudou ainda não foram guardados.",
+      guardar: t === "pr" ? guardarPresencas : t === "nota" ? function () { return guardarNotas(false); } : guardarCfg };
+  };
+  // A lista que está no ecrã: as marcas só voltam se depois de redesenhar ainda for a mesma.
+  function listaAberta() {
+    return JSON.stringify(st.tab === "presencas" ? [st.tab, st.pres.contexto, st.pres.ref, st.pres.data] : st.tab === "notas" ? [st.tab, st.notas.turma, st.notas.modulo, D._normNome(st.notas.disciplina)] : [st.tab]);
+  }
+  var _lista = "";
+  // Redesenhar não apaga o que está por guardar. limpo: acabou de se guardar, ou a pessoa escolheu largar.
+  V.acadRefresh = function (limpo) {
     var root = document.getElementById("acadRoot");
     if (!root) return;
-    var foco = document.activeElement && document.activeElement.id;
+    var foco = document.activeElement && document.activeElement.id, marcas = limpo === true ? [] : porGuardar(), antes = _lista;
     var novo = document.createElement("div");
     novo.innerHTML = V.academico();
     root.innerHTML = novo.querySelector("#acadRoot").innerHTML;
+    _lista = listaAberta();
     if (foco === "acadBusca") { var b = document.getElementById("acadBusca"); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
+    var foram = marcas.filter(function (m) {
+      var i = antes === _lista && campoDe(m);
+      if (!i || i.disabled) return true;
+      if (m.t === "pr") i.checked = true; else i.value = m.v;
+    }).length;
+    if (foram) C.toast(marcas[0].t === "pr" && antes === _lista ? foram + " marca(s) saíram da lista porque o estudante não pode assistir. Confirme antes de guardar." :
+      foram + " valor(es) por guardar saíram porque a lista mudou entretanto. Confirme antes de guardar.", "err", 10000);
   };
+  // Mudar de turma, data, módulo ou separador: com dados por guardar, o campo volta atrás até haver resposta.
+  function trocar(el, atual, aplicar) {
+    var v = el && el.value;
+    if (el && v === atual) return;
+    if (el && C.porGuardar()) el.value = atual;
+    C.antesDeSair(function () { aplicar(v); V.acadRefresh(true); });
+  }
 
   V.acadAbrirTab = function (t) { st.tab = t; };
 
@@ -604,12 +633,12 @@
       if (ex) D.saveRegisto(reg); else D.gravarLinhaUnica(reg, [p.contexto, chaveTurma(l.refId), l.estId, p.data]);
     });
     C.toast(n ? n + " presença(s) guardada(s)." : "Nada para guardar.", "ok");
-    V.acadRefresh();
+    V.acadRefresh(true);
   }
   function guardarNotas(publicar) {
     var n = st.notas, porEst = {};
     var fora = [].slice.call(document.querySelectorAll(".acad-nota")).filter(function (i) { var v = i.value.trim(); return v !== "" && !(Number(v) >= 0 && Number(v) <= 20); })[0];
-    if (fora) { C.toast("Nota inválida: " + fora.value + ". As notas vão de 0 a 20. Nada foi guardado.", "err"); fora.focus(); return; }
+    if (fora) { C.toast("Nota inválida: " + fora.value + ". As notas vão de 0 a 20. Nada foi guardado.", "err"); fora.focus(); return false; }
     Array.prototype.forEach.call(document.querySelectorAll(".acad-nota"), function (i) {
       var o = porEst[i.getAttribute("data-est")] = porEst[i.getAttribute("data-est")] || {};
       var v = i.value.trim();
@@ -632,7 +661,7 @@
       cont++;
     });
     C.toast(publicar ? "Pauta publicada no portal (" + cont + " estudantes)." : "Notas guardadas.", "ok");
-    V.acadRefresh();
+    V.acadRefresh(true);
   }
   function listaEstagio() {
     var cols = D.registos("colocacao").filter(function (c) { return c.estado !== "Desistiu"; });
@@ -655,16 +684,16 @@
     ["valorMensalidade", "valorMulta", "nMensalidades", "limiteSuspensao", "limiteFaltas", "valorFalta"].forEach(function (k) { o[k] = Number(f.querySelector('[name="' + k + '"]').value) || 0; });
     var fer = f.querySelector('[name="feriados"]').value.split(/\s+/).filter(Boolean);
     var mau = fer.filter(function (d) { return !/^\d{4}-\d{2}-\d{2}$/.test(d); })[0];
-    if (mau) { C.toast("Data de feriado inválida: " + mau + ". Use AAAA-MM-DD.", "err"); return; }
+    if (mau) { C.toast("Data de feriado inválida: " + mau + ". Use AAAA-MM-DD.", "err"); return false; }
     o.feriados = fer;
     Array.prototype.forEach.call(f.querySelectorAll("[data-preco]"), function (i) { o.precos[i.getAttribute("data-preco")] = Number(i.value) || 0; });
     D.saveCfgAcademico(o);
-    C.toast("Regras e preços guardados.", "ok"); V.acadRefresh();
+    C.toast("Regras e preços guardados.", "ok"); V.acadRefresh(true);
   }
 
   function onClick(ev) {
     var tab = ev.target.closest && ev.target.closest("[data-acad-tab]");
-    if (tab) { st.tab = tab.getAttribute("data-acad-tab"); V.acadRefresh(); return; }
+    if (tab) { var alvo = tab.getAttribute("data-acad-tab"); if (alvo !== st.tab) trocar(null, "", function () { st.tab = alvo; }); return; }
     var b = ev.target.closest && ev.target.closest("[data-acad]");
     if (!b) return;
     var a = b.getAttribute("data-acad"), id = b.getAttribute("data-id");
@@ -689,7 +718,12 @@
     if (a === "listaEstagio") { listaEstagio(); return; }
     if (a === "sitMais") { st.sitMax = (st.sitMax || 200) + 200; V.acadRefresh(); return; }
     if (a === "guardarPresencas") { guardarPresencas(); return; }
-    if (a === "abrirPauta") { st.notas.disciplina = (document.getElementById("acadNotaDisc").value || "").trim(); V.acadRefresh(); return; }
+    if (a === "abrirPauta") {
+      var cd = document.getElementById("acadNotaDisc"), disc = (cd.value || "").trim();
+      if (D._normNome(disc) === D._normNome(st.notas.disciplina)) { st.notas.disciplina = disc; V.acadRefresh(); }
+      else trocar(cd, st.notas.disciplina, function () { st.notas.disciplina = disc; });
+      return;
+    }
     if (a === "guardarNotas" && pode("lancarNotas")) { guardarNotas(false); return; }
     if (a === "publicarPauta" && pode("publicarNotas")) { guardarNotas(true); return; }
     if (a === "terminarExcepcao" && pode("excepcoes")) { var x = D.registoById(id); x.activa = false; D.saveRegisto(x); V.acadRefresh(); return; }
@@ -697,11 +731,12 @@
   }
   function onChange(ev) {
     var id = ev.target.id;
-    if (id === "acadPresCtx") { st.pres.contexto = ev.target.value; st.pres.ref = ""; V.acadRefresh(); }
-    else if (id === "acadPresRef") { st.pres.ref = ev.target.value; V.acadRefresh(); }
-    else if (id === "acadPresData") { st.pres.data = ev.target.value; V.acadRefresh(); }
-    else if (id === "acadNotaTurma") { st.notas.turma = ev.target.value; V.acadRefresh(); }
-    else if (id === "acadNotaMod") { st.notas.modulo = ev.target.value; V.acadRefresh(); }
+    var el = ev.target;
+    if (id === "acadPresCtx") trocar(el, st.pres.contexto, function (v) { st.pres.contexto = v; st.pres.ref = ""; });
+    else if (id === "acadPresRef") trocar(el, st.pres.ref, function (v) { st.pres.ref = v; });
+    else if (id === "acadPresData") trocar(el, st.pres.data, function (v) { st.pres.data = v; });
+    else if (id === "acadNotaTurma") trocar(el, st.notas.turma, function (v) { st.notas.turma = v; });
+    else if (id === "acadNotaMod") trocar(el, st.notas.modulo, function (v) { st.notas.modulo = v; });
   }
   var _busca = U.debounce(function () { V.acadRefresh(); }, 250);
   function onInput(ev) { if (ev.target.id === "acadBusca") { st.busca = ev.target.value; _busca(); } }
@@ -709,6 +744,7 @@
   // Liga os eventos uma só vez, por delegação no documento.
   var _ligado = false;
   V.afterAcademico = function () {
+    _lista = listaAberta();
     if (_ligado) return;
     _ligado = true;
     document.addEventListener("click", function (ev) { if (document.getElementById("acadRoot")) onClick(ev); });

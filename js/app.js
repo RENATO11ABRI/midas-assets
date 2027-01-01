@@ -155,7 +155,10 @@
     current: "dashboard",
     params: {},
 
-    navigate: function (route, params) {
+    navigate: function (route, params, livre) {
+      // Marcas e notas por guardar: pergunta antes de sair, venha a ordem de onde vier.
+      if (!livre && V.acadPorGuardar && V.acadPorGuardar()) { var eu = this; C.antesDeSair(function () { eu.navigate(route, params, true); }); return; }
+      if (location.hash !== "#" + route) this._pedida = "#" + route;
       this.params = params || {};
       if (location.hash !== "#" + route) {
         // Com parâmetros, renderiza já com eles; o hashchange seguinte renderia
@@ -485,7 +488,7 @@
     }
     tabs.addEventListener("click", function (e) {
       var tab = e.target.getAttribute("data-tab");
-      if (tab) show(tab);
+      if (tab) C.antesDeSair(function () { show(tab); });
     });
     show(App.params && App.params.tab ? App.params.tab : "inst");
   }
@@ -533,7 +536,7 @@
   function wireConta() {
     var sair = document.getElementById("contaSair");
     if (sair) sair.onclick = function () {
-      C.confirm("Terminar a sessão?", function () {
+      C.confirm("Terminar a sessão?" + (C.porGuardar() ? " " + C.porGuardar().texto + " Se terminar agora, perde-se." : ""), function () {
         window.MidasPerfil.sair();
       }, { yes: "Terminar sessão" });
     };
@@ -1256,7 +1259,7 @@
     if (senha && D.mudarMinhaSenha) { senha.hidden = false; senha.onclick = function () { closeNav(); V.mudarMinhaSenha(); }; }
     var logout = document.getElementById("logoutBtn");
     if (logout) logout.onclick = function () {
-      C.confirm("Terminar a sessão?", function () {
+      C.confirm("Terminar a sessão?" + (C.porGuardar() ? " " + C.porGuardar().texto + " Se terminar agora, perde-se." : ""), function () {
         window.MidasPerfil.sair();
       }, { yes: "Terminar sessão" });
     };
@@ -1271,7 +1274,15 @@
     window.addEventListener("hashchange", function () {
       // Ignora o hashchange provocado por uma navigate() com parâmetros (já
       // renderizada), para não re-renderizar sem os params.
-      if (App._skipHash && App._skipHash === location.hash) { App._skipHash = null; return; }
+      if (App._skipHash && App._skipHash === location.hash) { App._skipHash = null; App._pedida = null; return; }
+      // Menu ou botão de recuar com dados por guardar: fica-se na página até haver resposta.
+      var pedida = App._pedida === location.hash; App._pedida = null;
+      if (!pedida && location.hash !== "#" + App.current && C.porGuardar()) {
+        var destino = (location.hash || "#dashboard").slice(1);
+        App._skipHash = "#" + App.current; location.hash = App._skipHash;
+        C.antesDeSair(function () { App.navigate(destino, null, true); });
+        return;
+      }
       App.render((location.hash || "#dashboard").slice(1));
       if (App.current === "matricula") wireMatriculaForm();
     });
