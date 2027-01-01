@@ -53,3 +53,11 @@ O que segue é o plano tal como foi preparado, para memória e para o passo da 0
 ## Por testar antes de dados reais
 
 Telemóvel físico, Safari e Edge, impressora, e uma conversa aberta no WhatsApp verdadeiro. Os comprovativos enviados ainda não entram na cópia externa.
+
+## Limite diário do Vercel
+
+O plano gratuito aceita 100 publicações em 24 horas, e cada envio para um ramo com pré-visualização conta uma. A 1 Jan 2027, às 17h48, o limite foi atingido: o site continua na v57 e não se publica nada novo até o Vercel voltar a aceitar.
+
+- Antes de juntar ao `main`, confirmar que o ramo central publicou a pré-visualização do último envio. Se não publicou, esperar.
+- Os ramos `fase6/*` e `claude/project-thread-*` deixam de criar pré-visualizações (`vercel.json`), a partir do momento em que recebem este ficheiro.
+- No ramo central, juntar várias alterações num só envio.
