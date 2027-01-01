@@ -61,14 +61,16 @@ Se o problema começou logo depois de uma publicação nova, o apoio técnico re
 
 | Cópia | Quando | Onde fica | Para que serve |
 | Interna | Todos os dias, 03h15 | Dentro da própria base | Erros e dados apagados |
-| Externa, cifrada | Todos os dias, 03h40 | Repositório privado `midas-copias`, no GitHub, durante 90 dias | Perda total da base |
+| Externa, cifrada | Todos os dias, 03h40 | Repositório privado `midas-copias`, no GitHub: a base durante 90 dias, os ficheiros sem prazo | Perda total da base |
 | Manual | Quando a Direcção quiser | Computador da Direcção | Segurança extra |
 
-A cópia externa repõe-se sozinha numa base vazia e compara-se com a original. Se não forem iguais, a tarefa falha e o GitHub avisa por correio electrónico o dono da conta. A primeira foi feita e reposta a 1 de Janeiro de 2027, às 16h11: 16 tabelas e 187 linhas, todas iguais.
+A cópia externa repõe-se sozinha numa base vazia e compara-se com a original. Se não forem iguais, a tarefa falha e o GitHub avisa por correio electrónico o dono da conta. A primeira foi feita e reposta a 1 de Janeiro de 2027.
 
-! **Por confirmar.** Os comprovativos e as fotografias dos estudantes ainda não entram na cópia externa. Até isso ficar resolvido, guarde os comprovativos também em papel ou numa pasta da unidade.
+**Os comprovativos de pagamento também entram na cópia externa**, em pacotes cifrados que ficam sem prazo nas **Releases** do `midas-copias`. Cada ficheiro é lido de volta e comparado. As fotografias e os documentos entram da mesma maneira, quando o sistema os guardar: a versão actual ainda não tem ecrã para os carregar.
 
-! **Por confirmar.** As cópias automáticas da madrugada ainda não foram observadas a correr sozinhas.
+A recuperação completa foi ensaiada a 1 de Janeiro de 2027 com dados fictícios: 19 tabelas e 66 ficheiros voltaram iguais, e cada ficheiro ficou ligado ao mesmo estudante e recibo. O ensaio repete-se no dia 1 de cada mês.
+
+! **Por confirmar.** A primeira cópia automática da madrugada ainda não foi observada a correr sozinha.
 
 ## Fazer uma cópia manual
 
@@ -91,11 +93,9 @@ O ficheiro tem dados pessoais. Não o envie por WhatsApp nem por correio electr�
 ## Todos os meses
 
 1. Faça uma cópia manual.
-2. Confirme que o envelope com a palavra-passe das cópias continua no cofre, fechado.
-
-## De três em três meses
-
-Peça ao apoio técnico um ensaio de recuperação numa base de teste. Uma cópia que nunca foi reposta não dá garantia.
+2. Peça ao apoio técnico uma cópia externa num disco da Direcção. Se a conta do GitHub se perder, é ela que resta.
+3. Veja em **Actions** se o ensaio de recuperação do dia 1 está a verde.
+4. Confirme que o envelope com a palavra-passe das cópias continua no cofre, fechado.
 
 # Recuperação total
 
@@ -113,17 +113,24 @@ Só com ordem escrita do Director-Geral. Os passos são para o apoio técnico.
 
 ## Passos
 
+O guia completo está em `supabase/copia-externa/RECUPERACAO.md` e vai também dentro de cada cópia.
+
 1. Avise as unidades para passarem à folha de registo.
-2. Crie um projecto **novo e vazio** no Supabase. Não apague o antigo.
-3. Descarregue a última cópia com data anterior ao problema.
-4. Na pasta `supabase/copia-externa`, corra:
+2. Crie um projecto **novo e vazio** no Supabase, com PostgreSQL 17. Não apague o antigo.
+3. No `midas-copias`, em **Actions › Cópia de segurança diária**, abra a última execução verde anterior ao problema e descarregue o ficheiro em Artifacts.
+4. Reponha a base e as contas:
 
-`DESTINO="<ligação do projecto novo>" PALAVRA_PASSE="<a do cofre>" ./repor.sh midas-AAAA-MM-DD-HHMM.tar.gpg`
+`DESTINO="<ligação do projecto novo>" PALAVRA_PASSE="<a do cofre>" JUNTOS=juntos ./repor.sh midas-AAAA-MM-DD-HHMM.tar.gpg`
 
-5. O programa recusa uma base que já tenha tabelas. Se recusar, confirme a ligação: pode estar a apontar para a base errada.
-6. Publique de novo as funções de `supabase/functions`.
-7. Reponha as definições de entrada, com o registo livre **desligado**, o agendamento e a cópia interna.
-8. Mude o endereço da base em `js/config.js` e publique o site, com ordem do Director-Geral.
+5. Reponha os comprovativos e os outros ficheiros:
+
+`DESTINO="<ligação>" DESTINO_URL="https://<projecto>.supabase.co" CHAVE_SERVICO="<chave do projecto novo>" PALAVRA_PASSE="<a do cofre>" INDICE=juntos/ficheiros.json python3 ficheiros.py repor`
+
+6. Os programas recusam um destino que já tenha tabelas ou ficheiros. Se recusarem, confirme a ligação: pode estar a apontar para a base errada.
+7. Instale as funções de `supabase/functions`.
+8. Reponha as definições de entrada, com o registo livre **desligado**.
+9. Ligue a cópia interna e os agendamentos, com a migração 001.
+10. Mude o endereço e a chave pública em `js/config.js` e publique o site, com ordem do Director-Geral.
 
 ## Antes de reabrir às unidades
 
@@ -131,7 +138,7 @@ Só com ordem escrita do Director-Geral. Os passos são para o apoio técnico.
 | Número de estudantes e de pagamentos | Igual ao da cópia |
 | Total recebido no Dashboard | Igual ao último fecho guardado |
 | Uma entrada com cada perfil | Cada um vê só o que lhe compete |
-| Um recibo antigo | Abre com o número certo |
+| Um recibo antigo e o seu comprovativo | Abrem, com o número certo |
 | O número do próximo documento | Continua a sequência, sem repetir |
 
 Depois, cada Secretaria regista o que aconteceu entre a hora da cópia e a da falha, a partir das folhas, dos talões e do extracto do banco. No pior caso, falta um dia de trabalho.
