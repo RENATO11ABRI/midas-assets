@@ -269,9 +269,10 @@
   ABA.situacao = function () {
     var q = D._normNome(st.busca);
     var mostraValores = pode("verValores");
-    var linhas = [];
-    estudantesOrdenados().forEach(function (e) {
-      if (q && D._normNome(e.nome + " " + (e.matricula || "") + " " + D.turmaDe(e)).indexOf(q) < 0) return;
+    var linhas = [], max = st.sitMax || 200;
+    var todos = estudantesOrdenados().filter(function (e) { return !q || D._normNome(e.nome + " " + (e.matricula || "") + " " + D.turmaDe(e)).indexOf(q) >= 0; });
+    // Com milhares de estudantes só se desenham os primeiros; a pesquisa percorre todos.
+    todos.slice(0, max).forEach(function (e) {
       var s = D.situacao(e), p = s.plano;
       var estado = s.suspenso ? badge("Suspenso", "danger") : s.bloqueado ? badge("Bloqueado", "danger")
         : p.aguardarConfirmacao ? badge("A aguardar confirmação", "warn") : s.excepcao ? badge("Com excepção", "info")
@@ -290,7 +291,8 @@
     var heads = ["Estudante", "Turma", "Situação", "Em atraso"].concat(mostraValores ? ["Mensalidades", "Multas", "Total", "WhatsApp"] : []);
     return cartao("Situação dos estudantes",
       '<div class="toolbar"><div class="search-box"><input id="acadBusca" placeholder="Pesquisar por nome, número ou turma…" value="' + U.esc(st.busca) + '"></div></div>' +
-      '<div id="acadSitTable">' + tabela(heads, linhas, "Sem estudantes.") + "</div>");
+      '<div id="acadSitTable">' + tabela(heads, linhas, "Sem estudantes.") +
+      (todos.length > max ? '<p class="help">A mostrar ' + max + " de " + todos.length + ' estudantes. Pesquise pelo nome, número ou turma, ou ' + btn("Mostrar mais 200", "sitMais") + "</p>" : "") + "</div>");
   };
 
   ABA.estagios = function () {
@@ -487,6 +489,7 @@
     return C.pageHead("Académico e Estágios", "Pagamentos por confirmar, estágios, presenças, notas e avisos") +
       '<div id="acadRoot">' + nav + '<div id="acadBody">' + (st.tab ? ABA[st.tab]() : C.empty("", "Sem acesso.")) + "</div></div>";
   };
+  if (D.desenharEmLote) D.desenharEmLote(V, ["academico"]);
   V.acadRefresh = function () {
     var root = document.getElementById("acadRoot");
     if (!root) return;
@@ -621,6 +624,7 @@
     if (a === "colocar" && pode("colocar")) { colocar(); return; }
     if (a === "colocacaoEstado" && pode("colocar")) { colocacaoEstado(id); return; }
     if (a === "listaEstagio") { listaEstagio(); return; }
+    if (a === "sitMais") { st.sitMax = (st.sitMax || 200) + 200; V.acadRefresh(); return; }
     if (a === "guardarPresencas") { guardarPresencas(); return; }
     if (a === "abrirPauta") { st.notas.disciplina = (document.getElementById("acadNotaDisc").value || "").trim(); V.acadRefresh(); return; }
     if (a === "guardarNotas" && pode("lancarNotas")) { guardarNotas(false); return; }

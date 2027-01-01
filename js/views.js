@@ -2211,4 +2211,5 @@
   };
 
   window.V = V;
+  if (D.desenharEmLote) D.desenharEmLote(V, ["dashboard", "_devedoresFiltrados", "buildReport", "renderTurmaEstudantes", "_turmaEstudantesFiltrados"]);
 })(window);

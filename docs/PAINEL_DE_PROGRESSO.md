@@ -1,5 +1,7 @@
 # Painel de progresso — 1 Jan 2027 (12h40, Luanda)
 
+> **Documento histórico (fases 1 a 5).** Não descreve o estado actual. Estado actual: `MIDAS_CENTRAL.md`.
+
 Contagem: requisitos validados / requisitos inventariados no mandato da Fase 2. "Validado" quer dizer testado com resultado
 observado. O que foi validado só na demonstração (dados fictícios no navegador) está assinalado.
 

@@ -1,5 +1,7 @@
 # MIDAS — Acompanhamento central da implementação
 
+> **Documento histórico (fases 1 a 5).** Não descreve o estado actual. Estado actual: `MIDAS_CENTRAL.md`.
+
 Última actualização: 1 Jan 2027, 11h20 (Luanda). Ramo de trabalho: `claude/estagios-portal`.
 
 Estados: 🔴 Bloqueado · 🟠 Em execução · 🟡 Implementado, por testar · 🟢 Testado e validado · 🔵 Dependente da Direcção

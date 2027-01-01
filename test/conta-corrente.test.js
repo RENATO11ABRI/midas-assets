@@ -112,3 +112,16 @@ test("as linhas da conta mostram sempre os oito valores e somam ao saldo contrat
   assert.strictEqual(v("Valor base da formação"), 242500);
   assert.strictEqual(v("Dívida vencida") + v("Prestações futuras") + (c.aConfirmar || 0), v("Saldo contratual"));
 });
+
+test("desenhar em lote dá os mesmos valores que a conta normal, e não guarda nada depois", function () {
+  const D = w.MidasData, db = D.db();
+  db.estudantes = [{ id: "L1", nome: "A", curso: db.cursos.find((c) => Number(c.valorMensalidade) === 12500).nome, dataMatricula: "2026-02-02", estado: "ativo" }];
+  db.pagamentos = []; db.registos = [
+    { id: "c", tipo: "colocacao", estudanteId: "L1" }, { id: "o", tipo: "colocacao", estudanteId: "L2" },
+    { id: "s", tipo: "saldo_inicial", estudanteId: "L1", valor: 3000 }].concat([1, 2, 3].map((n) => ({ id: "p" + n, tipo: "presenca", contexto: "estagio", refId: n < 3 ? "c" : "o", estudanteId: "L1", estado: "falta", data: "2026-03-0" + n })));
+  const e = db.estudantes[0], ler = () => JSON.stringify([D.faltasCobradas("L1"), D.saldoInicial("L1"), D.dividaVencida(e), D.situacao(e), D.resumoCobranca(e)]);
+  const normal = ler();
+  assert.strictEqual(D.emLote(() => { ler(); return ler(); }), normal);
+  db.registos.push({ id: "s2", tipo: "saldo_inicial", estudanteId: "L1", valor: 1000 });
+  assert.strictEqual(D.saldoInicial("L1"), 4000);
+});

@@ -19,9 +19,24 @@
   function lista() { var db = D.load(); if (!Array.isArray(db.registos)) db.registos = []; return db.registos; }
 
   D.TIPOS_REGISTO = TIPOS.slice();
+  // Dentro de D.emLote(f) as leituras repetidas guardam-se até f terminar: uma lista com milhares
+  // de estudantes não volta a percorrer todos os registos por cada um. Só para desenhar; não grava.
+  var lote = null;
+  D.emLote = function (f) {
+    if (lote) return f();
+    lote = { tipo: {}, est: {}, situacao: {} };
+    try { return f(); } finally { lote = null; }
+  };
   D.registos = function (tipo) {
+    if (lote && tipo) return (lote.tipo[tipo] = lote.tipo[tipo] || lista().filter(function (r) { return r.tipo === tipo; })).slice();
     return lista().filter(function (r) { return !tipo || r.tipo === tipo; });
   };
+  function registosDe(tipo, estId) {
+    if (!lote) return lista().filter(function (r) { return r.tipo === tipo && r.estudanteId === estId; });
+    var m = lote.est[tipo];
+    if (!m) { m = lote.est[tipo] = {}; D.registos(tipo).forEach(function (r) { (m[r.estudanteId] = m[r.estudanteId] || []).push(r); }); }
+    return (m[estId] || []).slice();
+  }
   D.registoById = function (id) { return lista().filter(function (r) { return r.id === id; })[0]; };
   D.saveRegisto = function (obj) {
     if (!obj || TIPOS.indexOf(obj.tipo) < 0) throw new Error("Tipo de registo desconhecido");
@@ -141,11 +156,15 @@
   /* ---- Situação do estudante (cobrança + bloqueios) ---------------------- */
   // Dívida anterior (importada como saldo inicial) menos o que já foi pago como "dívida anterior".
   D.saldoInicial = function (estId) {
-    var total = D.registos("saldo_inicial").filter(function (r) { return r.estudanteId === estId; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
+    var total = registosDe("saldo_inicial", estId).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
     return total ? Math.max(0, total - D.pagoPor(estId, ["divida anterior", "saldo anterior"]).confirmado) : 0;
   };
   // Faltas no estágio: cada uma é cobrada (decisão de 31 Dez 2026). Entram na dívida até serem pagas.
   D.faltasCobradas = function (estId) {
+    if (lote) {
+      if (!lote.ref) { lote.ref = {}; D.registos("presenca").forEach(function (x) { if (x.contexto === "estagio") (lote.ref[x.refId] = lote.ref[x.refId] || []).push(x); }); }
+      return registosDe("colocacao", estId).reduce(function (s, c) { return s + (lote.ref[c.id] ? R.faltasEstagio(lote.ref[c.id], D.cfgAcademico()).aCobrar : 0); }, 0);
+    }
     // Ciclos simples: esta conta corre para cada estudante da lista de devedores.
     var l = lista(), ids = null, pres = {}, i, r, t = 0;
     for (i = 0; i < l.length; i++) { r = l[i]; if (r.estudanteId === estId && r.tipo === "colocacao") { ids = ids || {}; ids[r.id] = 1; } }
@@ -156,7 +175,10 @@
   };
   D.dividaFaltas = function (estId) { var v = D.faltasCobradas(estId); return v ? Math.max(0, v - D.pagoPor(estId, ["falta"]).confirmado) : 0; };
   D.situacao = function (est, hoje) {
+    var guardar = lote && !hoje && est.id;
+    if (guardar && lote.situacao[est.id]) return lote.situacao[est.id];
     var s = D._situacaoBase(est, hoje);
+    if (guardar) lote.situacao[est.id] = s;
     s.saldoInicial = D.saldoInicial(est.id); s.dividaFaltas = D.dividaFaltas(est.id);
     s.divida += s.saldoInicial + s.dividaFaltas; return s;
   };
@@ -296,7 +318,7 @@
       });
     });
     var minhas = {}, usados = {};
-    D.registos("presenca").forEach(function (x) { if (x.contexto === "pratica" && x.estudanteId === est.id) minhas[x.refId] = 1; });
+    registosDe("presenca", est.id).forEach(function (x) { if (x.contexto === "pratica") minhas[x.refId] = 1; });
     D.registos("pratica").forEach(function (x) {
       var d = String(x.data || "").slice(0, 10);
       if (d && d.slice(0, 7) < mes && (minhas[x.id] || (est.turma && x.turma === est.turma && d >= desde))) usados[d.slice(0, 7)] = 1;
@@ -313,8 +335,8 @@
       var vazio = Cob.plano({ inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje, nMeses: 0, valor: 1 });
       return { plano: vazio, bloqueios: R.bloqueios(0, true), excepcao: null, bloqueado: false, suspenso: false, divida: 0, precoPorConfigurar: true };
     }
-    var excepcao = D.registos("excepcao").filter(function (x) {
-      return x.estudanteId === est.id && x.activa !== false && x.autorizadoPor && x.nota;
+    var excepcao = registosDe("excepcao", est.id).filter(function (x) {
+      return x.activa !== false && x.autorizadoPor && x.nota;
     })[0] || null;
     var bloq = R.bloqueios(excepcao ? 0 : plano.emAtraso, D.praticasDe(est, hoje).livre);
     return {
@@ -366,8 +388,8 @@
       });
     });
     var o = { linhas: ls, descontoFicha: est.desconto, faltas: D.faltasCobradas(est.id),
-      saldoAnterior: D.registos("saldo_inicial").filter(function (r) { return r.estudanteId === est.id; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0),
-      devolucoes: D.registos("devolucao").filter(function (r) { return r.estudanteId === est.id; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0) };
+      saldoAnterior: registosDe("saldo_inicial", est.id).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0),
+      devolucoes: registosDe("devolucao", est.id).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0) };
     if (c) {
       var k = contas(est), i = k.precoInsc, m = Number(c.valorMatricula) || 0;
       o.plano = k.s.plano;
@@ -430,4 +452,9 @@
     D.estudantes().forEach(function (e) { var t = D.turmaDe(e); if (t) (m[t] = m[t] || []).push(e); });
     return Object.keys(m).sort().map(function (t) { return { nome: t, estudantes: m[t] }; });
   };
+  // Listas que passam por todos os estudantes.
+  D.desenharEmLote = function (o, nomes) {
+    nomes.forEach(function (n) { var f = o[n]; if (typeof f === "function") o[n] = function () { var a = arguments, t = this; return D.emLote(function () { return f.apply(t, a); }); }; });
+  };
+  D.desenharEmLote(D, ["turmas"]);
 })(window);
