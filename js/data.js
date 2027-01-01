@@ -70,7 +70,7 @@
       c("Curso Médio de Análises Clínicas", "Médio", "18 meses", "", "", 17500, 0, 12500, 242500),
 
       // ===== Intensivos / Imersão — inscrição presencial 17.500 (online 10.000) =====
-      c("Técnico de Fisioterapia", "Intensivo", "18 meses", "", "", 17500, 0, 0, 0),
+      c("Técnico de Fisioterapia", "Intensivo", "18 meses", "", "", 17500, 0, 12500, 242500),
       c("Flebotomia Avançado", "Intensivo", sem, "Fim de Semana", "Sábado", 17500, 0, 0, 35000),
       c("Tratamento de Feridas", "Intensivo", sem, "Fim de Semana", "Sábado", 17500, 0, 0, 35000),
       c("Primeiros Socorros", "Intensivo", sem, "Fim de Semana", "Sábado", 17500, 0, 0, 35000),

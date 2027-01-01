@@ -29,6 +29,24 @@ Mensalidade oficial: 12.500 Kz fixos (ordem do Director, 1 Jan 2027). As regras 
 - Não acumulam com os 15% do delegado de turma: a condição individual substitui o desconto.
 - Só contam depois de confirmados pela Direcção.
 
+## Conta do estudante
+Uma só conta, `D.contaCorrente(est)`, serve a ficha, o extracto e o portal. O cálculo está em `js/cobranca.js`.
+
+| Valor | Campo | O que é |
+|---|---|---|
+| Valor base da formação | `base` | Inscrição e 18 mensalidades, antes de bolsas e descontos: 242.500 Kz |
+| Emolumentos adicionais | `emolumentosAdicionais` | Estágios, uniforme, fascículo e outros já lançados |
+| Valores pagos | `pagos` | Só os confirmados |
+| Descontos autorizados | `descontos` | Inclui isenções e o desconto da ficha |
+| Bolsas atribuídas | `bolsas` | Regras do tipo «Bolsa» |
+| Dívida vencida | `vencida` | O que já se pode cobrar: meses fora do prazo, multas, faltas, inscrição e dívida anterior |
+| Prestações futuras | `futuras` | Mensalidades cujo prazo ainda não passou. Não são dívida vencida |
+| Saldo contratual | `saldo` | `vencida + futuras + aConfirmar` |
+
+Mostram-se só quando não são zero: `multas`, `faltas`, `saldoAnterior`, `aConfirmar` (entregue, à espera da Direcção), `porImputar` (pago a mais), `devolucoes` e `naoGerado` (matrícula trancada).
+`certo` diz se a conta fecha com diferença de 0 Kz. Se for falso, a conta tem de ser conferida: normalmente é uma devolução de um mês que ainda aparece como pago.
+As faltas no estágio (250 Kz cada) passaram a contar na dívida do estudante também na secretaria; antes só apareciam no portal.
+
 ## Limites conhecidos
 - Se um estudante mudar de unidade ou de geração, os meses por pagar passam ao preço novo, incluindo os vencidos. Só importa se houver preços por unidade ou geração; resolve-se com o histórico de transferências.
 - A migração `008_tabela_de_precos.sql` não está aplicada. Até lá, a base ainda não impede a alteração de um preço confirmado.
