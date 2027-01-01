@@ -366,4 +366,17 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, no 554175b: marca e nota perdidas sem aviso em quatro de quatro passagens, duas na réplica e duas pela internet. Por ensaiar na v57 |
 | Evidência posterior | Réplica da Frente 01: 13 de 13 verificações, com presenças, notas, menu, recuar, nota inválida e sessão expirada (97baf29). A Frente 02 encontrou aí um caminho em falta, recuar com um perfil que só tem o Académico (N-75f). Corrigido: delegado e professor, 2 de 2 |
 | Teste de regressão | N-75a a N-75f, nos ensaios da Frente 02 |
+| Estado final | Corrigida na v59 (929d15b) e confirmada pela Frente 02: 25 de 25 na réplica e duas passagens pela internet |
+
+## N-76
+
+| Campo | |
+|---|---|
+| Gravidade | Grave: perda silenciosa de dados |
+| Responsável | Frente 01 |
+| Causa | A gravação já enviada e ainda sem resposta só existia na memória da página. Se a página fechava nesse intervalo, não ficava na base nem na fila |
+| Correcção | Cada gravação fica escrita no navegador antes de seguir e só sai com a resposta. A abertura seguinte recolhe o que ficou de um separador fechado e envia-o. Se a linha entretanto mudou na base, não se desfaz o que outra pessoa pôs: o nosso valor vai para revisão. Fechar a página com gravações a caminho abre o aviso do navegador, e o indicador do topo conta-as como por sincronizar |
+| Evidência anterior | Frente 02, no 929d15b: nota, presença, ficha do estudante e contacto perdidos, no fecho normal e no brusco, sem aviso. Na v57 publicada perdem-se o contacto nos dois fechos e a ficha no brusco; as notas e presenças novas recuperam-se. Nessas, a v59 estava pior |
+| Evidência posterior | Réplica da Frente 01: 9 de 9, duas vezes. Nota, ficha, contacto e curso com fecho brusco; resposta perdida; outra pessoa a mudar depois; duas gravações seguidas; dois separadores; fecho normal; fim de sessão |
+| Teste de regressão | N-76 e N-76b, nos ensaios da Frente 02; test/ordem-gravacoes.test.js |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |

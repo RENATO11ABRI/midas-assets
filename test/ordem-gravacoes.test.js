@@ -62,3 +62,12 @@ test("o que outra pessoa mudou na mesma linha fica; o que não mexi não volta a
   assert.strictEqual(meu.curso, "Enfermagem");   // e o ecrã fica igual à base
   D.saveLead(meu); await esperar(); assert.strictEqual(pedidos.length, 0);   // sem mudanças não há gravação
 });
+
+test("o que já seguiu e ainda não teve resposta fica escrito no navegador até ela chegar", async function () {
+  // Os ensaios de cima deixam pedidos sem resposta: conta-se só o desta gravação.
+  const meu = function (id) { return Object.keys(caixa).filter(function (k) { return /^midas_curso:/.test(k) && JSON.parse(caixa[k]).obj.id === id; }); };
+  const antes = global.window.MidasSync.pendentes(), a = D.saveLead({ nome: "F", nota: 1 });
+  assert.strictEqual(meu(a.id).length, 1); assert.strictEqual(global.window.MidasSync.pendentes(), antes + 1);
+  pedidos.pop().responder(); await esperar();
+  assert.strictEqual(meu(a.id).length, 0); assert.strictEqual(global.window.MidasSync.pendentes(), antes); assert.strictEqual(base["leads" + a.id].nota, 1);
+});
