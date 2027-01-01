@@ -908,7 +908,7 @@
       if (res.error) {
         var ctx = res.error.context;
         if (ctx && typeof ctx.json === "function") {
-          return ctx.json().then(function (j) { throw new Error((j && j.error) || res.error.message); });
+          return ctx.json().catch(function () { return { error: "O serviço de contas não respondeu. Tente de novo dentro de momentos." }; }).then(function (j) { throw new Error((j && j.error) || res.error.message); });
         }
         throw new Error(res.error.message || "Falha ao contactar o servidor.");
       }

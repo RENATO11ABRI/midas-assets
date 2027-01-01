@@ -399,17 +399,20 @@
   }
 
   function afterRelatorios() {
+    App._lastReport = null;
     document.getElementById("relGerar").onclick = gerarRelatorio;
     document.getElementById("relPrint").onclick = function () {
       if (!document.getElementById("reportDoc")) { C.toast("Gere um relatório primeiro.", "err"); return; }
       U.printElement("reportDoc", document.getElementById("relTitulo").textContent);
     };
-    document.getElementById("relPdf").onclick = function () {
-      if (!document.getElementById("reportDoc")) { C.toast("Gere um relatório primeiro.", "err"); return; }
-      var b = this; b.disabled = true; var t = b.textContent; b.textContent = "A gerar…";
-      C.toast("A gerar o PDF do relatório…", "ok");
-      U.baixarPDF("reportDoc", document.getElementById("relTitulo").textContent).then(function () { b.disabled = false; b.textContent = t; });
-    };
+    // Ficheiros verdadeiros, com as mesmas linhas e o mesmo total do relatório no ecrã.
+    [["relPdf", "pdf"], ["relDocx", "docx"], ["relXlsx", "xlsx"]].forEach(function (x) {
+      document.getElementById(x[0]).onclick = function () {
+        if (!App._lastReport) { C.toast("Gere um relatório primeiro.", "err"); return; }
+        try { window.MidasDescarregar.ficheiro(x[1], window.MidasDescarregar.docDe(App._lastReport)); }
+        catch (e) { C.toast("Não foi possível criar o ficheiro: " + e.message, "err"); }
+      };
+    });
     document.getElementById("relCsv").onclick = function () {
       if (!App._lastReport) { C.toast("Gere um relatório primeiro.", "err"); return; }
       var r = App._lastReport;
@@ -1286,7 +1289,7 @@
       var nm = a.nome || a.user || "Utilizador";
       var ini = nm.trim().split(/\s+/).map(function (w) { return w[0] || ""; }).slice(0, 2).join("").toUpperCase();
       chip.innerHTML = '<span class="av">' + U.esc(ini || "U") + "</span>" +
-        '<div class="uc-t"><strong>' + U.esc(nm) + "</strong><small>" + U.esc(a.perfil || "Conta") + "</small></div>";
+        '<div class="uc-t"><strong>' + U.esc(nm) + "</strong><small>" + U.esc((window.MidasPerfil && window.MidasPerfil.rotulo(a.perfil)) || a.perfil || "Conta") + "</small></div>";
     }
     var modo = document.getElementById("modoToggle");
     if (modo) modo.onclick = function () {

@@ -102,11 +102,11 @@
   function cab() {
     var cats = Object.keys(I.CATEGORIAS).filter(podeCat);
     if (cats.indexOf(st.cat) < 0) st.cat = cats[0];
-    return '<div class="card mb"><div class="card-head"><h3>1. O que vai importar</h3></div><div class="fin-filtros" style="padding:0 18px 6px">' +
+    return '<div class="card mb"><div class="card-head"><h3>1. O que vai importar</h3></div><div class="fin-filtros" style="padding:0 0 6px">' +
       '<label>Categoria <select id="impCat">' + cats.map(function (k) { return '<option value="' + k + '"' + (k === st.cat ? " selected" : "") + ">" + U.esc(I.CATEGORIAS[k].rotulo) + "</option>"; }).join("") + "</select></label>" +
       '<label>&nbsp;<button class="btn btn-light" id="impModelo" type="button">Descarregar o modelo oficial</button></label>' +
       '<label>Ficheiro (.xlsx, .csv) <input type="file" id="impFicheiro" accept=".xlsx,.xls,.csv,.txt"></label></div>' +
-      '<div style="padding:0 18px 16px"><label class="help" for="impTexto">Ou cole aqui as linhas copiadas do Excel, com a linha dos títulos:</label>' +
+      '<div style="padding:0 0 16px"><label class="help" for="impTexto">Ou cole aqui as linhas copiadas do Excel, com a linha dos títulos:</label>' +
       '<textarea id="impTexto" rows="5" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px" placeholder="' + U.esc(I.CATEGORIAS[st.cat].campos.map(function (c) { return c.rot; }).join("    ")) + '">' + U.esc(st.texto) + "</textarea>" +
       '<div style="margin-top:10px"><button class="btn btn-primary" id="impVer" type="button">Pré-visualizar</button></div>' +
       '<p class="help" style="margin-top:8px">Colunas deste modelo: ' + I.CATEGORIAS[st.cat].campos.map(function (c) { return U.esc(c.rot) + (c.req ? " *" : ""); }).join(" · ") + ". As marcadas com * são obrigatórias. As dívidas não se importam: o sistema calcula-as a partir dos pagamentos e da data de início das aulas.</p></div></div>";
@@ -117,7 +117,7 @@
     var linha = function (v) { return "<tr><td>" + v.n + "</td>" + cols.map(function (c) { var x = v.obj[c.k]; return "<td>" + U.esc(c.tipo === "numero" ? U.moeda(x) : (x == null ? "" : x)) + "</td>"; }).join("") + "</tr>"; };
     var probs = r.erros.map(function (e) { return [e.n, '<span class="badge err">Erro</span>', U.esc(e.motivo)]; }).concat(r.duplicados.map(function (e) { return [e.n, '<span class="badge warn">Repetido</span>', U.esc(e.motivo)]; }))
       .sort(function (a, b) { return a[0] - b[0]; });
-    return '<div class="card mb"><div class="card-head"><h3>2. Pré-visualização</h3></div><div style="padding:0 18px 16px">' +
+    return '<div class="card mb"><div class="card-head"><h3>2. Pré-visualização</h3></div><div style="padding:0 0 16px">' +
       '<div class="fin-kpis"><div class="fin-kpi"><div class="fin-kpi-k">Linhas lidas</div><div class="fin-kpi-v">' + t.linhas + '</div></div><div class="fin-kpi ok"><div class="fin-kpi-k">Prontas a importar</div><div class="fin-kpi-v">' + t.validas + "</div></div>" +
       '<div class="fin-kpi warn"><div class="fin-kpi-k">Repetidas</div><div class="fin-kpi-v">' + t.duplicados + '</div></div><div class="fin-kpi"><div class="fin-kpi-k">Com erro</div><div class="fin-kpi-v">' + t.erros + "</div></div>" +
       (st.cat === "pagamentos" || st.cat === "dividas" ? '<div class="fin-kpi navy"><div class="fin-kpi-k">Valor a importar</div><div class="fin-kpi-v num">' + U.moeda(t.valor) + '</div><div class="fin-kpi-n">' + (t.confere ? "soma conferida ao kwanza" : "A SOMA NÃO CONFERE") + "</div></div>" : "") + "</div>" +

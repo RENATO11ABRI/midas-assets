@@ -170,10 +170,12 @@
   function org() { var s = D.load().settings; return { nome: s.instituicao || "Grupo Midas Angola", razao: s.razaoSocial || "", nif: s.nif || "" }; }
   function emitido() { return dataPT(hoje()) + " por " + P.nome(); }
   function docDe(r) {
-    var num = []; r.headers.forEach(function (h, i) { if (/\(Kz\)|^N[º.]/.test(h) && !/matr|recibo/i.test(h)) num.push(i); });
-    var linhas = r.rows.map(function (l) { return l.map(function (c, i) { var t = texto(c); return num.indexOf(i) >= 0 ? numero(t) : t; }); });
-    if (r.totals) linhas.push(r.totals.map(function (c, i) { var t = texto(c); return num.indexOf(i) >= 0 ? numero(t) : t; }));
-    return { titulo: r.titulo, subtitulo: texto(r.sub), org: org().nome, emitido: emitido(), seccoes: [{ titulo: "", cab: r.headers.map(texto), num: num, linhas: linhas, total: !!r.totals }] };
+    // Dinheiro: colunas com «(Kz)». Contagens: números inteiros, nunca com ar de dinheiro.
+    var num = [], int = []; r.headers.forEach(function (h, i) { if (/\(Kz\)/.test(h)) num.push(i); else if (/^(N\.?º|N\.?º (de )?(pagamentos|recibos|estudantes)|Estudantes|Em stock|Mínimo)$/.test(h)) { num.push(i); int.push(i); } });
+    function linha(l) { return l.map(function (c, i) { var t = texto(c); return num.indexOf(i) >= 0 ? numero(t) : t; }); }
+    var linhas = r.rows.map(linha);
+    if (r.totals && r.totals.length) linhas.push(linha(r.totals));
+    return { titulo: r.titulo, subtitulo: texto(r.sub), org: org().nome, emitido: emitido(), seccoes: [{ titulo: "", cab: r.headers.map(texto), num: num, int: int, linhas: linhas, total: !!(r.totals && r.totals.length) }] };
   }
   function descarregar(tipo, doc) {
     var b = new Blob([X.gerar(tipo, doc)], { type: X.MIME[tipo] }), a = document.createElement("a");
@@ -201,9 +203,9 @@
     }],
     pagamentos: ["Pagamentos", DINS, rel("pagamentos")],
     dividas: ["Devedores e multas", DINS, function () {
-      var l = meusEstudantes().filter(function (e) { return !/desist|conclu/.test(norm(e.estado)); }).map(function (e) { return { e: e, s: D.situacao(e) }; }).filter(function (x) { return x.s.divida > 0; }).sort(function (a, b) { return b.s.divida - a.s.divida; });
+      var l = meusEstudantes().filter(O.emFormacao).map(function (e) { return { e: e, s: D.situacao(e) }; }).filter(function (x) { return x.s.divida > 0; }).sort(function (a, b) { return b.s.divida - a.s.divida; });
       var t = l.reduce(function (s, x) { return s + x.s.divida; }, 0), m = l.reduce(function (s, x) { return s + (x.s.plano.dividaMultas || 0); }, 0);
-      return tab("Devedores e multas", ["Matrícula", "Nome", "Contacto", "Curso", "Unidade", "Em dívida (Kz)", "Das quais, multas (Kz)"], l.map(function (x) { return [esc(x.e.matricula), esc(x.e.nome), esc(x.e.contacto), esc(x.e.curso), esc(x.e.unidade), x.s.divida, x.s.plano.dividaMultas || 0]; }), "À data de " + dataPT(hoje()), ["", "", "", "", "Total", t, m]);
+      return tab("Devedores em formação e multas", ["Matrícula", "Nome", "Contacto", "Curso", "Unidade", "Em dívida (Kz)", "Das quais, multas (Kz)"], l.map(function (x) { return [esc(x.e.matricula), esc(x.e.nome), esc(x.e.contacto), esc(x.e.curso), esc(x.e.unidade), x.s.divida, x.s.plano.dividaMultas || 0]; }), "À data de " + dataPT(hoje()), ["", "", "", "", "Total", t, m]);
     }],
     receitas: ["Receitas por mês", DIN, rel("receitasMes")],
     formas: ["Receitas por forma de pagamento", DIN, rel("porFormaPagamento")],

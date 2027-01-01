@@ -14,7 +14,7 @@
   --brand-100: #CFEBCF; --brand-50: #E9F6E9;
   --gold-600: #006F00; --gold-500: #008F00; --gold-50: #E9F6E9;
   --blue-600: #053565; --blue-500: #0B4A8A; --blue-50: #E6EEF7;
-  --ok: #007A00; --ok-bg: #E9F6E9; --info: #053565; --info-bg: #E6EEF7;
+  --ok: #007A00; --ok-ink: #007A00; --ok-line: #CFEBCF; --ok-bg: #E9F6E9; --info: #053565; --info-bg: #E6EEF7;
   --side-bg: #053565; --side-bg-2: #0A4177; --side-ink: #D6E2F0; --side-ink-dim: #93AACA; --side-line: rgba(255,255,255,.09);
   --side-active-ico: #5FD35F; --tag-ink: #9FE89F; --tag-line: rgba(159,232,159,.4);
   --doc-accent: #053565; --doc-strong: #053565; --doc-sub: #008F00; --doc-tint: #E9F6E9; --doc-tint-line: #CFEBCF;
@@ -27,7 +27,7 @@
   --brand-50: #10301A; --brand-100: #17431F; --accent-50: #10301A; --accent-100: #17431F; --accent-600: #4CC84C; --accent-500: #4CC84C;
   --gold-600: #5FD35F; --gold-500: #4CC84C; --gold-50: #10301A;
   --blue-600: #9CC2EC; --blue-500: #9CC2EC; --blue-50: #17304F;
-  --ok: #5FD35F; --ok-bg: #10301A; --warn: #E8B34B; --warn-bg: #33270C; --danger: #F08A80; --danger-bg: #3A1A18; --info: #9CC2EC; --info-bg: #17304F;
+  --ok: #5FD35F; --ok-ink: #5FD35F; --ok-line: #17431F; --ok-bg: #10301A; --warn: #E8B34B; --warn-bg: #33270C; --danger: #F08A80; --danger-bg: #3A1A18; --info: #9CC2EC; --info-bg: #17304F;
   --side-bg: #07203F; --side-bg-2: #0D2E57;
 }
 .nav-link.active { background: rgba(255,255,255,.12); box-shadow: inset 3px 0 0 #2FBF2F; }
@@ -121,9 +121,28 @@ table.data td .row-actions .btn { white-space: nowrap; }
 /* Ecrãs de 1280 px: menos margem, e a coluna dos botões fica sempre à vista quando a tabela desliza. */
 @media (min-width: 901px) {
   table.data td:last-child:has(.btn) { position: sticky; right: 0; background: inherit; box-shadow: -8px 0 8px -8px rgba(5,53,101,.18); }
-  table.data tbody tr { background: var(--surface, #fff); }
+  table.data tbody tr { background: var(--panel); }
 }
 @media (min-width: 901px) and (max-width: 1440px) {
-  table.data th, table.data td { padding-left: 10px; padding-right: 10px; }
+  table.data th, table.data td { padding-left: 8px; padding-right: 8px; }
 }
 @media (min-width: 901px) and (max-width: 1440px) { .content .page { padding-left: 24px; padding-right: 24px; max-width: none; } .content .page .card { padding-left: 16px; padding-right: 16px; } table.data { font-size: 13px; } }
+
+/* Revisão ecrã a ecrã (Jan 2027) */
+.fieldset-title, .modal-head h3, .tab:hover { color: var(--blue-600); }
+.crm-tab.on { color: var(--accent-600); border-bottom-color: var(--accent-600); }
+[data-theme="dark"] .fin-kpi.navy { border-top-color: var(--blue-600); }
+[data-theme="dark"] .badge.err { background: var(--danger-bg); color: var(--danger); }
+[data-theme="dark"] .fin-alerta { background: var(--warn-bg); border-color: #5C4714; color: var(--warn); }
+.empty .big { background: var(--brand-50); color: var(--accent-600); }
+.empty .big svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* O título do cartão alinha com o conteúdo do cartão. */
+.content .page .card > .card-head { padding-left: 0; padding-right: 0; padding-top: 0; }
+.form-grid + .grid, .form-grid + div > .grid { margin-top: 16px; }
+.grid > * { min-width: 0; }
+.fin-filtros label { max-width: 100%; }
+.fin-filtros select, .fin-filtros input, .field select, .field input, .toolbar > select, .crm-sel { max-width: 100%; }
+@media (min-width: 901px) { table.data tbody tr:hover { background: var(--panel-2); } }
+@media (max-width: 1180px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .crumbs span:first-child, .crumbs .sep { display: none; } .crumbs .here { white-space: nowrap; } }
+textarea, #view input[type="file"] { background-color: var(--panel); color: var(--ink); font-family: inherit; }
