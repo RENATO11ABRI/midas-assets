@@ -6,7 +6,7 @@ const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = "http://loc
 const { chromium } = req("playwright-core"), XLSX = req("xlsx"); fs.mkdirSync(SAIDA, { recursive: true });
 const contas = Object.fromEntries(JSON.parse(fs.readFileSync(DIR + "/contas.json", "utf8")).contas.map((c) => [c.login, c]));
 const E = Object.fromEntries(fs.readFileSync(DIR + "/env", "utf8").trim().split("\n").map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
-const base = async (q) => (await fetch(B + "/rest/v1/" + q, { headers: { apikey: E.SERVICE, Authorization: "Bearer " + E.SERVICE } })).json();
+const base = async (q) => { const l = []; for (let de = 0; ; de += 1000) { const r = await (await fetch(B + "/rest/v1/" + q + (/order=/.test(q) ? "" : "&order=id") + "&limit=1000&offset=" + de, { headers: { apikey: E.SERVICE, Authorization: "Bearer " + E.SERVICE } })).json(); if (!Array.isArray(r)) return r; l.push(...r); if (r.length < 1000) return l; } };
 const res = [], so = process.env.SO && new RegExp(process.env.SO);
 const passo = async (id, nome, f) => { if (so && !so.test(id)) return; let c, o; try { o = await f(); c = o === undefined || o === true; } catch (e) { o = e.message.split("\n").slice(0, 3).join(" "); c = false; } res.push({ id, nome, ok: c }); console.log(c ? "passa" : "FALHA", id, nome, c ? "" : "→ " + JSON.stringify(o)?.slice(0, 500)); };
 const br = await chromium.launch({ executablePath: process.env.CHROMIUM || "/opt/pw-browsers/chromium", args: ["--no-proxy-server"] });
