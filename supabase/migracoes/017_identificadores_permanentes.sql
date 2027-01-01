@@ -482,7 +482,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_id text := nullif(p_dados->>'id', ''); d jsonb; velha jsonb; n_in int; n_out int; falta text; ids text[] := coalesce(p_estudantes, '{}');
 begin
   if v_id is null then raise exception 'A turma não tem identificador. Actualize a página.' using errcode = '22023'; end if;
-  lock table public.estudantes, public.registos in share row exclusive mode;
+  lock table public.cursos, public.configuracoes, public.emolumentos, public.estudantes, public.estagios, public.leads, public.perfis, public.registos, public.unidades in share row exclusive mode;   -- a mesma ordem de renomear(), para nunca se esperarem uma à outra
   select dados into velha from public.registos where id = v_id;
   if velha is not null and velha->>'tipo' is distinct from 'turma' then raise exception 'Este registo não é uma turma.' using errcode = '22023'; end if;
   d := coalesce(velha, '{}'::jsonb) || p_dados || jsonb_build_object('tipo', 'turma', 'estudantes', to_jsonb(ids));
@@ -517,11 +517,11 @@ returns jsonb language plpgsql security invoker set search_path = public as $$
 declare o jsonb; i int := 0; r jsonb; res jsonb[] := '{}'; t text; m text; c text;
 begin
   if jsonb_typeof(p_ops) is distinct from 'array' or jsonb_array_length(p_ops) not between 1 and 500 then raise exception 'O pedido tem de ter entre 1 e 500 linhas.' using errcode = '22023'; end if;
-  lock table public.estudantes, public.pagamentos, public.registos in row exclusive mode;       -- a mesma ordem de renomear()
+  lock table public.estudantes, public.pagamentos, public.registos, public.fechos in row exclusive mode;       -- a mesma ordem de renomear()
   for o in select x from jsonb_array_elements(p_ops) x loop
     i := i + 1; t := o->>'tabela';
     begin
-      if t is null or t not in ('estudantes', 'pagamentos', 'registos') or coalesce(o->>'id', '') = '' then raise exception 'Linha mal formada.' using errcode = '22023'; end if;
+      if t is null or t not in ('estudantes', 'pagamentos', 'registos', 'fechos') or coalesce(o->>'id', '') = '' then raise exception 'Linha mal formada.' using errcode = '22023'; end if;
       if jsonb_typeof(o->'alteracoes') = 'object' then
         execute format('update public.%I set dados = dados || $1, atualizado_em = now() where id = $2 returning dados', t) into r using o->'alteracoes', o->>'id';
         if r is null then raise exception 'Não existe, ou sem permissão para alterar.' using errcode = '42501'; end if;
