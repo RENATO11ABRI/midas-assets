@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v48 (`58b9a2c`).
+Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v50 (`1e8ed6b`).
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última validação completa: v47. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
@@ -41,7 +41,7 @@ O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última val
 | 31 | Importação de estudantes e pagamentos | 4 | Ficheiros reais, só com autorização |
 | 32 | Cópia interna e reposição | 4 | Aplicação autorizada |
 | 33 | Fim de sessão aos 15 minutos e histórico de acessos | 3 | Validação da Frente 02 |
-| 34 | Relatórios financeiros por período | 3 | Validação da v48: PDF, Word e Excel por período; gráficos do painel (REC-03) |
+| 34 | Relatórios financeiros por período | 3 | Validação da v48: PDF, Word e Excel por período |
 | 35 | Alertas para a Direcção | 3 | Validação da Frente 02 |
 | 36 | Contactos e mensagens WhatsApp (CRM) | 3 | Validação com a base, pela Frente 02 |
 | 37 | Cópia externa cifrada | 3 | Segredos do Director no repositório `midas-copias` e primeira cópia |

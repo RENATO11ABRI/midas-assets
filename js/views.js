@@ -1744,7 +1744,7 @@
     if (!host || !window.MidasSync || !window.MidasSync.falhas) return;
     var f = window.MidasSync.falhas();
     if (!f.length) { host.innerHTML = C.empty("", "Sem falhas pendentes."); return; }
-    var accao = { upsert: "Gravar", delete: "Eliminar" };
+    var accao = { upsert: "Gravar", fusao: "Alterar", patch: "Alterar", update: "Alterar", delete: "Eliminar" };
     var rows = f.map(function (op) {
       var o = op.obj || {};
       var ref = o.recibo || o.matricula || o.nome || o.id || op.id || "";
