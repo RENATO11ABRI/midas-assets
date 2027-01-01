@@ -106,3 +106,50 @@ test("registo de pagamento: preço por mês, mês repetido e valor acima do devi
   assert.strictEqual(D.saldoDevedor(e), D.resumoCobranca(e).total);
   assert.strictEqual(D.mapaPropinas(e).itens.filter((i) => i.categoria === "Propina" && i.valorPago === 9000).length, 2);
 });
+
+test("artigos: base, curso, unidade, bolsa em percentagem, delegado e histórico", () => {
+  papel("admin");
+  const e = novoEst({ unidade: "Cazenga" }), h = D.now().slice(0, 10), v = (a, x, o) => D.precoArtigo(a, x || e, o).valor;
+  const conf = (o) => D.confirmarPreco(D.guardarPreco(Object.assign({ vigenteDe: dia(-10) }, o)).id);
+  assert.deepStrictEqual(["Inscrição", "Observação", "Preliminar", "Curricular", "Uniforme", "Fascículo"].map((a) => v(a)), [17500, 22000, 35000, 70000, 20000, 18000]);
+  const cur = D.saveEmolumento({ nome: "Estágio Curricular T", categoria: "Estágio Curricular", valor: 60000 }).emolumento;
+  assert.strictEqual(D.emolumentoValor(cur.id, e), 70000);                       // a tabela manda sobre o valor antigo do emolumento
+  conf({ artigo: "Uniforme", valor: 21000 }); assert.strictEqual(v("Uniforme"), 21000);
+  conf({ artigo: "Uniforme", cursoId: enf.id, unidade: "Cazenga", valor: 19000 }); assert.strictEqual(v("Uniforme"), 19000);
+  assert.strictEqual(v("Uniforme", novoEst({ delegado: true })), 17850);           // 21.000 menos 15%
+  conf({ artigo: "Curricular", estudanteId: e.id, desconto: 50, natureza: "Bolsa", motivo: "bolsa interna" });
+  assert.strictEqual(v("Curricular"), 35000);
+  assert.strictEqual(v("Curricular", Object.assign({}, e, { delegado: true })), 35000); // não acumula
+  assert.throws(() => D.guardarPreco({ artigo: "Uniforme", desconto: 10, vigenteDe: h }), /só para um estudante/);
+  assert.throws(() => D.guardarPreco({ artigo: "Uniforme", estudanteId: e.id, desconto: 10, valor: 5, motivo: "bolsa interna", vigenteDe: h }), /não os dois/);
+  assert.throws(() => D.guardarPreco({ artigo: "Mensalidade", valor: 5, vigenteDe: h }), /curso/);
+  D.definirPrecoBase("Fascículo", 19000);
+  assert.strictEqual(v("Fascículo"), 19000);
+  assert.strictEqual(v("Fascículo", e, { desde: dia(-3) + "T10:00:00" }), 18000);  // quem já pagou fica com o preço antigo
+  assert.strictEqual(D.cfgAcademico().historicoBase.slice(-1)[0].antes, 18000);
+  assert.strictEqual(D.cfgAcademico().precos["Curricular"], 70000);
+  papel("secretaria", "Cazenga");
+  assert.throws(() => D.definirPrecoBase("Fascículo", 1), /Direcção/);
+  papel("admin");
+});
+
+test("bolsa de 50% na mensalidade: dívida, pagamento e total do curso", () => {
+  const e = novoEst({ unidade: "Cazenga" });
+  const antes = D.situacao(e).plano.itens[0].valor;
+  const r = D.guardarPreco({ estudanteId: e.id, desconto: 50, natureza: "Bolsa", motivo: "bolsa interna", vigenteDe: dia(-300) });
+  assert.strictEqual(D.situacao(e).plano.itens[0].valor, antes);                  // por confirmar não conta
+  D.confirmarPreco(r.id);
+  assert.strictEqual(D.mensalidadesAPagar(e, "")[0].valor, antes / 2);
+  assert.strictEqual(D.erroMensalidade(e, antes / 2, ""), "");
+  assert.strictEqual(D.totalCurso({ duracao: "18 meses", valorInscricao: 17500, valorMensalidade: 12500, valorTotal: 235000 }), 242500);
+  assert.strictEqual(D.totalCurso({ duracao: "6 meses", valorTotal: 35000 }), 35000);
+});
+
+test("isenção da inscrição tira-a da dívida; subir a inscrição não cobra a quem já entrou", () => {
+  const e = novoEst({ unidade: "Cazenga" }), d0 = D.resumoCobranca(e).total;
+  D.confirmarPreco(D.guardarPreco({ artigo: "Inscrição", valor: 20000, vigenteDe: dia(-200) }).id);
+  assert.strictEqual(D.resumoCobranca(e).total, d0);
+  assert.strictEqual(D.precoArtigo("Inscrição", novoEst()).valor, 20000);
+  D.confirmarPreco(D.guardarPreco({ artigo: "Inscrição", estudanteId: e.id, desconto: 100, natureza: "Isenção", motivo: "isento pela Direcção", vigenteDe: dia(-1) }).id);
+  assert.strictEqual(D.resumoCobranca(e).total, d0 - 17500);
+});

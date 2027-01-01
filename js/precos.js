@@ -1,7 +1,9 @@
 /* ==========================================================================
-   precos.js — Tabela de preços da mensalidade (cálculo puro, sem ecrã nem base)
+   precos.js — Tabela de preços: mensalidade e restantes artigos (cálculo puro, sem ecrã nem base)
    - A Direcção define regras por curso e, se quiser, por módulo, geração e unidade;
-     e excepções autorizadas para um estudante. Nada disto exige mexer no código.
+     e excepções autorizadas para um estudante (valor próprio ou desconto em %).
+     Nos outros artigos (inscrição, estágios, uniforme…) o curso é facultativo.
+     Nada disto exige mexer no código.
    - Uma regra nasce «Por confirmar» e só conta depois de «Confirmada».
    - O preço de um mês é o que está em vigor no dia em que esse mês vence.
    - Um pagamento vale pelo preço conhecido no momento em que foi feito: mudar o
@@ -32,12 +34,15 @@
     return m > 0 ? String(Math.ceil(n / m)) : "";
   }
 
+  var MENSALIDADE = "Mensalidade";
+  function artigoDe(r) { return txt(r && r.artigo) || MENSALIDADE; }
   // Quanto mais específica a regra, maior o peso. Excepção do estudante ganha a tudo;
   // depois módulo, geração e unidade, por esta ordem.
-  function peso(r) { return (txt(r.estudanteId) ? 8 : 0) + (txt(r.modulo) ? 4 : 0) + (txt(r.geracao) ? 2 : 0) + (txt(r.unidade) ? 1 : 0); }
+  function peso(r) { return (txt(r.estudanteId) ? 16 : 0) + (txt(r.modulo) ? 8 : 0) + (txt(r.geracao) ? 4 : 0) + (txt(r.unidade) ? 2 : 0) + (txt(r.cursoId) ? 1 : 0); }
 
   function aplica(r, c) {
-    if (r.estado !== "Confirmado" || txt(r.cursoId) !== txt(c.cursoId)) return false;
+    if (r.estado !== "Confirmado" || artigoDe(r) !== artigoDe(c)) return false;
+    if (txt(r.cursoId) ? txt(r.cursoId) !== txt(c.cursoId) : artigoDe(r) === MENSALIDADE) return false;
     if (txt(r.estudanteId) && txt(r.estudanteId) !== txt(c.estudanteId)) return false;
     if (txt(r.modulo) && txt(r.modulo) !== txt(c.modulo)) return false;
     if (txt(r.geracao) && txt(r.geracao).toLowerCase() !== txt(c.geracao).toLowerCase()) return false;
@@ -66,6 +71,22 @@
     return (ok.length ? ok[ok.length - 1] : v[0]).valor;
   }
 
+  // Excepção do estudante em percentagem: desconta ao preço que ele pagaria sem ela.
+  function comDesconto(valor, r) { return Math.max(0, Math.round(num(valor) * (1 - num(r.desconto) / 100))); }
+  function semEstudante(regras) { return (regras || []).filter(function (r) { return !txt(r.estudanteId); }); }
+
+  /* Preço de um artigo que não é mensal.
+     c = { artigo, curso, estudante: {id, unidade, geracao, modulo}, regras, base, hoje, data, quando }
+     data = dia a que o preço se refere (o do primeiro pagamento, ou hoje); quando = momento em que se pagou.
+     Uma excepção do estudante vale desde que esteja em vigor hoje, mesmo dada depois. */
+  function precoArtigo(c) {
+    var e = c.estudante || {}, q = { artigo: c.artigo, cursoId: (c.curso || {}).id, geracao: e.geracao, unidade: e.unidade, modulo: e.modulo, vencimento: c.data || c.hoje, quando: c.quando };
+    var g = regraPara(semEstudante(c.regras), q), valor = g ? num(g.valor) : num(c.base);
+    var x = txt(e.id) ? regraPara((c.regras || []).filter(function (r) { return txt(r.estudanteId); }), Object.assign({}, q, { estudanteId: e.id, vencimento: c.hoje, quando: "" })) : null;
+    if (x) return { valor: num(x.desconto) > 0 ? comDesconto(valor, x) : num(x.valor), semExcepcao: valor, origem: "excepcao", regraId: x.id || "" };
+    return { valor: valor, semExcepcao: valor, origem: g ? "regra" : valor ? "base" : "", regraId: g ? g.id || "" : "" };
+  }
+
   /* c = { curso, estudante, regras, n, vencimento, quando, mesesPorModulo } */
   function precoDoMes(c) {
     var e = c.estudante || {}, curso = c.curso || null;
@@ -73,6 +94,10 @@
       cursoId: curso.id, estudanteId: e.id, geracao: e.geracao, unidade: e.unidade,
       modulo: moduloDoMes(c.n, c.mesesPorModulo), vencimento: c.vencimento, quando: c.quando
     }) : null;
+    if (r && num(r.desconto) > 0) {
+      var b0 = precoDoMes(Object.assign({}, c, { regras: semEstudante(c.regras) }));
+      return { valor: comDesconto(b0.valor, r), origem: "excepcao", regraId: r.id || "", porConfigurar: b0.porConfigurar };
+    }
     if (r) return { valor: num(r.valor), origem: txt(r.estudanteId) ? "excepcao" : "regra", regraId: r.id || "", porConfigurar: false };
     var b = precoBase(curso, c.vencimento, c.quando);
     return { valor: b, origem: b ? "curso" : "", regraId: "", porConfigurar: !b };
@@ -80,20 +105,23 @@
 
   // Devolve a frase do erro, ou "" se a regra pode ser guardada.
   function validar(r, regras, mesesPorModulo) {
-    if (!txt(r.cursoId)) return "Escolha o curso.";
-    var exc = !!txt(r.estudanteId);
-    if (txt(r.valor) === "" || !isFinite(Number(r.valor)) || Number(r.valor) < 0) return "Indique o valor em Kz.";
-    if (!exc && !(Number(r.valor) > 0)) return "O valor tem de ser maior que zero. Um curso sem preço fica «Preço por configurar».";
+    var mensal = artigoDe(r) === MENSALIDADE, exc = !!txt(r.estudanteId), d = txt(r.desconto);
+    if (mensal && !txt(r.cursoId)) return "Escolha o curso.";
+    if (d && !exc) return "O desconto em percentagem é só para um estudante.";
+    if (d && !(Number(d) > 0 && Number(d) <= 100)) return "O desconto tem de ser entre 1 e 100%.";
+    if (d && txt(r.valor) !== "") return "Indique o valor ou o desconto, não os dois.";
+    if (!d && (txt(r.valor) === "" || !isFinite(Number(r.valor)) || Number(r.valor) < 0)) return "Indique o valor em Kz.";
+    if (!d && !exc && !(Number(r.valor) > 0)) return "O valor tem de ser maior que zero. Um curso sem preço fica «Preço por configurar».";
     if (!dataOk(r.vigenteDe)) return "Indique a data de entrada em vigor.";
     if (txt(r.vigenteAte) && (!dataOk(r.vigenteAte) || r.vigenteAte < r.vigenteDe)) return "A data final não pode ser anterior à data de entrada em vigor.";
-    if (txt(r.modulo) && !(num(mesesPorModulo) > 0)) return "Antes de definir preços por módulo, indique quantos meses tem cada módulo.";
+    if (mensal && txt(r.modulo) && !(num(mesesPorModulo) > 0)) return "Antes de definir preços por módulo, indique quantos meses tem cada módulo.";
     if (exc && txt(r.motivo).length < 5) return "Uma excepção exige o motivo (pelo menos 5 letras).";
     var igual = (regras || []).filter(function (x) {
-      return x.id !== r.id && !x.revogadoEm && dia(x.vigenteDe) === dia(r.vigenteDe) &&
+      return x.id !== r.id && artigoDe(x) === artigoDe(r) && !x.revogadoEm && dia(x.vigenteDe) === dia(r.vigenteDe) &&
         ["cursoId", "estudanteId", "modulo", "geracao", "unidade"].every(function (k) { return txt(x[k]).toLowerCase() === txt(r[k]).toLowerCase(); });
     })[0];
     return igual ? "Já existe um preço para este caso com a mesma data. Revogue-o antes de criar outro." : "";
   }
 
-  return { precoDoMes: precoDoMes, regraPara: regraPara, precoBase: precoBase, moduloDoMes: moduloDoMes, validar: validar };
+  return { MENSALIDADE: MENSALIDADE, artigoDe: artigoDe, precoArtigo: precoArtigo, precoDoMes: precoDoMes, regraPara: regraPara, precoBase: precoBase, moduloDoMes: moduloDoMes, validar: validar };
 });

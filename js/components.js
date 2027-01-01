@@ -336,7 +336,7 @@
     var pags = D.pagamentosDeEstudante(est.id).slice().sort(function (a, b) { return (a.data || "") < (b.data || "") ? -1 : 1; });
     var pago = D.totalPagoEstudante(est.id);
     var curso = D.cursoByNome(est.curso);
-    var totalCurso = curso ? (Number(curso.valorTotal) || 0) : 0;
+    var totalCurso = D.totalCurso(curso);
     var saldo = totalCurso ? D.saldoDevedor(est) : 0;
     var situacao = !totalCurso ? "—" : (saldo > 0 ? "Em dívida" : "Regularizado");
     var linhas = pags.length ? pags.map(function (p) {
