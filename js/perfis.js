@@ -68,7 +68,7 @@
     },
     sair: function (motivo) {
       P.registarAcesso(motivo || "saída");
-      try { sessionStorage.removeItem(CHAVE_ACT); sessionStorage.setItem("midas_saida_motivo", motivo || ""); } catch (e) {}
+      try { sessionStorage.removeItem(CHAVE_ACT); sessionStorage.removeItem("midas_rascunho_matricula"); sessionStorage.setItem("midas_saida_motivo", motivo || ""); } catch (e) {}
       if (window.MidasDemo) { window.MidasDemo.sair(); return; }
       Promise.resolve(window.Auth && window.Auth.logout && window.Auth.logout()).then(function () { location.reload(); });
     },

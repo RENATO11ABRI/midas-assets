@@ -573,3 +573,26 @@ test("parsearLeads lê texto do WhatsApp com emojis, título e Modalidade", func
   // a modalidade fica registada nas observações
   assert.ok((l.observacoes || "").indexOf("Modalidade") >= 0);
 });
+
+test("fecho por unidade: fechar uma não fecha nem bloqueia as outras", function () {
+  const db = D.db(), antes = { p: db.pagamentos, f: db.fechos };
+  const ontem = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  db.pagamentos = [
+    { id: "z", unidade: "Zango 2", valorPago: 1000, data: ontem + "T10:00:00", formaPagamento: "Depósito" },
+    { id: "v", unidade: "Viana", valorPago: 700, data: ontem + "T11:00:00", formaPagamento: "Depósito" }];
+  db.fechos = [{ id: "f1", data: ontem, unidade: "Zango 2", funcionario: "Todos" }];
+  assert.strictEqual(D.diaFechadoPara(ontem, "Zango 2"), true);
+  assert.strictEqual(D.diaFechadoPara(ontem, "Viana"), false);
+  assert.strictEqual(D.caixaBloqueado("Zango 2"), null);
+  assert.deepStrictEqual(D.caixaPorFechar("Viana"), { dia: ontem, unidade: "Viana" });
+  assert.strictEqual(D.caixaDiaFechado(ontem), false);          // falta Viana
+  assert.match(D.erroFecho(ontem, "Zango 2"), /já tem fecho/);
+  assert.match(D.erroFecho(ontem, "Todas"), /já tem fecho/);    // o dinheiro do Zango não entra duas vezes
+  assert.strictEqual(D.erroFecho(ontem, "Viana"), "");
+  assert.strictEqual(D.resumoCaixa(ontem, "", "Viana").totalGeral, 700);
+  assert.strictEqual(D.resumoCaixa(ontem, "", "Todas").totalGeral, 1700);
+  db.fechos.push({ id: "f2", data: ontem, unidade: "Viana", funcionario: "Todos" });
+  assert.strictEqual(D.caixaBloqueado(), null);
+  assert.strictEqual(D.caixaDiaFechado(ontem), true);
+  db.pagamentos = antes.p; db.fechos = antes.f;
+});

@@ -336,7 +336,7 @@
     var pags = D.pagamentosDeEstudante(est.id).slice().sort(function (a, b) { return (a.data || "") < (b.data || "") ? -1 : 1; });
     var pago = D.totalPagoEstudante(est.id);
     var curso = D.cursoByNome(est.curso);
-    var totalCurso = curso ? (Number(curso.valorTotal) || 0) : 0;
+    var totalCurso = D.totalCurso(curso);
     var saldo = totalCurso ? D.saldoDevedor(est) : 0;
     var situacao = !totalCurso ? "—" : (saldo > 0 ? "Em dívida" : "Regularizado");
     var linhas = pags.length ? pags.map(function (p) {
@@ -449,7 +449,7 @@
       }).join("") + "</tbody></table>";
     };
     return '<div class="print-sheet" id="fechoDoc">' +
-      '<div class="ps-head"><div><h2>Fecho de Caixa</h2><div>' + U.dataPT(fc.data) + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
+      '<div class="ps-head"><div><h2>Fecho de Caixa</h2><div>' + U.dataPT(fc.data) + " · Unidade: " + U.esc(fc.unidade || "Todas") + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       "<h4>Totais por forma de pagamento</h4>" +
       "<table><tbody>" +

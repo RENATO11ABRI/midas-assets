@@ -136,6 +136,7 @@
       if (r.status === 404) throw new Error("A entrada dos estudantes ainda não está ligada. Fale com a Secretaria.");
       if (!r.ok || !r.j) throw new Error("Não foi possível abrir a sua ficha. Fale com a Secretaria.");
       estado.trocarSenha = !!r.j.trocarSenha;
+      if (estado.trocarSenha) return null; // a base só entrega a ficha depois de activar a conta
       // Sem a tabela de preços não se mostram valores: antes um aviso do que uma dívida errada.
       return pedir("/rest/v1/rpc/portal_precos", {}, sessao.token).then(function (p) {
         if (!p.ok || !Array.isArray(p.j)) throw new Error("Não foi possível confirmar os preços do seu curso. Fale com a Secretaria.");
@@ -152,7 +153,10 @@
     }).then(function (r) {
       if (!r.ok) throw new Error("Não foi possível mudar a senha. Escolha outra senha.");
       return pedir("/rest/v1/rpc/portal_senha_trocada", {}, sessao.token);
-    }).then(function () { estado.trocarSenha = false; });
+    }).then(function (r) {
+      if (!r.ok) throw new Error("A senha mudou, mas falta confirmar o BI. Tente de novo.");
+      return carregarDoServidor();
+    });
   }
 
   /* ---- Ecrãs ---------------------------------------------------------------- */
@@ -321,7 +325,7 @@
       document.getElementById("pGuardarSenha").onclick = function () {
         var a1 = document.getElementById("pNova").value, a2 = document.getElementById("pNova2").value, e2 = document.getElementById("pErro2");
         if (a1 !== a2) { e2.textContent = "As duas senhas não são iguais."; return; }
-        trocarSenha(a1, document.getElementById("pBI").value).then(function () { abrir(m, "servidor", null); }, function (x) { e2.textContent = x.message; });
+        trocarSenha(a1, document.getElementById("pBI").value).then(function (m2) { abrir(m2, "servidor", null); }, function (x) { e2.textContent = x.message; });
       };
     }, function (e) { erro.textContent = e.message || "Não foi possível entrar."; });
   });

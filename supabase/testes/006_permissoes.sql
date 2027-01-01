@@ -51,6 +51,7 @@ select teste.igual('Secretaria: valor negativo', teste.tenta($$insert into publi
 select teste.igual('Secretaria: dia fechado', teste.tenta($$insert into public.pagamentos(id,dados) values('t006_c5','{"estudanteId":"t006_a","unidade":"Zango 2","valorPago":5,"data":"2026-01-05"}')$$), 'ERRO O caixa');
 select teste.igual('Secretaria: não muda o valor', teste.tenta($$update public.pagamentos set dados = dados || '{"valorPago":1}' where id='t006_p'$$), 'ERRO Só a Direcção');
 select teste.igual('Secretaria: não confirma', teste.tenta($$update public.pagamentos set dados = dados || '{"confirmado":true}' where id='t006_c'$$), 'ERRO');
+select teste.igual('Secretaria: não insere um pagamento já anulado', teste.tenta($$insert into public.pagamentos(id,dados) values('t006_r0','{"recibo":"t006_r0","estudanteId":"t006_a","unidade":"Zango 2","data":"2026-02-02","anulado":true,"valorPago":0,"valorOriginal":900,"motivoAnulacao":"engano","anuladoPor":"Autor antigo"}')$$), 'ERRO Um pagamento não nasce');
 select teste.igual('Secretaria: não anula sem motivo', teste.tenta($$update public.pagamentos set dados = dados || '{"anulado":true,"valorPago":0,"valorOriginal":12500}' where id='t006_p'$$), 'ERRO A anulação exige');
 select teste.igual('Secretaria: não anula sem guardar o valor original', teste.tenta($$update public.pagamentos set dados = dados || '{"anulado":true,"valorPago":0,"valorOriginal":1,"motivoAnulacao":"engano"}' where id='t006_p'$$), 'ERRO A anulação tem');
 select teste.igual('Secretaria: não anula num dia fechado', teste.tenta($$update public.pagamentos set dados = dados || '{"anulado":true,"valorPago":0,"valorOriginal":500,"motivoAnulacao":"engano"}' where id='t006_x'$$), 'ERRO O caixa');
@@ -84,11 +85,19 @@ select teste.sou('00000000-0000-4000-8000-000000000009');  -- Estudante
 select teste.igual('Estudante: não lê tabelas', teste.conta('public.estudantes') || teste.conta('public.cursos') || teste.conta('public.registos') || teste.conta('public.pagamentos'), '0000');
 select teste.igual('Estudante: recebe só a sua ficha, sem BI', (select (d->'estudante'->>'nome') || coalesce(d->'estudante'->>'bi','') || jsonb_array_length(d->'registos') from public.portal_dados() d), 'TESTE A0');
 
+reset role; update public.perfis set trocar_senha = true where id = '00000000-0000-4000-8000-000000000009'; set local role authenticated;
+select teste.igual('Estudante por activar: não recebe dados', (select public.portal_dados()::text), '{"trocarSenha": true}');
+
 select teste.sou('00000000-0000-4000-8000-000000000002');  -- Directora
 select teste.igual('Directora: confirma', teste.tenta($$update public.pagamentos set dados = dados || '{"confirmado":true}' where id='t006_q'$$), '1');
 select teste.igual('Directora: nem ela muda o valor', teste.tenta($$update public.pagamentos set dados = dados || '{"valorPago":1}' where id='t006_q'$$), 'ERRO Um pagamento registado');
 select teste.igual('Directora: um anulado não volta a valer', teste.tenta($$update public.pagamentos set dados = dados || '{"anulado":false,"valorPago":12500}' where id='t006_p'$$), 'ERRO Um pagamento anulado');
 select teste.igual('Directora: anula num dia fechado', teste.tenta($$update public.pagamentos set dados = dados || '{"anulado":true,"valorPago":0,"valorOriginal":500,"motivoAnulacao":"engano"}' where id='t006_x'$$), '1');
+select teste.igual('Directora: repõe um anulado completo', teste.tenta($$insert into public.pagamentos(id,dados) values('t006_r1','{"recibo":"t006_r1","estudanteId":"t006_a","unidade":"Zango 2","data":"2026-02-02","anulado":true,"valorPago":0,"valorOriginal":900,"motivoAnulacao":"engano","anuladoPor":"Autor antigo"}')$$), '1');
+select teste.igual('Reposição: mantém quem anulou', (select dados->>'anuladoPor' from public.pagamentos where id='t006_r1'), 'Autor antigo');
+select teste.igual('Directora: anulado com valor a contar é recusado', teste.tenta($$insert into public.pagamentos(id,dados) values('t006_r2','{"recibo":"t006_r2","estudanteId":"t006_a","unidade":"Zango 2","data":"2026-02-02","anulado":true,"valorPago":900,"valorOriginal":900,"motivoAnulacao":"engano","anuladoPor":"Autor antigo"}')$$), 'ERRO Um pagamento anulado só');
+select teste.igual('Directora: anulado sem valor original é recusado', teste.tenta($$insert into public.pagamentos(id,dados) values('t006_r2','{"recibo":"t006_r2","estudanteId":"t006_a","unidade":"Zango 2","data":"2026-02-02","anulado":true,"valorPago":0,"motivoAnulacao":"engano","anuladoPor":"Autor antigo"}')$$), 'ERRO Um pagamento anulado só');
+select teste.igual('Directora: anulado sem motivo é recusado', teste.tenta($$insert into public.pagamentos(id,dados) values('t006_r2','{"recibo":"t006_r2","estudanteId":"t006_a","unidade":"Zango 2","data":"2026-02-02","anulado":true,"valorPago":0,"valorOriginal":900,"anuladoPor":"Autor antigo"}')$$), 'ERRO Um pagamento anulado só');
 select teste.igual('Directora: importa para um dia fechado', teste.tenta($$insert into public.pagamentos(id,dados) values('t006_i','{"recibo":"T006-9","estudanteId":"t006_a","unidade":"Zango 2","valorPago":5,"data":"2026-01-05","importado":true,"lote":"L1"}')$$), '1');
 select teste.igual('Directora: só apaga linhas importadas', teste.tenta('delete from public.pagamentos where id like ''t006%'''), '1');
 select teste.igual('Directora: não lê a auditoria', teste.conta('public.auditoria'), '0');

@@ -1,5 +1,6 @@
--- Teste da migração 008 numa RÉPLICA com contas fictícias (nunca na base oficial). Espera 29 linhas «ok» e nenhuma «FALHA».
+-- Teste da migração 008 numa RÉPLICA com contas fictícias (nunca na base oficial). Espera 37 linhas «ok» e nenhuma «FALHA».
 \set QUIET on
+begin;
 grant all on public.registos to authenticated;
 update perfis set unidade='Zango 2' where nome='TESTE Secretaria 1';
 insert into estudantes(id,dados) values ('e1','{"id":"e1","nome":"T1","curso":"Curso Médio de Enfermagem","unidade":"Zango 2"}'),('e2','{"id":"e2","nome":"T2","curso":"Curso Médio de Enfermagem","unidade":"Viana"}');
@@ -42,3 +43,12 @@ select t('revogar','TESTE Director',up('a','{"valor":14000,"estado":"Confirmado"
 select t('novo preço igual após revogar','TESTE Director',up('b','{"valor":15000}'),'15000');
 select t('apagar por confirmar','TESTE Director','delete from public.registos where id=''b'' returning id','^b$');
 select t('outros registos sem efeito','TESTE Director','insert into public.registos(id,dados) values (''av'',''{"tipo":"aviso"}'') returning id','^av$');
+select t('uniforme para todos os cursos','TESTE Director','insert into public.registos(id,dados) values (''u1'',''{"tipo":"preco","artigo":"Uniforme","valor":21000,"vigenteDe":"2027-02-01","estado":"Confirmado"}'') returning id','^u1$');
+select t('mesmo artigo e data recusado','TESTE Director','insert into public.registos(id,dados) values (''u2'',''{"tipo":"preco","artigo":"Uniforme","valor":22000,"vigenteDe":"2027-02-01","estado":"Por confirmar"}'') returning id','^ERRO duplicate');
+select t('mensalidade sem curso recusada','TESTE Director','insert into public.registos(id,dados) values (''u3'',''{"tipo":"preco","artigo":"Mensalidade","valor":1,"vigenteDe":"2027-02-01","estado":"Por confirmar"}'') returning id','^ERRO Preço sem curso');
+select t('bolsa de 50%','TESTE Director','insert into public.registos(id,dados) values (''d1'',''{"tipo":"preco","artigo":"Curricular","estudanteId":"e1","desconto":50,"natureza":"Bolsa","motivo":"bolsa interna","vigenteDe":"2027-02-01","estado":"Confirmado"}'') returning id','^d1$');
+select t('desconto acima de 100 recusado','TESTE Director','insert into public.registos(id,dados) values (''d2'',''{"tipo":"preco","artigo":"Uniforme","estudanteId":"e1","desconto":101,"motivo":"bolsa interna","vigenteDe":"2027-02-01","estado":"Por confirmar"}'') returning id','^ERRO Desconto');
+select t('desconto geral recusado','TESTE Director','insert into public.registos(id,dados) values (''d3'',''{"tipo":"preco","artigo":"Uniforme","desconto":10,"vigenteDe":"2027-03-01","estado":"Por confirmar"}'') returning id','^ERRO Desconto');
+select t('bolsa confirmada não sobe','TESTE Director','update public.registos set dados=dados||''{"desconto":90}'' where id=''d1'' returning id','^ERRO Um preço confirmado');
+select t('portal: recebe o artigo geral e a sua bolsa','Est','select string_agg(x->>''id'','','' order by x->>''id'') from jsonb_array_elements(public.portal_precos()) x','d1,u1');
+rollback;

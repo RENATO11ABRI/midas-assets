@@ -57,11 +57,14 @@
     });
     // Pagamentos antigos: os dias importados ficam com o caixa fechado, senão o sistema bloqueia o trabalho de hoje.
     Object.keys(dias).forEach(function (d) {
-      if (D.caixaDiaFechado(d)) return;
-      var r = D.resumoCaixa(d, "");
-      D.saveFecho({ data: d, funcionario: "Todos", totais: r.totais, porEmol: r.porEmol, porFunc: r.porFunc, totalGeral: r.totalGeral, numRecibos: r.recibos.length,
+      var us = {}; D.pagamentosDoDia(d).forEach(function (p) { us[p.unidade || ""] = 1; });
+      Object.keys(us).forEach(function (u) {
+      if (D.caixaDiaFechado(d, u)) return;
+      var r = D.resumoCaixa(d, "", u);
+      D.saveFecho({ data: d, unidade: u || "Todas", funcionario: "Todos", totais: r.totais, porEmol: r.porEmol, porFunc: r.porFunc, totalGeral: r.totalGeral, numRecibos: r.recibos.length,
         recibos: r.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
         observacoes: "Fecho criado pela importação de pagamentos antigos.", importacao: true, lote: lote.id });
+      });
     });
     if (antes.length) { lote.antes = antes; D.saveRegisto(lote); }
     return lote;

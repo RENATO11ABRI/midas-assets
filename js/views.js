@@ -481,8 +481,8 @@
     var pags = D.pagamentosDeEstudante(id).sort(U.by("data"));
     var pago = U.sum(pags, function (p) { return p.valorPago; });
     var curso = D.cursoByNome(e.curso);
-    var totalCurso = curso ? curso.valorTotal : 0;
-    var saldo = totalCurso ? Math.max(0, totalCurso - pago) : 0;
+    var totalCurso = D.totalCurso(curso);
+    var saldo = totalCurso ? D.saldoDevedor(e) : 0; // a mesma conta dos Devedores
     var cursoEmFalta = D.cursoEmFalta(e);
 
     var dl = function (k, v) { return '<div class="dl-item"><div class="k">' + U.esc(k) + '</div><div class="v">' + U.esc(v || "—") + "</div></div>"; };
@@ -574,7 +574,7 @@
         "<td>" + U.esc(c.duracao || "—") + "</td>" +
         "<td>" + U.esc(c.periodo || "—") + "<br><small>" + U.esc(c.regime || "") + "</small></td>" +
         "<td class='text-right num'>" + U.moeda(c.valorMensalidade) + "</td>" +
-        "<td class='text-right num'><strong>" + U.moeda(c.valorTotal) + "</strong></td>" +
+        "<td class='text-right num'><strong>" + U.moeda(D.totalCurso(c)) + "</strong></td>" +
         "<td>" + C.estadoBadge(c.estado) + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-curso-edit="' + c.id + '">Editar</button>' +
@@ -613,7 +613,7 @@
         f("valorEstagio", "Valor do estágio (Kz)", "number", c.valorEstagio) +
         f("valorDefesa", "Valor da defesa (Kz)", "number", c.valorDefesa) +
         f("valorCertificado", "Valor do certificado (Kz)", "number", c.valorCertificado) +
-        f("valorTotal", "Valor total do curso (Kz)", "number", c.valorTotal) +
+        f("valorTotal", "Valor total do curso (Kz)", "number", D.totalCurso(c) || c.valorTotal) +
         sel("unidade", "Unidade / Polo", db.unidades, c.unidade) +
         sel("estado", "Estado", ["ativo", "inativo"], c.estado || "ativo") +
         "</div>" + (id ? "<input type='hidden' name='id' value='" + id + "'>" : "") + "</form>",
@@ -861,7 +861,8 @@
           // valor fixo, usa a mensalidade do curso selecionado.
           var fill = function () {
             var emo = D.emolumentoById(selE.value);
-            var v = D.emolumentoValor(selE.value);
+            var hidE = document.getElementById("payEst");
+            var v = D.emolumentoValor(selE.value, hidE && hidE.value ? D.estudanteById(hidE.value) : null);
             if ((!v || v <= 0) && ehPropina(emo)) v = mensalidadeCurso();
             if (v > 0) valE.value = v;
             recalcTotal();
@@ -891,7 +892,8 @@
         }
 
         document.getElementById("savePag").onclick = function () {
-          if (V.caixaBloqueadoModal()) return;   // exige fecho do caixa do dia anterior
+          var payE = D.estudanteById((document.getElementById("payEst") || {}).value) || V.resolverEstudante((document.getElementById("payEstNome").value || "").trim());
+          if (V.caixaBloqueadoModal(payE && payE.unidade)) return;   // exige fecho do caixa do dia anterior
           var fd = new FormData(document.getElementById("formPag"));
           var nomeRaw = (document.getElementById("payEstNome").value || "").trim();
           if (!nomeRaw) { C.toast("Escreva o nome do estudante.", "err"); return; }
@@ -964,18 +966,20 @@
   // Devolve uma Promise<pagamento> (o número do recibo é alocado de forma atómica).
   // Bloqueio do caixa: se houver um dia anterior por fechar, impede novos
   // movimentos financeiros e mostra como desbloquear. Devolve true se bloqueado.
-  V.caixaBloqueadoModal = function () {
-    var dia = D.caixaBloqueado();
-    if (!dia) return false;
+  // Cada unidade só espera pelo seu próprio caixa.
+  V.caixaBloqueadoModal = function (unidade) {
+    var falta = D.caixaPorFechar(unidade || (window.MidasPerfil && window.MidasPerfil.unidade()) || "");
+    if (!falta) return false;
+    var dia = falta.dia;
     var perfil = D.auth().perfil;
     var podeFechar = !window.MidasUsers || perfil === "admin" || perfil === "directora";
     C.modal({
       title: "Caixa por fechar",
-      body: "<p>Há um dia com movimentos por fechar: <strong>" + U.dataPT(dia) + "</strong>.</p>" +
+      body: "<p>Há um dia com movimentos por fechar: <strong>" + U.dataPT(dia) + (falta.unidade ? " · " + U.esc(falta.unidade) : "") + "</strong>.</p>" +
         "<p>Não é possível registar novos <strong>pagamentos</strong> nem <strong>matrículas</strong> " +
         "enquanto o caixa desse dia não for fechado.</p>" +
         (podeFechar
-          ? "<p>Vá a <strong>Fecho de Caixa</strong>, escolha essa data e <strong>Guardar fecho</strong> para desbloquear.</p>"
+          ? "<p>Vá a <strong>Fecho de Caixa</strong>, confirme essa data e unidade e <strong>Guardar fecho</strong> para desbloquear.</p>"
           : "<p>Peça ao <strong>Administrador/Diretora</strong> para fechar o caixa desse dia.</p>"),
       footer: '<button class="btn btn-light" onclick="App.closeModal()">Fechar</button>' +
         (podeFechar ? '<button class="btn btn-primary" id="irFecho">Ir para Fecho de Caixa</button>' : ""),
@@ -994,7 +998,7 @@
      5b. FECHO DE CAIXA
      ======================================================================= */
   V._FORMAS_FECHO = ["Transferência", "Depósito", "TPA do Midas"];
-  V._resumoCaixa = function (ymd, funcionario) { return D.resumoCaixa(ymd, funcionario); };
+  V._resumoCaixa = function (ymd, funcionario, unidade) { return D.resumoCaixa(ymd, funcionario, unidade); };
   // Tabela "chave → valor (moeda)" para os detalhes do fecho.
   V._tabelaTotais = function (titulo, obj) {
     var keys = Object.keys(obj || {}).filter(function (k) { return (obj[k] || 0) !== 0; }).sort();
@@ -1004,10 +1008,11 @@
       "</tbody></table></div>";
   };
   V.fecho = function () {
-    var db = D.db();
-    return C.pageHead("Fecho de Caixa", "Resumo diário dos valores recebidos, por funcionário.") +
+    var db = D.db(), MP = window.MidasPerfil, sua = MP && MP.atual() === "secretaria" ? MP.unidade() : "";
+    return C.pageHead("Fecho de Caixa", "Cada unidade fecha o seu caixa todos os dias.") +
       '<div class="card mb"><div class="form-grid">' +
         '<div class="field"><label>Data</label><input type="date" id="fcData"></div>' +
+        '<div class="field"><label>Unidade</label><select id="fcUnidade">' + (sua ? U.optionList([sua], sua) : U.optionList(db.unidades || [], "") + '<option value="Todas">Todas as unidades</option>') + '</select></div>' +
         '<div class="field"><label>Funcionário</label><select id="fcFunc"><option value="">Todos</option>' +
           U.optionList(db.funcionarios) + "</select></div>" +
         "</div>" +
@@ -1022,8 +1027,8 @@
         "</div></div>" +
       '<div class="card"><div class="card-head"><h3>Fechos guardados</h3></div><div id="fcGuardados"></div></div>';
   };
-  V.renderFechoResumo = function (ymd, funcionario) {
-    var r = V._resumoCaixa(ymd, funcionario);
+  V.renderFechoResumo = function (ymd, funcionario, unidade) {
+    var r = V._resumoCaixa(ymd, funcionario, unidade);
     var stats = document.getElementById("fcStats");
     // Uma coluna por forma de pagamento CONFIGURADA (ex.: Transferência,
     // Depósito), mais "Outras formas", total e nº de recibos.
@@ -1036,7 +1041,7 @@
       V._stat("Nº de recibos", r.recibos.length);
     var host = document.getElementById("fcRecibos");
     if (!host) return;
-    if (!r.recibos.length) { host.innerHTML = C.empty("", "Sem recibos para esta data/funcionário."); return; }
+    if (!r.recibos.length) { host.innerHTML = C.empty("", "Sem recibos para esta data, unidade e funcionário."); return; }
     var rows = r.recibos.map(function (p) {
       return "<tr><td>" + U.esc(p.recibo) + "</td><td>" + U.esc(p.estudanteNome) + "</td><td>" + U.esc(p.emolumento) +
         "</td><td>" + U.esc(p.formaPagamento || "") + "</td><td>" + U.esc(p.funcionario || "") +
@@ -1057,7 +1062,7 @@
     if (!list.length) { host.innerHTML = C.empty("", "Ainda não há fechos guardados."); return; }
     var admin = !window.MidasPerfil || window.MidasPerfil.direccao();
     var rows = list.map(function (f) {
-      return "<tr><td>" + U.dataPT(f.data) + "</td><td>" + U.esc(f.funcionario) + "</td>" +
+      return "<tr><td>" + U.dataPT(f.data) + "</td><td>" + U.esc(f.unidade || "Todas") + "</td><td>" + U.esc(f.funcionario) + "</td>" +
         "<td class='text-right num'>" + U.moeda(f.totalGeral) + "</td><td>" + (f.numRecibos || 0) + "</td>" +
         "<td><small>" + U.esc(f.fechadoPor || "") + "</small></td>" +
         '<td><div class="row-actions"><button class="btn btn-light btn-sm" data-fecho-print="' + f.id + '">Imprimir</button>' +
@@ -1065,7 +1070,7 @@
         (admin ? '<button class="btn btn-danger btn-sm" data-fecho-del="' + f.id + '">Eliminar</button>' : "") +
         "</div></td></tr>";
     }).join("");
-    host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Data</th><th>Funcionário</th><th class="text-right">Total</th><th>Recibos</th><th>Fechado por</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+    host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Data</th><th>Unidade</th><th>Funcionário</th><th class="text-right">Total</th><th>Recibos</th><th>Fechado por</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
   };
 
   /* =======================================================================

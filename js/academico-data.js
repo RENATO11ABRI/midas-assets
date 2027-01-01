@@ -55,8 +55,9 @@
     estadosDocumento: ["Pedido", "Em preparação", "Pronto para levantar", "Entregue"],
     confirmacaoObrigatoria: true,
     mesesPorModulo: 0, // 0 = por definir pela Direcção; só é preciso para preços por módulo
-    precos: {}
+    precos: {}, historicoBase: []
   };
+  var ROTULO_CFG = { valorMulta: "Multa por mês em atraso", valorFalta: "Falta no estágio", valorMensalidade: "Mensalidade geral (curso fora do catálogo)" };
   D.cfgAcademico = function () {
     var s = D.load().settings;
     var c = s.academico || {};
@@ -67,7 +68,12 @@
   };
   D.saveCfgAcademico = function (parcial) {
     var s = D.load().settings;
-    s.academico = Object.assign({}, s.academico || {}, parcial || {});
+    // Histórico de tudo o que é dinheiro: quem mudou, quando, de quanto para quanto.
+    var antes = D.cfgAcademico(), mud = [], novo = parcial || {};
+    ["valorMulta", "valorFalta", "valorMensalidade"].forEach(function (k) { if (novo[k] != null && Number(novo[k]) !== Number(antes[k])) mud.push([ROTULO_CFG[k], antes[k], novo[k]]); });
+    Object.keys(novo.precos || {}).forEach(function (k) { if (Number(novo.precos[k]) !== Number(antes.precos[k] || 0)) mud.push([k, antes.precos[k] || 0, novo.precos[k]]); });
+    s.academico = Object.assign({}, s.academico || {}, novo, novo.precos ? { precos: Object.assign({}, (s.academico || {}).precos || {}, novo.precos) } : {});
+    if (mud.length) s.academico.historicoBase = (antes.historicoBase || []).concat(mud.map(function (m) { return { em: D.now(), por: (D.auth && D.auth() && (D.auth().nome || D.auth().user)) || "", artigo: m[0], antes: Number(m[1]) || 0, depois: Number(m[2]) || 0 }; }));
     D.save();
     return D.cfgAcademico();
   };
@@ -157,6 +163,51 @@
       return window.MidasPrecos.precoDoMes({ curso: c, estudante: e, regras: rs, n: n, vencimento: vencimento, quando: quando, mesesPorModulo: cfg.mesesPorModulo });
     };
   };
+  /* ---- Preço dos outros artigos: inscrição, estágios, uniforme, fascículo… ---- */
+  D.ARTIGOS_PRECO = function () { return Object.keys(D.cfgAcademico().precos); };
+  // Valor base do artigo num momento: a Direcção mudar o valor não altera o que já foi pago.
+  D.precoBaseArtigo = function (artigo, quando, curso) {
+    var c = D.cfgAcademico(), v = Number(c.precos[artigo]) || 0;
+    if (artigo === "Inscrição" && curso && Number(curso.valorInscricao) > 0) return Number(curso.valorInscricao);
+    if (quando) (c.historicoBase || []).slice().reverse().forEach(function (h) { if (h.artigo === artigo && Date.parse(h.em) > Date.parse(quando)) v = Number(h.antes) || 0; });
+    return v;
+  };
+  // Nome do emolumento → artigo da tabela ("" se não for nenhum).
+  D.artigoDoEmolumento = function (texto) {
+    var t = D._normNome(texto), m = [["Observação", /observacao/], ["Preliminar", /preliminar/], ["Curricular", /curricular/], ["Uniforme", /uniforme|tunica|\bbata\b/],
+      ["Aula prática", /aulas? pratica/], ["Fascículo", /fasciculo/], ["Actualização de módulo", /actualizacao|atualizacao/], ["Exame de recurso", /recurso/],
+      ["Segunda chamada", /segunda chamada/], ["Segunda via do cartão", /cartao de estudante|via do cartao/], ["Inscrição", /inscricao/]];
+    for (var i = 0; i < m.length; i++) if (m[i][1].test(t)) return m[i][0];
+    return "";
+  };
+  // o.desde: pagamento (data e hora) que fixou o preço; sem ele, vale o preço de hoje.
+  D.precoArtigo = function (artigo, est, o) {
+    o = o || {}; est = est || {};
+    var curso = est.curso ? D.cursoByNome(est.curso) : null, hoje = D.now().slice(0, 10), desde = o.desde || "";
+    var r = window.MidasPrecos.precoArtigo({ artigo: artigo, curso: curso, regras: D.registos("preco"), base: D.precoBaseArtigo(artigo, desde, curso), hoje: hoje, data: desde ? desde.slice(0, 10) : hoje, quando: desde,
+      estudante: { id: est.id, unidade: est.unidade, geracao: D.geracaoDe(est), modulo: String(est.modulo || "") } });
+    // O desconto do delegado não se soma a uma excepção: fica o mais favorável ao estudante.
+    if (est.delegado && R.COM_DESCONTO_DELEGADO.indexOf(artigo) >= 0) {
+      var d = Math.round(r.semExcepcao * (1 - D.cfgAcademico().descontoDelegado));
+      if (r.origem !== "excepcao" || d < r.valor) { r.valor = d; r.origem = "delegado"; }
+    }
+    return r;
+  };
+  var _emolBase = D.emolumentoValor;
+  D.emolumentoValor = function (id, est) {
+    var e = D.emolumentoById(id), a = e ? D.artigoDoEmolumento(e.nome + " " + (e.categoria || "")) : "";
+    return a ? D.precoArtigo(a, est || null).valor : _emolBase.call(D, id);
+  };
+  // Primeiro pagamento que conta para um artigo: é ele que fixa o preço.
+  function primeiroPagamento(est, chaves) {
+    return D.pagamentosDeEstudante(est.id).filter(function (p) { return !p.anulado && linhas(p).some(function (l) { return tem(l.texto, chaves); }); }).map(function (p) { return String(p.data || ""); }).sort()[0] || "";
+  }
+  // Total do curso: inscrição e matrícula mais as mensalidades. O campo escrito à mão só serve os cursos sem plano.
+  D.totalCurso = function (c) {
+    if (!c) return 0;
+    var n = Number(D.cfgAcademico().nMensalidades), m = Number(c.valorMensalidade) || 0;
+    return m > 0 && D._mesesDuracao(c.duracao) === n ? (Number(c.valorInscricao) || 0) + (Number(c.valorMatricula) || 0) + n * m : Number(c.valorTotal) || 0;
+  };
   function planoDe(est, hoje, precoDe, pags, multasPagas) {
     var cfg = D.cfgAcademico();
     return Cob.plano({
@@ -214,6 +265,31 @@
     return _saveCursoBase.call(D, c);
   };
 
+  // Aulas práticas: cada mês com práticas gasta um mês pago (decisões de 31 Dez 2026).
+  // Meses gastos = meses com aula registada para a turma desde que o estudante está no módulo,
+  // ou com presença ou falta dele. Devolve { pagos, gastos, livre } para o mês de `data`.
+  D.praticasDe = function (est, data) {
+    var mes = String(data || D.now()).slice(0, 7), desde = String(est.moduloDesde || est.inicioAulas || est.dataMatricula || "").slice(0, 10);
+    var emol = (D.load().emolumentos || []).filter(function (x) { return D._normNome(x.nome) === "aula pratica" && x.estado !== "inativo" && (!x.curso || x.curso === est.curso); })
+      .sort(function (a, b) { return (b.curso ? 1 : 0) - (a.curso ? 1 : 0); })[0];
+    var preco = Number(emol && emol.valor) || 0, pagos = 0;
+    D.pagamentosDeEstudante(est.id).forEach(function (p) {
+      if (p.anulado || !D.pagamentoConfirmado(p)) return;
+      linhas(p).forEach(function (l) {
+        if (!tem(l.texto, ["pratica"]) || !(l.valor > 0)) return;
+        pagos += preco ? Math.round(l.valor / preco) : 1; // o arredondamento absorve o desconto do delegado (15%)
+      });
+    });
+    var minhas = {}, usados = {};
+    D.registos("presenca").forEach(function (x) { if (x.contexto === "pratica" && x.estudanteId === est.id) minhas[x.refId] = 1; });
+    D.registos("pratica").forEach(function (x) {
+      var d = String(x.data || "").slice(0, 10);
+      if (d && d.slice(0, 7) < mes && (minhas[x.id] || (est.turma && x.turma === est.turma && d >= desde))) usados[d.slice(0, 7)] = 1;
+    });
+    var gastos = Object.keys(usados).length;
+    return { pagos: pagos, gastos: gastos, livre: pagos > gastos };
+  };
+
   D._situacaoBase = function (est, hoje) {
     var precoDe = D.precosDe(est), r = recebido(est);
     var plano = planoDe(est, hoje, precoDe, r.pags, r.multas);
@@ -225,8 +301,7 @@
     var excepcao = D.registos("excepcao").filter(function (x) {
       return x.estudanteId === est.id && x.activa !== false && x.autorizadoPor && x.nota;
     })[0] || null;
-    var pratica = D.pagoPor(est.id, ["pratica"]);
-    var bloq = R.bloqueios(excepcao ? 0 : plano.emAtraso, pratica.confirmado > 0);
+    var bloq = R.bloqueios(excepcao ? 0 : plano.emAtraso, D.praticasDe(est, hoje).livre);
     return {
       plano: plano, bloqueios: bloq, excepcao: excepcao,
       bloqueado: !excepcao && plano.bloqueado,
@@ -239,10 +314,12 @@
      Devedores, ficha, extracto, carnê e Situação usam o mesmo cálculo. Os cursos
      sem mensalidade mantêm o cálculo antigo. */
   var _mapaAntigo = D.mapaPropinas.bind(D), _saldoAntigo = D.saldoDevedor.bind(D), _resumoAntigo = D.resumoCobranca.bind(D);
-  function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && Number(c.valorMensalidade) > 0 && D._mesesDuracao(c.duracao) === D.cfgAcademico().nMensalidades ? c : null; }
+  function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && D._mesesDuracao(c.duracao) === D.cfgAcademico().nMensalidades && temPreco(est, c) ? c : null; }
+  // Mensalidade base no curso ou, sem ela, algum preço confirmado que se aplique a este estudante.
+  function temPreco(est, c) { return Number(c.valorMensalidade) > 0 || (D.registos("preco").some(function (r) { return r.cursoId === c.id && r.estado === "Confirmado" && window.MidasPrecos.artigoDe(r) === "Mensalidade"; }) && !D._situacaoBase(est).precoPorConfigurar); }
   function contas(est) {
     var c = comMensalidade(est); if (!c) return null;
-    var s = D.situacao(est), dev = (Number(c.valorInscricao) || 0) + (Number(c.valorMatricula) || 0);
+    var s = D.situacao(est), dev = D.precoArtigo("Inscrição", est, { desde: primeiroPagamento(est, ["inscri"]) || (est.dataMatricula ? String(est.dataMatricula).slice(0, 10) + "T23:59:59" : "") }).valor + (Number(c.valorMatricula) || 0);
     var pi = D.pagoPor(est.id, ["inscri", "matricula"]), pago = pi.confirmado + pi.porConfirmar;
     var insc = Math.max(0, dev - pago), fut = 0;
     s.plano.itens.forEach(function (i) { if (i.estado === "A vencer") fut += i.valor; });
@@ -279,7 +356,8 @@
     return R.podeColocar({
       tipo: tipo, estudante: { estado: est.estado, delegado: !!est.delegado },
       pagoConfirmado: pago, mensalidadesEmAtraso: sit.plano.emAtraso,
-      excepcao: sit.excepcao, config: cfg
+      excepcao: sit.excepcao, config: cfg,
+      preco: D.precoArtigo(tipo, est, { desde: primeiroPagamento(est, [D._normNome(tipo)]) }).valor
     });
   };
 

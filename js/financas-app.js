@@ -23,7 +23,7 @@
     if (!p) throw new Error("Pagamento não encontrado.");
     if (!P.e("admin", "directora", "secretaria")) throw new Error("Este perfil não anula pagamentos.");
     if (!P.daMinhaUnidade(p.unidade)) throw new Error("Este pagamento é de outra unidade.");
-    if (D.diaFechadoPara && D.diaFechadoPara(p.data) && !P.direccao()) throw new Error("O caixa desse dia já está fechado. Só a Direcção pode anular.");
+    if (D.diaFechadoPara && D.diaFechadoPara(p.data, p.unidade || "") && !P.direccao()) throw new Error("O caixa desse dia já está fechado. Só a Direcção pode anular.");
     var o = F.anular(p, motivo, autor(), D.now());
     return D.savePagamento(o);
   };
@@ -79,7 +79,7 @@
     ["devolucoes", "Devoluções", ["admin", "directora", "financeiro"]],
     ["indicacoes", "Indicações", ["admin", "directora", "secretaria"]],
     ["stock", "Stock", ["admin", "directora", "secretaria"]],
-    ["precos", "Preços por curso", ["admin", "directora", "financeiro", "secretaria"]],
+    ["precos", "Preços", ["admin", "directora", "financeiro", "secretaria"]],
     ["acessos", "Acessos", ["admin", "directora"]]
   ];
   function tabs() { var p = P.atual(); return TABS.filter(function (t) { return t[2].indexOf(p) >= 0; }); }
@@ -254,14 +254,14 @@
     precos: function () {
       var l = D.cursosOrdenados().map(function (c) {
         var pc = F.precoDoCurso(c).porConfigurar;
-        return [U.esc(c.nome), U.esc(c.duracao || "—"), '<span class="num">' + (Number(c.valorInscricao) > 0 ? kz(c.valorInscricao) : "—") + "</span>",
+        return [U.esc(c.nome) + '<div class="help">' + U.esc(c.duracao || "") + "</div>", '<span class="num">' + (Number(c.valorInscricao) > 0 ? kz(c.valorInscricao) : "—") + "</span>",
           pc ? badge("Preço por configurar", "err") : '<span class="num">' + kz(c.valorMensalidade) + "</span>",
           '<span class="num">' + (Number(c.precoPraticas) > 0 ? kz(c.precoPraticas) : "—") + "</span>", '<span class="num">' + (Number(c.precoEstagio) > 0 ? kz(c.precoEstagio) : "—") + "</span>",
-          U.esc(c.vigenteDesde ? (U.dataPT ? U.dataPT(c.vigenteDesde) : c.vigenteDesde) : "—"), (c.historicoPrecos || []).length + " alterações", P.direccao() ? btn("Definir", "preco", c.id) : ""];
+          U.esc(c.vigenteDesde ? (U.dataPT ? U.dataPT(c.vigenteDesde) : c.vigenteDesde) : "—") + '<div class="help">' + (c.historicoPrecos || []).length + " alterações</div>", P.direccao() ? btn("Definir", "preco", c.id) : ""];
       });
       var n = D.cursos().filter(function (c) { return F.precoDoCurso(c).porConfigurar; }).length;
       return (n ? '<p class="fin-alerta">' + n + " cursos estão com «Preço por configurar». Enquanto assim estiverem, o sistema não gera mensalidades nem aceita o seu pagamento.</p>" : "") +
-        cartao("Preços por curso (configuração central)", tabela(["Curso", "Duração", "Inscrição", "Mensalidade base", "Práticas", "Estágio", "Em vigor desde", "Histórico", ""], l, "Sem cursos.")) +
+        cartao("Preços por curso (configuração central)", tabela(["Curso", "Inscrição", "Mensalidade base", "Práticas", "Estágio", "Em vigor desde", ""], l, "Sem cursos.")) +
         (V.tabelaPrecosHTML ? V.tabelaPrecosHTML() : "");
     },
     acessos: function () {

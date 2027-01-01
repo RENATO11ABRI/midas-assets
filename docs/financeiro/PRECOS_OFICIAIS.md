@@ -1,30 +1,40 @@
-# Preços: o que está decidido e o que falta decidir
+# Tabela oficial de preços do Centro de Formação
 
-Actualizado a 1 Jan 2027 pela Frente 03. Fonte: `docs/decisoes-estagios-portal.md` (rondas de 31 Dez 2026).
-Nenhum agente decide valores. O que está «por confirmar» não se cobra.
+**Ordem do Director, 1 Jan 2027, 13:10 (Luanda):** «Mantenha os preços e informações que já tínhamos acertado ontem.» Vale o que ficou acertado a 31 Dez 2026.
+Ficam sem efeito as propostas posteriores: mensalidade por módulo (12.500, 13.500 e 15.000 Kz), Preliminar a 30.000 Kz e Curricular a 60.000 Kz.
+Nenhuma cobrança real está activa. A Direcção pode mudar qualquer valor no sistema, sem alterar código.
 
-## Por confirmar pela Direcção
-| Assunto | O que está escrito a 31 Dez 2026 | O que o contradiz ou falta |
+Fontes: **D** = `docs/decisoes-estagios-portal.md`; **C** = conversa «Teste e estudo do sistema», respostas do Director a 31 Dez 2026 (hora de Luanda).
+
+## Acertado
+| Artigo | Valor | Fonte |
 |---|---|---|
-| Mensalidade dos cursos de 18 meses | 12.500 Kz | 12.500, 13.500 e 15.000 Kz por módulo (pedido posterior). Se for por módulo: quantos meses tem cada módulo |
-| Estágio Preliminar | 35.000 Kz | 30.000 Kz (pedido posterior) |
-| Cartão e t-shirt (7.500 Kz) | Inscrição em duas linhas: 10.000 + 7.500 Kz | Se contam na dívida: o total passa de 235.000 para 242.500 Kz. Os 7.500 já fazem parte dos 17.500 da inscrição: nunca somar duas vezes |
-| Técnico de Fisioterapia | Sem valor | Mensalidade por definir |
-| Outros sete cursos sem preço | Sem valor | Ficam «Preço por configurar» |
+| Mensalidade | 12.500 Kz fixos, 18 mensalidades, até ao dia 10 | D, «Dinheiro» e quinta ronda |
+| Inscrição | 17.500 Kz, em duas linhas: 10.000 de inscrição e 7.500 de cartão e t-shirt | C 14:47; D, quarta ronda |
+| Multa por mês em atraso | 2.000 Kz, repete todos os meses | C 14:32 |
+| Estágio de Observação | 22.000 Kz | C 14:28 |
+| Estágio Preliminar | 35.000 Kz | C 14:28 (na pergunta); D, «Dinheiro» |
+| Estágio Curricular | 70.000 Kz | C 14:28 (na pergunta); D, «Dinheiro» |
+| Uniforme (bata ou túnica) | 20.000 Kz | C 14:28 e 14:56 |
+| Aula prática | 10.000 Kz por mês de práticas | C 14:28 |
+| Fascículo | 18.000 Kz, uma vez, no início do curso | C 14:44 |
+| Actualização de módulo | 10.000 Kz, em todas as passagens | C 14:38 e 14:56 |
+| Exame de recurso | 5.500 Kz por disciplina | C 14:56 |
+| Segunda chamada | 5.500 Kz | C 15:00 |
+| Segunda via do cartão | 2.500 Kz | C 15:00 |
+| Falta no estágio | 250 Kz | C 14:38 |
+| Bónus de indicação | 10.000 Kz | C 14:44 |
+| Desconto dos delegados | 15% em uniforme, aula prática e estágios | D, segunda ronda |
+| Outros descontos automáticos e por pagar adiantado | Nenhum | C 15:00 |
+| Certificado, declaração e carteira profissional | Sem emolumento no sistema | C 14:47 |
 
-## Decididos a 31 Dez 2026 (sem contradição conhecida)
-| Artigo | Valor |
-|---|---|
-| Multa por mês em atraso | 2.000 Kz |
-| Falta no estágio | 250 Kz |
-| Uniforme (bata ou túnica) | 20.000 Kz |
-| Fascículo | 18.000 Kz, uma vez |
-| Aula prática | 10.000 Kz por mês de práticas |
-| Estágio de Observação | 22.000 Kz |
-| Estágio Curricular | 70.000 Kz |
-| Actualização de módulo | 10.000 Kz |
-| Exame de recurso | 5.500 Kz por disciplina |
-| Segunda chamada | 5.500 Kz |
-| Segunda via do cartão | 2.500 Kz |
-| Bónus de indicação | 10.000 Kz |
-| Desconto dos delegados | 15% em uniforme, aula prática e estágios |
+## Cartão e t-shirt
+Os 7.500 Kz **fazem parte** dos 17.500 Kz da inscrição. O sistema conta 17.500 Kz uma só vez; nunca soma outros 7.500.
+
+## Não aparece ou não bate certo
+| Assunto | O que se encontrou | Como fica |
+|---|---|---|
+| Técnico de Fisioterapia | Nenhum valor próprio. A regra geral diz 12.500 Kz para os cursos de 18 meses, mas a 31 Dez e a 1 Jan o curso ficou na lista dos que não têm preço. **Leitura proposta: 12.500 Kz**, à espera da resposta do Director | «Preço por configurar» até lá |
+| Sete cursos curtos (Flebotomia Avançado, Tratamento de Feridas, Primeiros Socorros, Urgência e Emergência, Recepcionista Hospitalar, Enfermagem do Trabalho, Logística) | Sem mensalidade. A 31 Dez ficou decidido que só os 4 cursos de 18 meses entram no sistema novo | «Preço por configurar» |
+| Total do curso no catálogo | Está 235.000 Kz. Com 17.500 de inscrição e 18 × 12.500, a soma é 242.500 Kz | Corrigido no código: o ecrã soma a inscrição e as mensalidades. O valor guardado na base oficial continua 235.000 e não foi alterado |
+| Meses de práticas por módulo | Ficou «eu defino por módulo e curso», sem números | Por definir |
