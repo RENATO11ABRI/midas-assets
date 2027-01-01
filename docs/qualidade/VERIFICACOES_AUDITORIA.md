@@ -15,18 +15,18 @@ Actualizado a 1 Jan 2027 pela Frente 01. Cada verificação tem um só ID; a mes
 
 ## Conjuntos em vigor
 
-| Conjunto | Como se corre | Resultado em `integração v46` |
+| Conjunto | Como se corre | Resultado em `integração v47` |
 |---|---|---|
 | Regras de cálculo | `node --test` | 142 de 142 |
 | Base de dados | `supabase/testes/*.sql`, com `psql -v ON_ERROR_STOP=1` | 006: 56 de 56; 007: 5 de 5; 008: 37 de 37; 009: 29 de 29; 010: 56 de 56 |
 | Aplicar, reverter e reaplicar 006–009 | `supabase/migracoes/` e `reverter/` | A estrutura volta ao ponto de partida; as tabelas novas ficam, para não perder dados |
-| Réplica com navegador | Blocos abaixo | **172 de 172** |
+| Réplica com navegador | Blocos abaixo | **202 de 202** |
 
 ## Réplica com navegador
 
 Resultado por versão. «—»: a verificação não existia ou não se aplicava. As alterações aos testes estão no fim.
 
-| ID | Área | Verificação | Site publicado | Ramo antigo | Versão corrigida | integração v46 |
+| ID | Área | Verificação | Site publicado | Ramo antigo | Versão corrigida | integração v47 |
 |---|---|---|---|---|---|---|
 | AC-01 | Académico | Os 11 separadores do Académico abrem com conteúdo | — | passa | passa | passa |
 | AC-02 | Académico | Criar hospital fica na base | — | passa | passa | passa |
@@ -69,11 +69,11 @@ Resultado por versão. «—»: a verificação não existia ou não se aplicava
 | BK-02 | Cópias de segurança | Cópia feita no botão "Exportar backup" repõe tudo | falha | falha | passa | passa |
 | BK-03 | Cópias de segurança | Uma linha recusada não leva as outras e é anunciada | — | — | — | passa |
 | BK-04 | Cópias de segurança | Recibos anulados voltam com a cópia | — | — | — | passa |
-| BT-coord | Páginas e botões | Coordenador: 4 páginas, 25 botões e separadores | falha | falha | passa | passa |
-| BT-director | Páginas e botões | Director-Geral: 17 páginas, 110 botões e separadores | falha | falha | passa | passa |
+| BT-coord | Páginas e botões | Coordenador: 4 páginas, 28 botões e separadores | falha | falha | passa | passa |
+| BT-director | Páginas e botões | Director-Geral: 17 páginas, 111 botões e separadores | falha | falha | passa | passa |
 | BT-directora | Páginas e botões | Directora Administrativa: 17 páginas, 106 botões e separadores | falha | falha | passa | passa |
 | BT-financeiro | Páginas e botões | Financeiro: 9 páginas, 37 botões e separadores | falha | falha | passa | passa |
-| BT-sec1 | Páginas e botões | Secretaria: 14 páginas, 65 botões e separadores | falha | falha | passa | passa |
+| BT-sec1 | Páginas e botões | Secretaria: 14 páginas, 68 botões e separadores | falha | falha | passa | passa |
 | CX-00 | Fecho de caixa | Fechar com pagamentos por confirmar | — | — | — | passa |
 | CX-00b | Fecho de caixa | Confirmar 330 pagamentos chega à base | — | — | — | passa |
 | CX-01 | Fecho de caixa | Dia fechado recusa novos pagamentos | passa | passa | passa | passa |
@@ -109,6 +109,27 @@ Resultado por versão. «—»: a verificação não existia ou não se aplicava
 | IM-05 | Importação | Cópia das linhas retiradas fica no histórico | — | — | — | passa |
 | IM-06 | Importação | Reverter estudantes do lote e recarregar | — | — | — | passa |
 | IM-07 | Importação | Pagamentos importados pela Direcção ficam confirmados | — | — | — | passa |
+| IMP-CX | Importação Excel | O dia dos pagamentos importados fica com o caixa fechado e o total certo | — | — | — | passa |
+| IMP-ERR | Importação Excel | Sem erros de página | — | — | — | passa |
+| IMP-EST | Importação Excel | Estágios importados têm número, na base e no ecrã | — | — | — | passa |
+| IMP-NUM | Importação Excel | Estudantes importados sem número recebem-no logo no ecrã | — | — | — | passa |
+| IMP-OUTRO | Importação Excel | Outro computador vê o que foi importado | — | — | — | passa |
+| IMP-REV-dividas | Importação Excel | Reverter o lote de dividas tira as linhas da base | — | — | — | passa |
+| IMP-REV-estagios | Importação Excel | Reverter o lote de estagios tira as linhas da base | — | — | — | passa |
+| IMP-REV-notas | Importação Excel | Reverter o lote de notas tira as linhas da base | — | — | — | passa |
+| IMP-REV-pagamentos | Importação Excel | Reverter o lote de pagamentos tira as linhas da base | — | — | — | passa |
+| IMP-REV-professores | Importação Excel | Reverter o lote de professores tira as linhas da base | — | — | — | passa |
+| IMP-SEC | Importação Excel | A Secretaria não importa notas | — | — | — | passa |
+| IMP-dividas | Importação Excel | dividas: as linhas chegam à base | — | — | — | passa |
+| IMP-estagios | Importação Excel | estagios: as linhas chegam à base | — | — | — | passa |
+| IMP-estudantes | Importação Excel | estudantes: as linhas chegam à base | — | — | — | passa |
+| IMP-faltas | Importação Excel | faltas: as linhas chegam à base | — | — | — | passa |
+| IMP-funcionarios | Importação Excel | funcionarios: as linhas chegam à base | — | — | — | passa |
+| IMP-matriculas | Importação Excel | matriculas: as linhas chegam à base | — | — | — | passa |
+| IMP-notas | Importação Excel | notas: as linhas chegam à base | — | — | — | passa |
+| IMP-pagamentos | Importação Excel | pagamentos: as linhas chegam à base | — | — | — | passa |
+| IMP-professores | Importação Excel | professores: as linhas chegam à base | — | — | — | passa |
+| IMP-turmas | Importação Excel | turmas: as linhas chegam à base | — | — | — | passa |
 | INT-01 | Interrupção | Pagamento feito sem internet chega à base quando a ligação volta | falha | falha | passa | passa |
 | INT-02 | Interrupção | Número impresso sem internet nunca repete o de outro recibo | falha | falha | passa | passa |
 | INT-03 | Interrupção | Base indisponível durante um pagamento: guarda e envia depois | falha | falha | passa | passa |
@@ -118,6 +139,15 @@ Resultado por versão. «—»: a verificação não existia ou não se aplicava
 | INT-07 | Interrupção | Ligação cai depois de o número sair | passa | falha | passa | passa |
 | INT-08 | Interrupção | Base grava mas a resposta perde-se | passa | passa | passa | passa |
 | INT-09 | Interrupção | Base lenta a arrancar (o que aconteceu hoje às 10:38) | falha | falha | passa | passa |
+| OP-01 | Professores, disciplinas, horários e calendário | Professor criado no ecrã fica na base; o telefone repetido é recusado | — | — | — | passa |
+| OP-02 | Professores, disciplinas, horários e calendário | O Coordenador cria a disciplina; a repetida é recusada | — | — | — | passa |
+| OP-03 | Professores, disciplinas, horários e calendário | A aula fica no horário; o mesmo professor em duas turmas à mesma hora é recusado | — | — | — | passa |
+| OP-04 | Professores, disciplinas, horários e calendário | A Direcção marca uma data no calendário; datas trocadas são recusadas | — | — | — | passa |
+| OP-05 | Professores, disciplinas, horários e calendário | A Secretaria, noutro computador, vê o calendário e o horário e não altera o calendário | — | — | — | passa |
+| OP-06 | Professores, disciplinas, horários e calendário | A base recusa à Secretaria escrever no calendário e no pessoal | — | — | — | passa |
+| OP-07 | Professores, disciplinas, horários e calendário | Desactivar um professor fica na base | — | — | — | passa |
+| OP-08 | Professores, disciplinas, horários e calendário | O calendário cabe no telemóvel | — | — | — | passa |
+| OP-09 | Professores, disciplinas, horários e calendário | Sem erros de página | — | — | — | passa |
 | PERF-100 | Desempenho | 100 estudantes e 500 pagamentos: tudo carregado, ecrãs até 3 s | — | passa | passa | passa |
 | PERF-1000 | Desempenho | 1000 estudantes e 5000 pagamentos: tudo carregado, ecrãs até 3 s | — | passa | passa | passa |
 | PERF-10000 | Desempenho | 10000 estudantes e 50000 pagamentos: tudo carregado, ecrãs até 3 s | — | falha | falha | passa |

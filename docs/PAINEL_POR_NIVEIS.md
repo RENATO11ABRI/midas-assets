@@ -1,9 +1,9 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v46 (`d2e9233`).
+Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v47 (`ac59e1a`).
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
-O nível 4 é só o que a Frente 02 validou, na v41 (`qualidade/TESTES.md`); a v46 está a ser repetida. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
+O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); a validação da versão comum está em curso. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
 **Nenhuma funcionalidade está no nível 5 ou 6**: nada disto foi aplicado na base oficial nem publicado.
 
 | N.º | Funcionalidade | Nível | O que falta para subir |
@@ -46,22 +46,22 @@ O nível 4 é só o que a Frente 02 validou, na v41 (`qualidade/TESTES.md`); a v
 | 36 | Contactos e mensagens WhatsApp (CRM) | 3 | Validação com a base, pela Frente 02 |
 | 37 | Cópia externa cifrada | 3 | Segredos do Director no repositório `midas-copias` e primeira cópia |
 | 38 | Numeração anual por documento | 3 | Repetir a validação da Frente 02 com a 010 revista; contabilista antes da produção |
-| 39 | Importação das outras oito categorias | 2 | Teste com a base |
-| 40 | Professores e funcionários | 2 | Ecrã próprio e teste com a base |
-| 41 | Horários | 2 | Teste com a base |
-| 42 | Identidade visual com o logótipo original | 2 | Validação da Frente 02 (DES-02) |
-| 43 | Calendário académico completo | 1 | Só existe o calendário de provas |
-| 44 | Disciplinas (cadastro próprio) | 0 | Por desenvolver |
+| 39 | Importação das outras oito categorias | 3 | Validação da Frente 02 |
+| 40 | Professores e funcionários | 3 | Validação da Frente 02 |
+| 41 | Horários | 3 | Validação da Frente 02 |
+| 42 | Calendário académico | 3 | Validação da Frente 02 |
+| 43 | Disciplinas (cadastro próprio) | 3 | Validação da Frente 02 |
+| 44 | Identidade visual com o logótipo original | 2 | Validação da Frente 02 (DES-02) |
 
 ## Contagem
 
 | Nível | Funcionalidades |
 |---|---|
 | 4 — validadas entre sessões e perfis | 21 |
-| 3 — ligadas à base de testes | 17 |
-| 2 — só na demonstração | 4 |
-| 1 — código incompleto | 1 |
-| 0 — por desenvolver | 1 |
+| 3 — ligadas à base de testes | 22 |
+| 2 — só na demonstração | 1 |
+| 1 — código incompleto | 0 |
+| 0 — por desenvolver | 0 |
 | **Total** | **44** |
 
 A lista agrupa o que um utilizador reconhece como uma função. Não é uma percentagem de conclusão.

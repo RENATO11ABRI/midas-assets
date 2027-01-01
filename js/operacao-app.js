@@ -226,7 +226,7 @@
     ["alertas", "Alertas", ["admin", "directora"]], ["resumo", "Resumo semanal", ["admin", "directora"]],
     ["listas", "Listas e relatórios", ["admin", "directora", "secretaria", "financeiro", "coordenador"]],
     ["disciplinas", "Disciplinas", ["admin", "directora", "secretaria", "coordenador"]], ["professores", "Professores", ["admin", "directora", "coordenador"]],
-    ["horarios", "Horários", ["admin", "directora", "secretaria", "coordenador"]], ["modulos", "Passagem de módulo", ["admin", "directora", "secretaria"]],
+    ["horarios", "Horários", ["admin", "directora", "secretaria", "coordenador"]], ["calendario", "Calendário", ["admin", "directora", "secretaria", "coordenador", "financeiro"]], ["modulos", "Passagem de módulo", ["admin", "directora", "secretaria"]],
     ["transferencias", "Transferências", ["admin", "directora", "secretaria"]], ["acesso", "Entrada dos estudantes", ["admin", "directora", "secretaria"]]
   ];
   function tabs() { var p = P.atual(); return TABS.filter(function (t) { return t[2].indexOf(p) >= 0; }); }
@@ -239,6 +239,13 @@
   function turmas() { return D.registos("turma").filter(function (t) { return P.daMinhaUnidade(t.unidade); }).sort(porNome); }
   var DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
   function horarios() { var n = {}; turmas().forEach(function (t) { n[t.nome] = 1; }); return D.registos("horario").filter(function (h) { return n[h.turma] && (!st.turma || h.turma === st.turma); }).sort(function (a, b) { return a.turma.localeCompare(b.turma) || DIAS.indexOf(a.dia) - DIAS.indexOf(b.dia) || String(a.inicio).localeCompare(b.inicio); }); }
+  // Calendário académico: os períodos da Direcção e as provas já marcadas, por ordem de data. Não mexe em mensalidades nem multas.
+  var TIPOS_CAL = ["Início de aulas", "Fim de aulas", "Pausa pedagógica", "Feriado", "Matrículas", "Estágio", "Evento"];
+  function calendario(passado) {
+    var h = hoje(), l = D.registos("calendario").filter(function (x) { return !x.unidade || P.daMinhaUnidade(x.unidade); });
+    return l.concat(D.registos("provas").map(function (p) { return { prova: true, tipoCal: "Prova", titulo: p.disciplina + (p.avaliacao ? " · " + p.avaliacao : ""), inicio: p.data, fim: p.data, turma: p.turma, curso: "", unidade: "" }; }))
+      .filter(function (x) { return passado || (x.fim || x.inicio) >= h; }).sort(function (a, b) { return String(a.inicio).localeCompare(b.inicio); });
+  }
   function erroBase(e) { return '<p class="fin-alerta">Esta parte ainda não está ligada na base de dados (' + esc(e.message) + ").</p>"; }
 
   /* ---- Formulário ---- */
@@ -277,7 +284,11 @@
       { k: "inicio", label: "Início", type: "time", req: true }, { k: "fim", label: "Fim", type: "time", req: true },
       { k: "disciplina", label: "Disciplina", req: true, ops: function () { var v = {}; D.registos("disciplina").forEach(function (d) { v[d.nome] = 1; }); return Object.keys(v).sort(); } },
       { k: "professor", label: "Professor", ops: function () { return professores().map(function (p) { return p.nome; }); } }, { k: "sala", label: "Sala" }],
-      validar: function (o, id) { return O.conflitoHorario(o, D.registos("horario").filter(function (h) { return h.id !== id; }), turmas()); } }
+      validar: function (o, id) { return O.conflitoHorario(o, D.registos("horario").filter(function (h) { return h.id !== id; }), turmas()); } },
+    calendario: { titulo: "Data no calendário", campos: [{ k: "tipoCal", label: "Tipo", req: true, ops: function () { return TIPOS_CAL; } }, { k: "titulo", label: "Descrição", req: true },
+      { k: "inicio", label: "Começa em", type: "date", req: true }, { k: "fim", label: "Acaba em", type: "date", help: "Deixe vazio se for um só dia." },
+      { k: "unidade", label: "Unidade", ops: unidades, help: "Vazio: todas." }, { k: "curso", label: "Curso", ops: cursos, help: "Vazio: todos." }],
+      validar: function (o, id) { if (o.fim && o.fim < o.inicio) return "A data do fim é anterior à do início."; if (!o.fim) o.fim = o.inicio; if (repetida("calendario", o, id, ["tipoCal", "titulo", "inicio", "unidade", "curso"])) return "Esta data já está no calendário."; } }
   };
   function editar(tipo, id) {
     var f = FORMS[tipo], a = id ? D.registoById(id) : { turma: st.turma };
@@ -342,6 +353,14 @@
     horarios: function () {
       return '<div class="fin-filtros"><label>Turma <select data-opst="turma">' + opcoes(turmas().map(function (t) { return t.nome; }), st.turma, "Todas") + "</select></label></div>" +
         cartao("Horário", tabela(["Turma", "Dia", "Horas", "Disciplina", "Professor", "Sala", ""], horarios().map(function (h) { return [esc(h.turma), esc(h.dia), esc(h.inicio + "–" + h.fim), esc(h.disciplina), esc(h.professor || "Por atribuir"), esc(h.sala || "—"), btn("Editar", "editar:horario", h.id) + " " + btn("Remover", "remover", h.id)]; }), "Sem aulas marcadas."), btn("Marcar aula", "editar:horario", "", "btn-primary"));
+    },
+    calendario: function () {
+      var dir = P.direccao();
+      return '<div class="fin-filtros"><label>Mostrar <select data-opst="calTudo">' + opcoes([["", "De hoje em diante"], ["1", "Tudo"]], st.calTudo) + "</select></label></div>" +
+        cartao("Calendário académico", tabela(["Datas", "Tipo", "Descrição", "Unidade", "Curso ou turma", ""], calendario(st.calTudo).map(function (x) {
+          return [dataPT(x.inicio) + (x.fim && x.fim !== x.inicio ? " a " + dataPT(x.fim) : ""), badge(x.tipoCal), esc(x.titulo), esc(x.unidade || "Todas"), esc(x.turma || x.curso || "Todos"),
+            dir && !x.prova ? btn("Editar", "editar:calendario", x.id) + " " + btn("Remover", "remover", x.id) : ""];
+        }), "Ainda não há datas marcadas."), dir ? btn("Marcar data", "editar:calendario", "", "btn-primary") : "") + '<p class="help">As provas marcam-se em Académico e Estágios e aparecem aqui sozinhas. O calendário é informativo: não altera mensalidades nem multas.</p>';
     },
     modulos: function () {
       var ts = turmas(); if (!st.modulo || !ts.some(function (t) { return t.id === st.modulo; })) st.modulo = ts.length ? ts[0].id : "";
@@ -422,7 +441,7 @@
     else if (a === "ir") window.App.navigate(id);
     else if (a === "criar-resumo") { b.disabled = true; criarResumo().then(function (ok) { C.toast(ok ? "Resumo criado." : "O resumo da semana passada já existe.", "ok"); V.opRefresh(); }, function (e) { b.disabled = false; falha(e); }); }
     else if (a === "activo") { var p = D.registoById(id); p.activo = p.activo === false; D.saveRegisto(p); V.opRefresh(); }
-    else if (a === "remover") C.confirm("Remover esta aula do horário?", function () { D.deleteRegisto(id); V.opRefresh(); });
+    else if (a === "remover") C.confirm((D.registoById(id) || {}).tipo === "calendario" ? "Remover esta data do calendário?" : "Remover esta aula do horário?", function () { D.deleteRegisto(id); V.opRefresh(); });
     else if (a === "passar") C.confirm("Confirmar a passagem deste estudante? Fica registada com o seu nome e a data.", function () { try { D.passarModulo(id); C.toast("Passagem registada.", "ok"); } catch (e) { falha(e); } V.opRefresh(); });
     else if (a === "pedir-transf") pedirTransf();
     else if (a === "aceitar") C.confirm("Aceitar o estudante nesta unidade?", function () { A.decidirTransferencia(Number(id), true, "").then(function () { C.toast("Transferência aceite.", "ok"); V.opRefresh(); }, falha); });

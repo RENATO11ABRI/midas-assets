@@ -14,7 +14,7 @@
 
   var TIPOS = ["hospital", "colocacao", "escala", "presenca", "pratica", "nota",
     "documento", "aviso", "excepcao", "provas",
-    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "saldo_inicial", "preco"];
+    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "saldo_inicial", "preco", "calendario"];
 
   function lista() { var db = D.load(); if (!Array.isArray(db.registos)) db.registos = []; return db.registos; }
 
