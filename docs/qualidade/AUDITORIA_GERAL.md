@@ -112,6 +112,7 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-30 | P3 | Um número de WhatsApp incompleto abria uma conversa inválida | Com menos de 9 algarismos não há ligação (`js/utils.js`) | `test/data.test.js` | Resolvida |
 | N-31 | P2 | Um aviso a uma turma, curso, unidade ou hospital mal escrito guardava-se e não chegava a ninguém; quem não tem turma na ficha não recebia os da sua | O nome tem de existir e a lista dos certos aparece (`js/academico-views.js`); o portal usa a mesma regra de turma (`js/portal-modelo.js`) | `test/portal.test.js` e portal na réplica | Resolvida; confirmada pela Frente 02 na v55 |
 | N-32 | P2 | «Aptidão para Defesa» exigia o pagamento de certificados e declaração, que não têm emolumento desde 31 Dez; contava dinheiro por confirmar e anulado; um exame de recurso valia como exame prático; e ignorava o estágio registado em Académico | Critérios acertados; só conta o confirmado; lê as colocações do Académico (`js/data.js`, `js/views.js`) | `test/data.test.js` | Resolvida; confirmada pela Frente 02 na v55 |
+| N-33 | P3 | Duplo clique em «Gerar matrícula» com um estudante parecido: o segundo clique caía fora do aviso e fechava-o, sem matrícula nem mensagem (achada pela Frente 02 na simulação) | Durante 0,6 segundos depois de abrir, a janela não se fecha por um clique fora (`js/components.js`, v56). Repetida na v55 e corrigida na v56; falta a confirmação da Frente 02 |  |  |
 
 ## Melhoria P4
 

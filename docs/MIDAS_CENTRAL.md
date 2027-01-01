@@ -9,7 +9,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
 | Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
-| **Versão comum de trabalho** | **integração v55** (valor de `CACHE` em `sw.js`), commit `d10f15a`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. A aptidão para a defesa deixou de pedir certificados e declaração pagos. Não muda preços nem regras de cobrança |
+| **Versão comum de trabalho** | **integração v56** (valor de `CACHE` em `sw.js`): a v55 publicada mais a correcção N-33, por validar e por publicar. Base: v55, commit `d10f15a`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. A aptidão para a defesa deixou de pedir certificados e declaração pagos. Não muda preços nem regras de cobrança |
 | Última versão validada pela Frente 02 | integração v55, código `d10f15a`, inteira e com a 011: 300 verificações em base nova, nenhuma falha em aberto (`qualidade/TESTES.md`) |
 | Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Tem as alterações 001 a 009 e a 011 (006 a 009 desde 1 Jan 2027, 16h18; 011 desde as 16h26) |
 | Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 011 aplicadas. 15 de 15 testes pela internet com a v55 |
