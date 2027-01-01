@@ -448,3 +448,408 @@ a partir da réplica com as migrações 001 a 011 e para um segundo Supabase vaz
 
 COP-04 a COP-09 são da cópia fictícia: o ficheiro da base oficial não foi descarregado nem aberto.
 **Por observar:** a primeira execução automática, às 03h40 de 2 Jan 2027. **Fora da cópia:** os ficheiros enviados; hoje não há nenhum na base oficial. Cada cópia dura 90 dias.
+
+## Sete dias de operação no `midas-staging` (v56, datas simuladas, 1 Jan 2027)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| D1-01 | A Secretaria de Zango 2 faz 4 matrículas com 17.500 Kz de inscrição, com duplo clique em «Gerar», e fica uma ficha por pessoa | Passa |
+| D1-02 | A Secretaria de Viana faz 4 matrículas com 17.500 Kz de inscrição, com duplo clique em «Gerar», e fica uma ficha por pessoa | Passa |
+| D1-03 | A Secretaria de Cazenga faz 4 matrículas com 17.500 Kz de inscrição, com duplo clique em «Gerar», e fica uma ficha por pessoa | Passa |
+| D1-04 | As 12 fichas têm números diferentes e seguidos, com as três unidades a matricular ao mesmo tempo | Passa |
+| D1-05 | Matricular outra vez a mesma pessoa (mesmo BI e nome) avisa e não cria ficha | Passa |
+| D1-06 | Zango 2: pagamento do fascículo; o ecrã propõe 18.000 Kz e o duplo clique não o lança duas vezes | Passa |
+| D1-07 | Viana: pagamento do fascículo; o ecrã propõe 18.000 Kz e o duplo clique não o lança duas vezes | Passa |
+| D1-08 | Cazenga: pagamento do fascículo; o ecrã propõe 18.000 Kz e o duplo clique não o lança duas vezes | Passa |
+| D1-09 | A Secretaria junta o comprovativo ao pagamento | Passa |
+| D1-10 | Zango 2: a Secretaria põe três estudantes na turma que já está a meio (aulas desde 5 de Outubro) | Passa |
+| D1-11 | Viana: a Secretaria põe três estudantes na turma que já está a meio (aulas desde 5 de Outubro) | Passa |
+| D1-12 | Cazenga: a Secretaria põe três estudantes na turma que já está a meio (aulas desde 5 de Outubro) | Passa |
+| D1-13 | A Secretaria de Viana não vê estudantes nem pagamentos das outras unidades | Passa |
+| D1-14 | Antes de confirmado, nada entra no caixa; a Directora confirma os 15 pagamentos um a um | Passa |
+| D1-15 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D1-16 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D1-17 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D1-18 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D1-19 | Fecho do dia 1 em Zango 2: 88000 Kz | Passa |
+| D1-20 | Fecho do dia 1 em Viana: 88000 Kz | Passa |
+| D1-21 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D2-01 | Cazenga não fechou o dia 1: a Secretaria não consegue receber e o ecrã diz porquê | Passa |
+| D2-02 | A Directora fecha o dia 1 de Cazenga: 88000 Kz | Passa |
+| D2-03 | Depois do fecho, Cazenga volta a receber sem sair da conta | Passa |
+| D2-04 | Dívida antes de pagar: 2 meses e 3 multas, 31.000 Kz, e os três estudantes de cada turma suspensos | Passa |
+| D2-05 | Zango 2: paga os dois meses e as multas num só recibo (31.000 Kz) | Passa |
+| D2-06 | Zango 2: outro estudante paga só um mês (12.500 Kz) | Passa |
+| D2-07 | Viana: paga os dois meses e as multas num só recibo (31.000 Kz) | Passa |
+| D2-08 | Viana: outro estudante paga só um mês (12.500 Kz) | Passa |
+| D2-09 | Cazenga: paga os dois meses e as multas num só recibo (31.000 Kz) | Passa |
+| D2-10 | Cazenga: outro estudante paga só um mês (12.500 Kz) | Passa |
+| D2-11 | Viana lança um pagamento por engano e anula-o com motivo; sem motivo é recusado | Passa |
+| D2-12 | A Directora confirma; os recibos recebem número e o recibo mostra o valor certo | Passa |
+| D2-13 | Dívidas depois: quem pagou tudo 0 Kz; quem pagou um mês 18.500 Kz; quem não pagou 31.000 Kz e suspenso — iguais na Secretaria e na Direcção | Passa |
+| D2-14 | O ecrã «Devedores» da Secretaria mostra quem deve e quanto, sem os que estão em dia | Passa |
+| D2-15 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D2-16 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D2-17 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | Passa |
+| D2-18 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D2-19 | Fecho do dia 2 em Zango 2: 43500 Kz | Passa |
+| D2-20 | Fecho do dia 2 em Viana: 43500 Kz | Passa |
+| D2-21 | Fecho do dia 2 em Cazenga: 43500 Kz | Passa |
+| D2-22 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D3-01 | A Directora regista o professor, a disciplina e uma aula no horário | Passa |
+| D3-02 | Zango 2: a Secretaria abre a turma nova e põe lá o estudante novo | Passa |
+| D3-03 | Viana: a Secretaria abre a turma nova e põe lá o estudante novo | Passa |
+| D3-04 | Cazenga: a Secretaria abre a turma nova e põe lá o estudante novo | Passa |
+| D3-05 | Zango 2: o estudante novo compra o uniforme (20.000 Kz) | Passa |
+| D3-06 | Viana: o estudante novo compra o uniforme (20.000 Kz) | Passa |
+| D3-07 | Cazenga: o estudante novo compra o uniforme (20.000 Kz) | Passa |
+| D3-08 | O delegado marca a presença de quem pode assistir; quem tem mensalidade em atraso não pode ser marcado «Presente» | Passa |
+| D3-09 | O delegado não vê valores nem dívidas em nenhum ecrã seu | Passa |
+| D3-10 | A Directora vê as três presenças do dia, com o nome de quem as marcou | Passa |
+| D3-11 | O Coordenador Pedagógico vê as seis turmas e nenhum valor em dinheiro | Passa |
+| D3-12 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D3-13 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D3-14 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | Passa |
+| D3-15 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D3-16 | Fecho do dia 3 em Zango 2: 20000 Kz | Passa |
+| D3-17 | Fecho do dia 3 em Viana: 20000 Kz | Passa |
+| D3-18 | Fecho do dia 3 em Cazenga: 20000 Kz | Passa |
+| D3-19 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D4-01 | O Professor lança as notas dos três estudantes e não tem como publicar | Passa |
+| D4-02 | A Secretaria cria a entrada no portal (em dia) e o estudante entra sozinho no telemóvel: confirma o BI e escolhe a senha | Passa |
+| D4-03 | A Secretaria cria a entrada no portal (com dívida) e o estudante entra sozinho no telemóvel: confirma o BI e escolhe a senha | Passa |
+| D4-04 | Antes de publicada, a nota não aparece ao estudante; publicada pela Directora, aparece | Passa |
+| D4-05 | O estudante com dívida vê quanto deve (31.000 Kz) e que as notas estão ocultas | Passa |
+| D4-06 | A Secretaria emite uma declaração, com número, e o estudante vê-a no portal | Passa |
+| D4-07 | O certificado de quem deve não fica pronto para levantar | Passa |
+| D4-08 | O estudante B paga o segundo mês (12.500 Kz); ficam só as multas, 6.000 Kz | Passa |
+| D4-09 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D4-10 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D4-11 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | Passa |
+| D4-12 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D4-13 | Fecho do dia 4 em Zango 2: 12500 Kz | Passa |
+| D4-14 | Viana e Cazenga, sem dinheiro neste dia, não ficam com nada por fechar | Passa |
+| D4-15 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D5-01 | Sem o estágio pago, a Directora não consegue colocar o estudante | Passa |
+| D5-02 | A Secretaria recebe o estágio preliminar, a aula prática e a actualização de módulo (55.000 Kz) | Passa |
+| D5-03 | Depois de confirmado, a colocação fica feita com número de processo; quem está suspenso não é colocado | Passa |
+| D5-04 | A Directora cria a escala; o Coordenador de Estágios marca a presença no hospital | Passa |
+| D5-05 | O Coordenador de Estágios marca a aula prática; só quem pagou pode ser marcado «Presente» | Passa |
+| D5-06 | O estudante vê no portal o hospital, o turno, a hora e o ponto de encontro | Passa |
+| D5-07 | Antes de concluir o estágio, o estudante não passa de módulo; depois passa ao módulo 2, e fica registado quem passou | Passa |
+| D5-08 | O Zango 2 pede a transferência do estudante D; Viana aceita; a ficha muda de unidade e o dinheiro já pago fica no Zango 2 | Passa |
+| D5-09 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D5-10 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D5-11 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | Passa |
+| D5-12 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D5-13 | Fecho do dia 5 em Zango 2: 55000 Kz | Passa |
+| D5-14 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D6-01 | Zango 2 e Viana registam as despesas do dia (15.000 e 8.000 Kz) | Passa |
+| D6-02 | A Secretaria regista uma indicação; o bónus (10.000 Kz) só sai do caixa quando a Directora o paga, uma só vez | **FALHA** |
+| D6-03 | Devolução: a Directora não consegue devolver mais do que o estudante pagou; devolve 5.000 Kz com motivo | Passa |
+| D6-04 | Inventário: entram 100 luvas, saem 30, e 200 são recusadas; ficam 70 | Passa |
+| D6-05 | Viana recebe uma mensalidade adiantada (12.500 Kz): não fica dívida nem dinheiro por explicar | Passa |
+| D6-06 | Cazenga não vê as despesas nem o inventário das outras unidades | Passa |
+| D6-07 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D6-08 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D6-09 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D6-10 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D6-11 | Fecho do dia 6 em Viana: 12500 Kz | Passa |
+| D6-12 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D7-01 | Zango 2: último dia de recebimentos | Passa |
+| D7-02 | Viana: último dia de recebimentos | Passa |
+| D7-03 | Cazenga: último dia de recebimentos | Passa |
+| D7-04 | A Directora confirma os pagamentos do dia | Passa |
+| D7-05 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D7-06 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D7-07 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D7-08 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D7-09 | Fecho do dia 7 em Zango 2: 543500 Kz | Passa |
+| D7-10 | Fecho do dia 7 em Viana: 387500 Kz | Passa |
+| D7-11 | Fecho do dia 7 em Cazenga: 12500 Kz | Passa |
+| D7-12 | Semana inteira: entraram 1478000 Kz, saíram 28000 Kz e o saldo é 1450000 Kz, no ecrã do Director-Geral | **FALHA** |
+| D7-13 | A soma dos fechos guardados é igual às entradas da semana | Passa |
+| D7-14 | O relatório de receitas em Excel soma o mesmo, ao kwanza | Passa |
+| D7-15 | Recibos da semana: numeração sem repetições nem saltos, com o anulado à vista | Passa |
+| D7-16 | As doze contas batem com o livro: pago menos devolvido, e dívida esperada | Passa |
+| D7-17 | O estudante vê no telemóvel o mesmo que a Secretaria: 0 Kz para quem pagou e 31.000 Kz para quem deve | Passa |
+| D7-18 | Um dia já fechado não aceita pagamentos novos, nem a Secretaria o consegue reabrir | Passa |
+| D7-19 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+
+## Fim de sessão (v56, réplica local)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| SEG-01 | Página aberta e parada: aos 14 minutos continua dentro, aos 15 sai sozinha | Passa |
+| SEG-02 | Fechar o separador sem sair e voltar 20 minutos depois, no mesmo computador: pede a senha | **FALHA** |
+| SEG-03 | Fechar o separador e voltar 5 minutos depois: continua dentro, sem perder trabalho | Passa |
+| SEG-04 | Actualizar a página depois de 20 minutos parada: pede a senha | **FALHA** |
+| SEG-05 | Dois separadores: quem trabalha num não é posto fora por o outro estar parado | **FALHA** |
+| SEG-06 | Depois de sair, o separador e o computador não guardam a sessão | Passa |
+| SEG-07 | A conta desactivada não entra | Passa |
+
+## Turmas por unidade pelos ecrãs, com a 013 (v56, réplica local)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| TUR-01 | A Secretaria do Zango 2 cria e corrige uma turma da sua unidade | Passa |
+| TUR-02 | Editar a turma de Viana: o ecrã não deixa, ou avisa com clareza, e nada muda nem fica pendente | **FALHA** |
+| TUR-03 | Criar uma turma noutra unidade: o ecrã não deixa, ou avisa com clareza, e nada fica pendente | **FALHA** |
+| TUR-04 | Importar turmas com o perfil de Secretaria: a da sua unidade entra; a de Viana é recusada antes de gravar | **FALHA** |
+| TUR-05 | Apagar a própria turma que já tem aulas no horário: não ficam aulas soltas na base | **FALHA** |
+
+## Sete dias de operação na v57 (datas simuladas, 1 Jan 2027)
+
+Réplica local: 122 de 122. No `midas-staging`, de 19 a 25 Dez 2026: 109 de 122, 0 Kz de diferença; as 13 estão explicadas em `TESTES.md`.
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| D1-01 | A Secretaria de Zango 2 faz 4 matrículas com 17.500 Kz de inscrição, com duplo clique em «Gerar», e fica uma ficha por pessoa | **FALHA** |
+| D1-02 | A Secretaria de Viana faz 4 matrículas com 17.500 Kz de inscrição, com duplo clique em «Gerar», e fica uma ficha por pessoa | **FALHA** |
+| D1-03 | A Secretaria de Cazenga faz 4 matrículas com 17.500 Kz de inscrição, com duplo clique em «Gerar», e fica uma ficha por pessoa | **FALHA** |
+| D1-04 | As 12 fichas têm números diferentes e seguidos, com as três unidades a matricular ao mesmo tempo | Passa |
+| D1-05 | Matricular outra vez a mesma pessoa (mesmo BI e nome) avisa e não cria ficha | Passa |
+| D1-06 | Zango 2: pagamento do fascículo; o ecrã propõe 18.000 Kz e o duplo clique não o lança duas vezes | Passa |
+| D1-07 | Viana: pagamento do fascículo; o ecrã propõe 18.000 Kz e o duplo clique não o lança duas vezes | Passa |
+| D1-08 | Cazenga: pagamento do fascículo; o ecrã propõe 18.000 Kz e o duplo clique não o lança duas vezes | Passa |
+| D1-09 | A Secretaria junta o comprovativo ao pagamento | Passa |
+| D1-10 | Zango 2: a Secretaria põe três estudantes na turma que já está a meio (aulas desde 5 de Outubro) | Passa |
+| D1-11 | Viana: a Secretaria põe três estudantes na turma que já está a meio (aulas desde 5 de Outubro) | Passa |
+| D1-12 | Cazenga: a Secretaria põe três estudantes na turma que já está a meio (aulas desde 5 de Outubro) | Passa |
+| D1-13 | A Secretaria de Viana não vê estudantes nem pagamentos das outras unidades | **FALHA** |
+| D1-14 | Antes de confirmado, nada entra no caixa; a Directora confirma os 15 pagamentos um a um | Passa |
+| D1-15 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D1-16 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D1-17 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D1-18 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D1-19 | Fecho do dia 1 em Zango 2: 88000 Kz | Passa |
+| D1-20 | Fecho do dia 1 em Viana: 88000 Kz | Passa |
+| D1-21 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D2-01 | Cazenga não fechou o dia 1: a Secretaria não consegue receber e o ecrã diz porquê | Passa |
+| D2-02 | A Directora fecha o dia 1 de Cazenga: 88000 Kz | Passa |
+| D2-03 | Depois do fecho, Cazenga volta a receber sem sair da conta | Passa |
+| D2-04 | Dívida antes de pagar: 2 meses e 3 multas, 31.000 Kz, e os três estudantes de cada turma suspensos | Passa |
+| D2-05 | Zango 2: paga os dois meses e as multas num só recibo (31.000 Kz) | Passa |
+| D2-06 | Zango 2: outro estudante paga só um mês (12.500 Kz) | Passa |
+| D2-07 | Viana: paga os dois meses e as multas num só recibo (31.000 Kz) | Passa |
+| D2-08 | Viana: outro estudante paga só um mês (12.500 Kz) | Passa |
+| D2-09 | Cazenga: paga os dois meses e as multas num só recibo (31.000 Kz) | Passa |
+| D2-10 | Cazenga: outro estudante paga só um mês (12.500 Kz) | Passa |
+| D2-11 | Viana lança um pagamento por engano e anula-o com motivo; sem motivo é recusado | Passa |
+| D2-12 | A Directora confirma; os recibos recebem número e o recibo mostra o valor certo | Passa |
+| D2-13 | Dívidas depois: quem pagou tudo 0 Kz; quem pagou um mês 18.500 Kz; quem não pagou 31.000 Kz e suspenso — iguais na Secretaria e na Direcção | Passa |
+| D2-14 | O ecrã «Devedores» da Secretaria mostra quem deve e quanto, sem os que estão em dia | Passa |
+| D2-15 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D2-16 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D2-17 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D2-18 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D2-19 | Fecho do dia 2 em Zango 2: 43500 Kz | Passa |
+| D2-20 | Fecho do dia 2 em Viana: 43500 Kz | Passa |
+| D2-21 | Fecho do dia 2 em Cazenga: 43500 Kz | Passa |
+| D2-22 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D3-01 | A Directora regista o professor, a disciplina e uma aula no horário | **FALHA** |
+| D3-02 | Zango 2: a Secretaria abre a turma nova e põe lá o estudante novo | Passa |
+| D3-03 | Viana: a Secretaria abre a turma nova e põe lá o estudante novo | Passa |
+| D3-04 | Cazenga: a Secretaria abre a turma nova e põe lá o estudante novo | Passa |
+| D3-05 | Zango 2: o estudante novo compra o uniforme (20.000 Kz) | Passa |
+| D3-06 | Viana: o estudante novo compra o uniforme (20.000 Kz) | Passa |
+| D3-07 | Cazenga: o estudante novo compra o uniforme (20.000 Kz) | Passa |
+| D3-08 | O delegado marca a presença de quem pode assistir; quem tem mensalidade em atraso não pode ser marcado «Presente» | Passa |
+| D3-09 | O delegado não vê valores nem dívidas em nenhum ecrã seu | Passa |
+| D3-10 | A Directora vê as três presenças do dia, com o nome de quem as marcou | Passa |
+| D3-11 | O Coordenador Pedagógico vê as seis turmas e nenhum valor em dinheiro | Passa |
+| D3-12 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D3-13 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D3-14 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D3-15 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D3-16 | Fecho do dia 3 em Zango 2: 20000 Kz | Passa |
+| D3-17 | Fecho do dia 3 em Viana: 20000 Kz | Passa |
+| D3-18 | Fecho do dia 3 em Cazenga: 20000 Kz | Passa |
+| D3-19 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D4-01 | O Professor lança as notas dos três estudantes e não tem como publicar | Passa |
+| D4-02 | A Secretaria cria a entrada no portal (em dia) e o estudante entra sozinho no telemóvel: confirma o BI e escolhe a senha | Passa |
+| D4-03 | A Secretaria cria a entrada no portal (com dívida) e o estudante entra sozinho no telemóvel: confirma o BI e escolhe a senha | Passa |
+| D4-04 | Antes de publicada, a nota não aparece ao estudante; publicada pela Directora, aparece | Passa |
+| D4-05 | O estudante com dívida vê quanto deve (31.000 Kz) e que as notas estão ocultas | Passa |
+| D4-06 | A Secretaria emite uma declaração, com número, e o estudante vê-a no portal | Passa |
+| D4-07 | O certificado de quem deve não fica pronto para levantar | Passa |
+| D4-08 | O estudante B paga o segundo mês (12.500 Kz); ficam só as multas, 6.000 Kz | Passa |
+| D4-09 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D4-10 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D4-11 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D4-12 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D4-13 | Fecho do dia 4 em Zango 2: 12500 Kz | Passa |
+| D4-14 | Viana e Cazenga, sem dinheiro neste dia, não ficam com nada por fechar | Passa |
+| D4-15 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D5-01 | Sem o estágio pago, a Directora não consegue colocar o estudante | Passa |
+| D5-02 | A Secretaria recebe o estágio preliminar, a aula prática e a actualização de módulo (55.000 Kz) | Passa |
+| D5-03 | Depois de confirmado, a colocação fica feita com número de processo; quem está suspenso não é colocado | Passa |
+| D5-04 | A Directora cria a escala; o Coordenador de Estágios marca a presença no hospital | Passa |
+| D5-05 | O Coordenador de Estágios marca a aula prática; só quem pagou pode ser marcado «Presente» | Passa |
+| D5-06 | O estudante vê no portal o hospital, o turno, a hora e o ponto de encontro | Passa |
+| D5-07 | Antes de concluir o estágio, o estudante não passa de módulo; depois passa ao módulo 2, e fica registado quem passou | **FALHA** |
+| D5-08 | O Zango 2 pede a transferência do estudante D; Viana aceita; a ficha muda de unidade e o dinheiro já pago fica no Zango 2 | Passa |
+| D5-09 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D5-10 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D5-11 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D5-12 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D5-13 | Fecho do dia 5 em Zango 2: 55000 Kz | Passa |
+| D5-14 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D6-01 | Zango 2 e Viana registam as despesas do dia (15.000 e 8.000 Kz) | Passa |
+| D6-02 | A Secretaria regista uma indicação; o bónus (10.000 Kz) só sai do caixa quando a Directora o paga, uma só vez | Passa |
+| D6-03 | Devolução: recusa mais do que o pago, mais do que o recibo, sem recibo e com o recibo de outra pessoa; devolve 5.000 Kz com motivo | Passa |
+| D6-04 | Inventário: entram 100 luvas, saem 30, e 200 são recusadas; ficam 70 | Passa |
+| D6-05 | Viana recebe uma mensalidade adiantada (12.500 Kz): não fica dívida nem dinheiro por explicar | Passa |
+| D6-06 | Cazenga não vê as despesas nem o inventário das outras unidades | Passa |
+| D6-07 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D6-08 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D6-09 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D6-10 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D6-11 | Fecho do dia 6 em Viana: 12500 Kz | Passa |
+| D6-12 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+| D7-01 | Zango 2: último dia de recebimentos | Passa |
+| D7-02 | Viana: último dia de recebimentos | Passa |
+| D7-03 | Cazenga: último dia de recebimentos | Passa |
+| D7-04 | A Directora confirma os pagamentos do dia | Passa |
+| D7-05 | Conferência: cada pagamento do livro está uma só vez na base, com o valor, a unidade e o dia certos | Passa |
+| D7-06 | Conferência: o caixa do dia, por unidade, é igual ao livro de contas (0 Kz de diferença) | Passa |
+| D7-07 | Conferência: reconciliação geral sem diferenças, contas dos estudantes certas, nenhum número nem ficha repetidos | **FALHA** |
+| D7-08 | Conferência: nenhuma ficha nem registo dos dias anteriores se perdeu | Passa |
+| D7-09 | Fecho do dia 7 em Zango 2: 6000 Kz | Passa |
+| D7-10 | Fecho do dia 7 em Viana: 12500 Kz | Passa |
+| D7-11 | Fecho do dia 7 em Cazenga: 12500 Kz | Passa |
+| D7-12 | Semana inteira: entraram 565500 Kz, saíram 38000 Kz e o saldo é 527500 Kz, no ecrã do Director-Geral | Passa |
+| D7-13 | A soma dos fechos guardados é igual às entradas da semana | Passa |
+| D7-14 | O relatório de receitas em Excel soma o mesmo, ao kwanza | Passa |
+| D7-15 | Recibos da semana: numeração sem repetições nem saltos, com o anulado à vista | Passa |
+| D7-16 | As doze contas batem com o livro: pago menos devolvido, e dívida esperada | Passa |
+| D7-17 | O estudante vê no telemóvel o mesmo que a Secretaria: 0 Kz para quem pagou e 31.000 Kz para quem deve | Passa |
+| D7-18 | Um dia já fechado não aceita pagamentos novos, nem a Secretaria o consegue reabrir | Passa |
+| D7-19 | Nenhum erro de programação em nenhum computador neste dia | Passa |
+
+## Fim de sessão (v57, réplica local)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| SEG-01 | Página aberta e parada: aos 14 minutos continua dentro, aos 15 sai sozinha | Passa |
+| SEG-02 | Fechar o separador sem sair e voltar 20 minutos depois, no mesmo computador: pede a senha | Passa |
+| SEG-03 | Fechar o separador e voltar 5 minutos depois: continua dentro, sem perder trabalho | Passa |
+| SEG-04 | Actualizar a página depois de 20 minutos parada: pede a senha | Passa |
+| SEG-05 | Dois separadores: quem trabalha num não é posto fora por o outro estar parado | Passa |
+| SEG-06 | Depois de sair, o separador e o computador não guardam a sessão | Passa |
+| SEG-07 | A conta desactivada não entra | Passa |
+
+## Turmas por unidade (v57, `midas-staging`)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| TUR-01 | A Secretaria do Zango 2 cria e corrige uma turma da sua unidade | Passa |
+| TUR-02 | Editar a turma de Viana: o ecrã não deixa, ou avisa com clareza, e nada muda nem fica pendente | Passa |
+| TUR-03 | Criar uma turma noutra unidade: o ecrã não deixa, ou avisa com clareza, e nada fica pendente | Passa |
+| TUR-04 | Importar turmas com o perfil de Secretaria: a da sua unidade entra; a de Viana é recusada antes de gravar | Passa |
+| TUR-05 | Apagar a própria turma que já tem aulas no horário: não ficam aulas soltas na base | Passa |
+
+## Gestão de contas pelo ecrã (v57, `midas-staging`)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| CTA-01 | O Director-Geral cria a conta da Secretaria e dá-lhe a unidade Viana | Passa |
+| CTA-02 | A conta nova entra e só vê Viana | Passa |
+| CTA-03 | Mudar o perfil para Professor muda o que a conta vê | Passa |
+| CTA-04 | Redefinir a senha: a antiga deixa de entrar e a nova entra | Passa |
+| CTA-05 | Conta desactivada não entra; reactivada volta a entrar | Passa |
+| CTA-06 | A Secretaria não chega ao ecrã de utilizadores | Passa |
+| CTA-07 | A conta eliminada sai da lista e não volta a entrar | Passa |
+
+## Bolsa e relatórios (v57, `midas-staging`)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| BOL-01 | A Directora cria uma bolsa de 50% na mensalidade; por confirmar, não muda a conta | Passa |
+| BOL-02 | Confirmada, baixa a dívida futura 6.250 Kz por mês, com 0 Kz de diferença | Passa |
+| BOL-03 | A Secretaria vê a mesma conta e não tem botão para criar bolsas | Passa |
+| BOL-04 | Revogada com motivo, a conta volta ao valor de antes | Passa |
+| REL-porCategoria | Relatório «porCategoria» abre e descarrega em Excel, com o total da base | Passa |
+| REL-porFuncionario | Relatório «porFuncionario» abre e descarrega em Excel, com o total da base | Passa |
+| REL-numeracao | Relatório «numeracao» abre e descarrega em Excel | Passa |
+| REL-dividas | Relatório «dividas» abre e descarrega em Excel | Passa |
+| REL-matriculas | Relatório «matriculas» abre e descarrega em Excel | Passa |
+| REL-estudantes | Relatório «estudantes» abre e descarrega em Excel | Passa |
+| REL-porPeriodo | Relatório «porPeriodo» abre e descarrega em Excel | Passa |
+| REL-porUnidade | Relatório «porUnidade» abre e descarrega em Excel | Passa |
+| REL-estagios | Relatório «estagios» abre e descarrega em Excel | Passa |
+| REL-certificados | Relatório «certificados» abre e descarrega em Excel | Passa |
+| REL-defesa | Relatório «defesa» abre e descarrega em Excel | Passa |
+
+## Operação entre sessões (v57, `midas-staging`)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| DSP-01 | A Secretaria do Zango 2 regista uma despesa e a Directora vê-a na caixa | Passa |
+| DSP-02 | A Secretaria de Viana não vê a despesa do Zango 2 | Passa |
+| DSP-03 | Despesa de 0 Kz ou negativa é recusada | Passa |
+| DEV-01 | A Secretaria não tem como autorizar uma devolução, nem pelo ecrã nem por pedido directo à base | Passa |
+| DEV-02 | Não se devolve mais do que o confirmado: 87.501 Kz recusado, sem contar os 9.000 Kz por confirmar | Passa |
+| DEV-03 | A Directora autoriza 5.000 Kz; a caixa do dia desce 5.000 Kz e a segunda devolução respeita a primeira | Passa |
+| DEV-04 | A Secretaria do Zango 2 vê a devolução com quem autorizou; a de Viana não | Passa |
+| ESC-01 | A Directora cria a escala com o estudante colocado e ela fica na base | Passa |
+| ESC-02 | O Coordenador de Estágios vê a escala, mas não a cria nem altera | Passa |
+| ESC-03 | O estudante vê no portal o hospital, o turno, a hora e o ponto de encontro | Passa |
+| ESC-04 | À terceira falta o estágio fica suspenso para a Directora e no portal, e já não se marca presença | Passa |
+| PRM-01 | Sem práticas pagas o estudante não está livre para a aula prática, para a Direcção e para a Secretaria | Passa |
+| PRM-02 | Um mês pago e por confirmar não liberta; depois de confirmado liberta | Passa |
+| PRM-03 | Duas aulas no mês passado gastam um só mês; este mês volta a pedir pagamento | Passa |
+| PRM-04 | No ecrã de presenças a Directora vê «Práticas por pagar» e não marca «Presente» | Passa |
+| DEL-01 | Aula: a Directora e o delegado podem marcar «Presente» a quem pagou, e não a quem está suspenso por dívida | Passa |
+| DEL-02 | Aula prática: a Directora e o delegado podem marcar «Presente» a quem pagou as práticas, e não a quem não pagou | Passa |
+| DEL-03 | A resposta dada ao delegado só traz dois sim/não por estudante; estudante e sem sessão não a lêem | Passa |
+| SIT-01 | Situação: Coordenadores, delegado e professor vêem só «Pode» ou «Não pode assistir», igual à Direcção, sem valores nem «Suspenso» | Passa |
+| SUS-01 | Uma mensalidade em atraso bloqueia as aulas, mas não suspende; duas suspendem, e todos os perfis vêem o mesmo | Passa |
+| SUS-02 | O quadro da Secretaria mostra «Suspenso» e o valor vencido | Passa |
+| SUS-03 | No portal o estudante suspenso vê a dívida e as notas ocultas | Passa |
+| SUS-04 | Pagamento por confirmar tira a suspensão mas não a dívida (decisão de 31 Dez); confirmado pela Direcção, sai a mensalidade | Passa |
+| SUS-05 | Uma excepção autorizada pela Direcção levanta o bloqueio em todas as sessões; a Secretaria não a pode criar | Passa |
+| SUS-06 | Uma excepção vale até ao próprio dia «Válida até»; no dia seguinte o bloqueio volta, na Direcção e na resposta ao delegado | Passa |
+| DOC-01 | A Secretaria regista uma declaração em preparação e o estudante vê-a no portal | Passa |
+| DOC-02 | O certificado de quem deve não passa a «Pronto para levantar» | Passa |
+| DOC-03 | A Secretaria de Viana não vê o documento do Zango 2 | Passa |
+| DOC-04 | A Secretaria de Viana também não escreve documentos de um estudante do Zango 2 por pedido directo à base; a do Zango 2 escreve | Passa |
+| AVI-01 | Aviso para todos chega ao portal; aviso para Viana não chega a um estudante do Zango 2 | Passa |
+| AVI-02 | Aviso do hospital chega só aos colocados nesse hospital | Passa |
+| AVI-03 | «Li este aviso» fica gravado e continua lido na entrada seguinte | Passa |
+| AVI-04 | Aviso que promete emprego garantido é recusado; a Secretaria não tem o botão | Passa |
+| AVI-05 | Aviso para uma turma que não existe é recusado e não fica gravado | Passa |
+| AVI-06 | Aviso para a turma chega a quem é dela e não a quem é de outra | Passa |
+| APT-01 | Aptidão para a defesa: só contam pagamentos confirmados e o estágio curricular concluído em Académico; certificado e declaração não se exigem | Passa |
+| SES-01 | Aos 14 minutos a sessão continua; passados 15 fecha, pede a senha e recarregar não a reabre | Passa |
+| SES-02 | Quem trabalha não é expulso: mexer na página volta a contar do zero | Passa |
+| SES-03 | A entrada e o fecho por inactividade ficam no histórico, com quem, perfil e unidade | **FALHA** |
+| SES-04 | Só a Direcção lê o histórico; a Secretaria não o vê nem o altera | **FALHA** |
+| SES-05 | O portal do estudante também fecha ao fim de 15 minutos | Passa |
+| ALE-01 | Os alertas da Directora batem certo com a base: por confirmar, anulado, devolução e stock baixo | Passa |
+| ALE-02 | O stock reposto pela Secretaria tira o alerta da Directora | Passa |
+| ALE-03 | A Secretaria não tem o separador de alertas | Passa |
+| FOR-01 | Painel, lista de devedores e resumo semanal contam os mesmos estudantes em formação com atraso | Passa |
+| CRM-01 | A Secretaria cola um contacto e a Directora vê-o na sua sessão | Passa |
+| CRM-02 | Colar o mesmo número outra vez não cria um segundo contacto | Passa |
+| CRM-03 | A mudança de estado feita pela Directora chega à Secretaria, com o histórico | Passa |
+| CRM-04 | Coordenadores não lêem contactos, nem pelo ecrã nem na base | Passa |
+| CRM-05 | Converter abre a matrícula com o nome e o telefone do contacto | Passa |
+| OBS-02 | Sem resposta da base: um só aviso, não imprime sem número e, quando o número chega, imprime com ele | Passa |
+| REL-pagamentos | Relatório «pagamentos»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| REL-receitasMes | Relatório «receitasMes»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| REL-porFormaPagamento | Relatório «porFormaPagamento»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| REL-receitasUnidade | Relatório «receitasUnidade»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| REL-porCurso | Relatório «porCurso»: PDF, Word e Excel verdadeiros com o total da base, sem os por confirmar nem os anulados | Passa |
+| NOI-01 | No modo noite o texto das tabelas lê-se (contraste de 4,5 ou mais) e o modo fica só nesse computador | Passa |
+
+## Saída, fecho e conferência da caixa (v58, `midas-staging`)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| SAI-01 | «Terminar sessão» sai e pede a senha; recarregar não reabre | Passa |
+| SAI-03 | Com a base sem responder, sai na mesma em menos de 6 segundos | Passa |
+| SAI-02 | Por inactividade, sai sozinho ao fim de 15 minutos | Passa |
+| SAI-04 | As duas saídas ficam no histórico da Direcção, com quem, perfil, unidade e motivo | Passa |
+| SAI-05 | No fecho de caixa, só o Director-Geral vê «Eliminar» | Passa |
+| SAI-06 | A conferência da caixa diz a causa quando a diferença é de 0 Kz | Passa |

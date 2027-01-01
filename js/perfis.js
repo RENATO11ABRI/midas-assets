@@ -58,7 +58,7 @@
     registarAcesso: function (evento) {
       try {
         if (!D.saveRegisto) return;
-        D.saveRegisto({ tipo: "acesso", evento: evento || "entrada", quem: P.nome(), perfil: P.atual(), unidade: P.unidade(), quando: D.now() });
+        return D.saveRegisto({ tipo: "acesso", evento: evento || "entrada", quem: P.nome(), perfil: P.atual(), unidade: P.unidade(), quando: D.now() });
       } catch (e) { /* o histórico nunca impede o trabalho */ }
     },
 
@@ -74,10 +74,16 @@
       return !t || Math.abs(Date.now() - t) >= MINUTOS_INACTIVIDADE * 60000;
     },
     sair: function (motivo) {
+      if (P._aSair) return;
+      P._aSair = true;
       P.registarAcesso(motivo || "saída");
       try { localStorage.removeItem(CHAVE_ACT); sessionStorage.removeItem("midas_rascunho_matricula"); sessionStorage.setItem("midas_saida_motivo", motivo || ""); } catch (e) {}
       if (window.MidasDemo) { window.MidasDemo.sair(); return; }
-      Promise.resolve(window.Auth && window.Auth.logout && window.Auth.logout()).then(function () { location.reload(); });
+      // A saída só fica no histórico se a base a receber antes de a sessão acabar; sem rede, sai na mesma ao fim de 3 segundos.
+      var fim = function () { location.reload(); };
+      Promise.race([Promise.resolve(D.acessoGravado), new Promise(function (ok) { setTimeout(ok, 3000); })]).then(function () {
+        return window.Auth && window.Auth.logout && window.Auth.logout();
+      }).then(fim, fim);
     },
     vigiar: function () {
       if (P._vigia) return;
