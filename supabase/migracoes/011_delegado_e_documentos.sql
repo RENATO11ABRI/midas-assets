@@ -160,6 +160,7 @@ begin
   ), exc as (
     select distinct r.dados->>'estudanteId' as eid from public.registos r
     where r.dados->>'tipo' = 'excepcao' and coalesce(r.dados->'activa' <> 'false'::jsonb, true) and public.aa_sim(r.dados->'autorizadoPor') and public.aa_sim(r.dados->'nota')
+      and (coalesce(r.dados->>'ate','') = '' or left(r.dados->>'ate', 10) >= v_hoje::text collate "C")   -- «Válida até»: inclui o próprio dia
   ), emol as materialized (
     select coalesce(m.dados->>'curso','') as curso, public.aa_num(m.dados->>'valor') as valor, m.criado_em as ce, m.id as mid
     from public.emolumentos m where public.aa_norm(m.dados->>'nome') = 'aula pratica' and m.dados->>'estado' is distinct from 'inativo'
