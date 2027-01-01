@@ -1,8 +1,9 @@
 -- ============================================================================
 -- correccoes-auditoria.sql — Auditoria de 1 Jan 2027
 -- Não apaga dados. Testado numa cópia isolada; POR APLICAR na base real.
--- Substitui supabase/seguranca.sql, que deixava as contas desactivadas e as
--- contas auto-registadas a LER todos os estudantes e pagamentos.
+-- Corre DEPOIS das migrações 001 a 004. Fecha o que elas deixaram aberto: contas
+-- auto-registadas activas, Secretaria a alterar valores de pagamentos, fechos falsos,
+-- pagamentos negativos ou repetidos, e edições simultâneas que se apagam.
 -- ============================================================================
 begin;
 
@@ -112,6 +113,10 @@ end $$;
 -- 7) Nada disto é para visitantes sem conta.
 revoke execute on all functions in schema public from public, anon;
 grant execute on function public.meu_perfil(), public.e_admin(), public.minha_unidade(), public.unidade_restrita(), public.proximo_contador(text), public.fundir_estudante(text,jsonb) to authenticated;
+do $$ begin
+  if to_regprocedure('public.lista_turma()') is not null then grant execute on function public.lista_turma() to authenticated; end if;
+  if to_regprocedure('public.da_minha_unidade(text)') is not null then grant execute on function public.da_minha_unidade(text) to authenticated; end if;
+end $$;
 do $$ begin if to_regprocedure('public.pode_escrever_registo(text,jsonb)') is not null then grant execute on function public.pode_escrever_registo(text,jsonb) to authenticated; end if; end $$;
 -- proximo_contador: só quem pode registar
 create or replace function public.proximo_contador(p_tipo text) returns bigint language plpgsql security definer set search_path = public as $$
