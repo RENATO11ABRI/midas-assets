@@ -4,7 +4,7 @@ Actualizado a 1 Jan 2027, pela Frente 01, depois da auditoria operacional que ab
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.
-**18 das 44 funções estão em validação pendente: tiveram falhas novas e só voltam ao nível 5 depois de corrigidas e testadas de novo.** Das outras, 20 estão no nível 5 com a v58 (19 com a v57 publicada) e 6 no nível 4 (7 com a v57). A classificação é da Frente 02. Nenhuma está no nível 6. O sistema não está pronto para estudantes reais.
+**20 das 44 funções estão em validação pendente: tiveram falhas novas e só voltam ao nível 5 depois de corrigidas e testadas de novo.** Das outras, 18 estão no nível 5 com a v58 (17 com a v57 publicada) e 6 no nível 4 (7 com a v57). A classificação é da Frente 02. Nenhuma está no nível 6. O sistema não está pronto para estudantes reais.
 
 | N.º | Funcionalidade | Nível | O que falta para subir |
 |---|---|---|---|
@@ -25,8 +25,8 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 | 15 | Transferência entre unidades | 5 | Entrada em funcionamento com dados reais |
 | 16 | Listas em PDF, Word e Excel, e resumo semanal | 5 | Entrada em funcionamento com dados reais |
 | 17 | Turmas e delegado | Validação pendente | Corrigir e testar de novo N-48 |
-| 18 | Notas e publicação | 5 | Entrada em funcionamento com dados reais |
-| 19 | Presenças de aula | 5 | Entrada em funcionamento com dados reais |
+| 18 | Notas e publicação | Validação pendente | Corrigir e testar de novo N-67, N-70, N-71 |
+| 19 | Presenças de aula | Validação pendente | Corrigir e testar de novo N-66, N-67, N-70, N-74 |
 | 20 | Programa de indicação | 5 | Entrada em funcionamento com dados reais |
 | 21 | Inventário | 5 | Entrada em funcionamento com dados reais |
 | 22 | Conta do estudante com os oito valores | Validação pendente | Corrigir e testar de novo N-48 |
@@ -57,9 +57,9 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 
 | Nível | Funcionalidades |
 |---|---|
-| 5 — validadas para produção, na v58 | 20 |
+| 5 — validadas para produção, na v58 | 18 |
 | 4 — validadas entre sessões e perfis, na v58 | 6 |
-| Validação pendente — com falha nova | 18 |
+| Validação pendente — com falha nova | 20 |
 | 3 — ligadas à base de testes | 0 |
 | 2 — só na demonstração | 0 |
 | 1 — código incompleto | 0 |
