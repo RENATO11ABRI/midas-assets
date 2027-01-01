@@ -136,3 +136,9 @@ test("cursos fora dos 18 meses: conta, Devedores e Situação dizem o mesmo", ()
   c = igual(seis); assert.ok(c.vencida > 0 && c.vencida % 10000 === 0); assert.strictEqual(c.saldo, 60000); assert.strictEqual(c.multas, 0);
   D.saveRegisto({ tipo: "saldo_inicial", estudanteId: seis.id, valor: 3000 }); igual(seis);
 });
+
+test("excepção com «Válida até»: vale até ao próprio dia e deixa de valer depois", () => {
+  const e = novo({}), x = D.saveRegisto({ tipo: "excepcao", estudanteId: e.id, regra: "TESTE", nota: "TESTE", autorizadoPor: "TESTE", activa: true });
+  const suspenso = (ate) => { x.ate = ate; D.saveRegisto(x); return D.situacao(D.estudanteById(e.id)).suspenso; }, hoje = D.now().slice(0, 10);
+  assert.deepStrictEqual([suspenso(""), suspenso(hoje), suspenso(dia(-2)), suspenso(dia(3))], [false, false, true, false]);
+});

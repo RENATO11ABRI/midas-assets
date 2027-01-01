@@ -76,3 +76,9 @@ test("o estudante vê todos os seus recibos, com o estado, e nenhum de outro est
   assert.deepStrictEqual(r.map((x) => [x.recibo, x.valor, x.estado]), [
     ["REC-2", 12500, "A aguardar confirmação"], ["REC-3", 5000, "Anulado"], ["REC-1", 17500, "Confirmado"]]);
 });
+
+test("aviso à turma chega a quem só tem curso e horário na ficha", function () {
+  const m = M.avisoParaMim;
+  assert.ok(m({ alvoTipo: "turma", alvo: "Farmácia · Manhã" }, { curso: "Farmácia", periodo: "Manhã" }, []));
+  assert.ok(!m({ alvoTipo: "turma", alvo: "Farmácia · Manhã" }, { curso: "Farmácia", periodo: "Manhã", turma: "T1" }, []));
+});

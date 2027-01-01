@@ -10,7 +10,8 @@
   function avisoParaMim(a, est, hospitais) {
     var tipo = a.alvoTipo || "todos";
     if (tipo === "todos") return true;
-    if (tipo === "turma") return a.alvo === est.turma;
+    // Sem turma na ficha, o nome é curso e horário: a mesma regra de D.turmaDe.
+    if (tipo === "turma") return a.alvo === (est.turma || [est.curso, est.periodo].filter(Boolean).join(" · "));
     if (tipo === "curso") return a.alvo === est.curso;
     if (tipo === "unidade") return a.alvo === est.unidade;
     if (tipo === "hospital") return hospitais.indexOf(a.alvo) >= 0;
@@ -129,7 +130,7 @@
     };
   }
 
-  var api = { construir: construir };
+  var api = { construir: construir, avisoParaMim: avisoParaMim };
   root.MidasPortalModelo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

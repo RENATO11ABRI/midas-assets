@@ -182,12 +182,20 @@
       ],
       validar: function (o) {
         if (o.alvoTipo !== "todos" && !o.alvo) return "Indique a turma, o curso, a unidade ou o hospital.";
+        if (o.alvoTipo === "todos") o.alvo = "";
+        else {
+          // Um nome mal escrito não chegava a ninguém e ninguém sabia.
+          var l = { turma: function () { return D.turmasAcademicas().map(function (t) { return [t.nome, t.nome]; }); }, curso: function () { return D.cursos().map(function (c) { return [c.nome, c.nome]; }); },
+            unidade: function () { return (D.load().unidades || []).map(function (u) { return [u, u]; }); }, hospital: function () { return D.registos("hospital").map(function (h) { return [h.id, h.nome]; }); } }[o.alvoTipo]();
+          var x = l.filter(function (i) { return i[0] === o.alvo || D._normNome(i[1]) === D._normNome(o.alvo); })[0];
+          if (!x) return "Não existe " + { turma: "a turma", curso: "o curso", unidade: "a unidade", hospital: "o hospital" }[o.alvoTipo] + " «" + o.alvo + "». Há: " + (l.slice(0, 8).map(function (i) { return i[1]; }).join("; ") || "nenhum registo") + (l.length > 8 ? "…" : "") + ".";
+          o.alvo = x[0];
+        }
         if (/homologad|reconhecid[oa] oficial|emprego garantido/i.test(o.titulo + " " + o.texto)) return "O aviso não pode falar em reconhecimento oficial, homologação ou emprego garantido.";
         return "";
       },
       antes: function (o) {
         if (!o.data) o.data = D.now();
-        if (o.alvoTipo === "hospital") { var h = D.registos("hospital").filter(function (x) { return x.nome === o.alvo; })[0]; if (h) o.alvo = h.id; }
       } },
     excepcao: { tipo: "excepcao", titulo: "excepção", pode: "excepcoes", defaults: { activa: "sim" },
       campos: [
@@ -477,12 +485,12 @@
   ABA.excepcoes = function () {
     var linhas = D.registos("excepcao").map(function (x) {
       return [U.esc(nomeEst(x.estudanteId)), U.esc(x.regra || ""), U.esc(x.nota || ""), U.esc(x.autorizadoPor || ""), U.dataPT(x.data),
-        x.activa === false ? badge("Terminada", "off") : badge("Activa", "info"),
+        U.esc(x.ate ? U.dataPT(x.ate) : "Sem prazo"), !D.excepcaoActiva(x) ? badge(x.activa === false ? "Terminada" : "Fora do prazo", "off") : badge("Activa", "info"),
         pode("excepcoes") && x.activa !== false ? btn("Terminar", "terminarExcepcao", x.id) : ""];
     });
     return cartao("Excepções autorizadas",
       '<p class="help" style="margin-top:0">Uma excepção dispensa um estudante dos bloqueios por pagamento. Não altera as regras gerais e fica registada com o motivo e o nome de quem autorizou.</p>' +
-      tabela(["Estudante", "Regra", "Motivo", "Autorizou", "Data", "Estado", ""], linhas, "Não há excepções."),
+      tabela(["Estudante", "Regra", "Motivo", "Autorizou", "Data", "Válida até", "Estado", ""], linhas, "Não há excepções."),
       pode("excepcoes") ? btn("Nova excepção", "novo:excepcao", "", "btn-primary") : "");
   };
 

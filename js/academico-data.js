@@ -335,6 +335,8 @@
     return { pagos: pagos, gastos: gastos, livre: pagos > gastos };
   };
 
+  // «Válida até» inclui o próprio dia; sem data, vale até a Direcção a terminar.
+  D.excepcaoActiva = function (x, hoje) { return x.activa !== false && (!x.ate || String(x.ate).slice(0, 10) >= String(hoje || D.now()).slice(0, 10)); };
   D._situacaoBase = function (est, hoje) {
     // Decisão do Director (1 Jan 2027): sem multas nem bloqueios fora dos cursos de 18 meses. A dívida é a mesma da conta e dos Devedores.
     var cur = est && est.curso ? D.cursoByNome(est.curso) : null;
@@ -350,7 +352,7 @@
       return { plano: vazio, bloqueios: R.bloqueios(0, true), excepcao: null, bloqueado: false, suspenso: false, divida: 0, precoPorConfigurar: true };
     }
     var excepcao = registosDe("excepcao", est.id).filter(function (x) {
-      return x.activa !== false && x.autorizadoPor && x.nota;
+      return D.excepcaoActiva(x, hoje) && x.autorizadoPor && x.nota;
     })[0] || null;
     var bloq = R.bloqueios(excepcao ? 0 : plano.emAtraso, D.praticasDe(est, hoje).livre);
     return {
