@@ -54,8 +54,8 @@ Uma tarefa tem um só responsável. Estados: por fazer · em curso · entregue �
 | MIDAS-FIN-001 | Fecho de caixa independente por unidade | 03 | 02 | P1 | entregue, integrado na v38, por validar | migração 009 por aplicar |
 | MIDAS-FIN-003 | Valor base da formação (242.500 Kz) e os oito valores em separado | 03 (cálculo), 01 (ecrãs) | 02 | P1 | cálculo entregue | — |
 | MIDAS-FIN-002 | Tabela de preços configurável e lista dos preços acertados | 03 | 02 | P1 | integrada: mensalidade, artigos, bolsas, descontos, isenções e histórico | migração 008 por aplicar |
-| MIDAS-BD-002 | Desligar a criação livre de contas no painel do Supabase | 03 prepara, Director executa | 02 | P0 | passos escritos em `SUPABASE.md` | Director |
-| MIDAS-BD-003 | Cópia de segurança fora da base | 03 | 02 | P1 | pronta e ensaiada em réplica, por ligar | repositório privado e credenciais do Director |
+| MIDAS-BD-002 | Desligar a criação livre de contas no painel do Supabase | 03 prepara, Director executa | 02 | P0 | por fazer: verificado ligado a 1 Jan, 13h52 | Director |
+| MIDAS-BD-003 | Cópia de segurança fora da base | 03 | 02 | P1 | programa no repositório privado `midas-copias`; reposição ensaiada em PostgreSQL 17; nenhuma cópia feita ainda | dois segredos, a escrever pelo Director |
 | MIDAS-BD-004 | Repor cópias sem perder recibos anulados | 03 (base), 01 (ecrã) | 02 | P1 | lado da base entregue | migrações 006 e 009 por aplicar |
 | MIDAS-BD-005 | Numeração anual por tipo de documento | 03 (base), 01 (ecrãs) | 02 | P0 | lado da base entregue, ensaiado em réplica | ecrãs; contabilista antes da produção |
 | MIDAS-INF-001 | Repositório privado: dependências e reversão | 02 | 01 | P0 | em curso | — |
@@ -121,14 +121,14 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Campo | Frente 01 | Frente 02 | Frente 03 |
 |---|---|---|---|
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
-| Data e hora (Luanda) | 1 Jan 2027, 13h15 | 1 Jan 2027, 13h38 | 1 Jan 2027, 13h27 |
+| Data e hora (Luanda) | 1 Jan 2027, 13h15 | 1 Jan 2027, 13h38 | 1 Jan 2027, 13h54 |
 | Fase | 6 | 6 | 6 |
-| Versão de referência | integração v35 | integração v41 | integração v38 |
-| Último commit consultado | `1c453b8` (F02), `40c666b` (F03) | `85213ce` | `66d2091` |
-| Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, POR-001, ACA-001, EST-001, DES-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-004, FIN-001 a FIN-003 |
-| Tarefas concluídas | INT-001 | QA-002 na v41; INF-001 verificada; INF-002 concluída (`midas-crm` pausado); validadas BD-001, BD-003, FIN-001, FIN-002, ACA-001 e os recibos da POR-001 | BD-001, BD-003, BD-004, FIN-001, FIN-002 e o cálculo da FIN-003 entregues, por validar |
-| Dependências | Validação da Frente 02; reversão da Frente 03 | Frente 01: integrar `bab5dbe`, corrigir CON-04 e REP-01, ecrãs da numeração | Validação da Frente 02; destino da cópia externa e registo livre (Director) |
-| Próxima actividade | Matriz das 38 falhas | Repetir tudo na próxima versão comum, com a 010 e os ecrãs novos | Apoio à validação da Frente 02 e reconciliação com perfis reais |
+| Versão de referência | integração v35 | integração v41 | integração v45 |
+| Último commit consultado | `1c453b8` (F02), `40c666b` (F03) | `85213ce` | `919676c` |
+| Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, POR-001, ACA-001, EST-001, DES-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
+| Tarefas concluídas | INT-001 | QA-002 na v41; INF-001 verificada; INF-002 concluída (`midas-crm` pausado); validadas BD-001, BD-003, FIN-001, FIN-002, ACA-001 e os recibos da POR-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
+| Dependências | Validação da Frente 02; reversão da Frente 03 | Frente 01: integrar `bab5dbe`, corrigir CON-04 e REP-01, ecrãs da numeração | Director: desligar o registo livre (ainda ligado às 13h52) e escrever os dois segredos da cópia. Frente 02: revalidar a 010 com o bloqueio por tabela |
+| Próxima actividade | Matriz das 38 falhas | Repetir tudo na próxima versão comum, com a 010 e os ecrãs novos | Primeira cópia externa e confirmação do registo livre |
 
 ## Como se trabalha
 
