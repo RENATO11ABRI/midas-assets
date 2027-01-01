@@ -1,7 +1,10 @@
 // staging-contas — cria as contas fictícias do AMBIENTE DE TESTES pela API oficial de
-// administração (auth.admin.createUser). Só corre num projecto com o segredo
-// MIDAS_AMBIENTE = "staging" e exige o segredo STAGING_CHAVE no pedido. Nunca instalar
-// na base oficial. Devolve as senhas geradas uma única vez.
+// administração (auth.admin.createUser). Nunca instalar na base oficial: recusa-se a correr lá.
+// Exige no pedido uma chave, que vem de um destes sítios:
+//   - segredos MIDAS_AMBIENTE = "staging" e STAGING_CHAVE (base local); ou
+//   - tabela public.staging_chave (chave text), criada só para isto e sem acesso a anon/authenticated.
+//     Serve uma vez: a função apaga a chave antes de criar as contas.
+// Devolve as senhas geradas uma única vez.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -25,10 +28,18 @@ const ESTUDANTES = [["TESTE-2027-000001", "activo"], ["TESTE-2027-000002", "com 
 function senha() { const b = new Uint8Array(15); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/[+/=]/g, "x") + "9a"; }
 
 Deno.serve(async (req: Request) => {
-  if (Deno.env.get("MIDAS_AMBIENTE") !== "staging") return new Response(JSON.stringify({ error: "Só no ambiente de testes." }), { status: 403 });
+  const erro = (m: string, status: number) => new Response(JSON.stringify({ error: m }), { status });
+  const url = Deno.env.get("SUPABASE_URL")!;
+  if (url.includes("cfwntrkztoeiugbtcesh")) return erro("Nunca na base oficial.", 403);
   const corpo = await req.json().catch(() => ({}));
-  if (!corpo.chave || corpo.chave !== Deno.env.get("STAGING_CHAVE")) return new Response(JSON.stringify({ error: "Chave inválida." }), { status: 401 });
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  if (Deno.env.get("MIDAS_AMBIENTE") === "staging") {
+    if (!corpo.chave || corpo.chave !== Deno.env.get("STAGING_CHAVE")) return erro("Chave inválida.", 401);
+  } else {
+    if (typeof corpo.chave !== "string" || corpo.chave.length < 32) return erro("Só no ambiente de testes.", 403);
+    const { data, error } = await admin.from("staging_chave").delete().eq("chave", corpo.chave).select();
+    if (error || !data?.length) return erro("Só no ambiente de testes.", 403);
+  }
   const feitas: unknown[] = [];
   for (const [login, nome, perfil, unidade] of CONTAS) {
     const pw = senha();

@@ -1,26 +1,22 @@
-# MIDAS-INF-002 — Dependências do `midas-crm`
+# MIDAS-INF-002 — `midas-crm`: dependências e pausa
 
-Verificado a 1 Jan 2027, só leitura. **A pausa continua pendente.** Nada foi pausado nem apagado.
+**Pausada a 1 Jan 2027**, com autorização do Director, sem apagar nada. Estado lido depois da pausa: `INACTIVE`.
 
 O que é: base criada a 9 Dez 2026 para receber os relatórios diários das Secretarias com fotografias, lançar os movimentos de caixa e
 conciliar extractos bancários. Tem uma função, `processamento`, feita para ser chamada por uma tarefa do Claude.
 
 | Onde se procurou | Resultado |
 |---|---|
-| Repositórios da conta no GitHub (pesquisa de código, ramo principal de cada um) | Nenhuma referência |
-| Todos os ramos do MIDAS OS | Só na documentação |
-| Sites Lovable editados depois de 9 Dez 2026 (portal e Midas Saúde Edu): formulários e captação de candidatos | Nenhuma referência |
-| Vercel | Um só projecto, o MIDAS OS, que não a usa |
-| Tarefas agendadas do Claude na nuvem | Nenhuma a refere. A análise semanal de relatórios lê uma pasta do computador |
-| Registos de actividade das últimas 24 horas | Nenhum |
-| Estado | O painel diz activa, mas a base não respondeu a duas leituras (tempo esgotado) |
+| Secretarias | O Director respondeu que nenhuma a usa (1 Jan 2027) |
+| Conteúdo da base, antes da pausa | 1 relatório e 1 ficheiro, 8 movimentos, 6 interessados, 2 contas. Último registo e última entrada a 9 Dez 2026, o dia da criação |
+| Dentro da base | Sem tarefas agendadas, sem avisos automáticos para fora e sem ligações a outras bases |
+| Repositórios no GitHub, sites Lovable editados depois de 9 Dez 2026, Vercel, tarefas do Claude na nuvem | Nenhuma referência |
+| Registos de actividade (últimas 24 horas e três dias por amostra) | Nenhum |
 
-A falta de actividade recente não prova que não haja dependências. O conteúdo da base não pôde ser lido.
+**O que não se conseguiu ver:** tarefas guardadas só nos computadores do Director. Se alguma usar esta base, passa a dar erro de ligação.
+A base não tem sinais disso: nada entrou depois de 9 de Dezembro.
 
-## O que falta confirmar
+## Como desfazer
 
-1. **Secretarias:** alguma envia o relatório diário com fotografia por uma página própria, fora do WhatsApp?
-2. **Computador:** existe o ficheiro `%USERPROFILE%\.midas\processamento.key` em algum computador do Director, e uma tarefa local do Claude que o use?
-
-Duas respostas «não» permitem pausar. A pausa preserva os dados e desfaz-se com «Resume project»; libertaria o lugar para `midas-staging`.
-Até lá, os testes correm na base local (`supabase/staging/local/`), que não depende desta decisão.
+Supabase › `midas-crm` › «Resume project». Volta com os dados e a configuração. O plano gratuito permite-o durante 1 ano após a pausa,
+ou seja, até ao fim de Dezembro de 2027. Como o plano só aceita 2 projectos activos, é preciso pausar antes o `midas-staging`.
