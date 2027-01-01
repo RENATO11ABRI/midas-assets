@@ -201,6 +201,8 @@
     parcela(n(ins.valor), de("inscricao"), true);
     parcela(c.saldoAnterior, de("anterior"), false);
     parcela(c.faltas, de("falta"), false);
+    // Meses de práticas já começados e por pagar: são um emolumento devido.
+    c.praticas = n(o.praticasEmDivida); c.emolumentosAdicionais += c.praticas; c.vencida += c.praticas;
     c.porImputar += de("mensalidade").conf - pagas + de("multa").conf - p.multasPagas - c.devolucoes;
     // O desconto da ficha abate primeiro ao vencido e depois às prestações futuras.
     var d = n(o.descontoFicha), a = Math.min(d, c.vencida), b = Math.min(d - a, c.futuras);

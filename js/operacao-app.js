@@ -226,7 +226,7 @@
     ["alertas", "Alertas", ["admin", "directora"]], ["resumo", "Resumo semanal", ["admin", "directora"]],
     ["listas", "Listas e relatórios", ["admin", "directora", "secretaria", "financeiro", "coordenador"]],
     ["disciplinas", "Disciplinas", ["admin", "directora", "secretaria", "coordenador"]], ["professores", "Professores", ["admin", "directora", "coordenador"]],
-    ["horarios", "Horários", ["admin", "directora", "secretaria", "coordenador"]], ["modulos", "Passagem de módulo", ["admin", "directora", "secretaria"]],
+    ["horarios", "Horários", ["admin", "directora", "secretaria", "coordenador"]],
     ["transferencias", "Transferências", ["admin", "directora", "secretaria"]], ["acesso", "Entrada dos estudantes", ["admin", "directora", "secretaria"]]
   ];
   function tabs() { var p = P.atual(); return TABS.filter(function (t) { return t[2].indexOf(p) >= 0; }); }
@@ -343,13 +343,6 @@
       return '<div class="fin-filtros"><label>Turma <select data-opst="turma">' + opcoes(turmas().map(function (t) { return t.nome; }), st.turma, "Todas") + "</select></label></div>" +
         cartao("Horário", tabela(["Turma", "Dia", "Horas", "Disciplina", "Professor", "Sala", ""], horarios().map(function (h) { return [esc(h.turma), esc(h.dia), esc(h.inicio + "–" + h.fim), esc(h.disciplina), esc(h.professor || "Por atribuir"), esc(h.sala || "—"), btn("Editar", "editar:horario", h.id) + " " + btn("Remover", "remover", h.id)]; }), "Sem aulas marcadas."), btn("Marcar aula", "editar:horario", "", "btn-primary"));
     },
-    modulos: function () {
-      var ts = turmas(); if (!st.modulo || !ts.some(function (t) { return t.id === st.modulo; })) st.modulo = ts.length ? ts[0].id : "";
-      var t = D.registoById(st.modulo); if (!t) return C.empty("", "Crie primeiro uma turma em Académico e Estágios.");
-      var l = meusEstudantes().filter(function (e) { return D.turmaDe(e) === t.nome && !/desist|conclu|tranc/.test(norm(e.estado)); }).map(function (e) { var r = avaliarModulo(e); return [esc(e.matricula), esc(e.nome), "Módulo " + esc(e.modulo || "1"), r.pode ? badge(r.fim ? "Pode concluir o curso" : "Pode passar", "ok") : badge("Não pode", "err"), esc(r.motivos.join(" · ") || "—"), r.pode ? btn(r.fim ? "Concluir curso" : "Passar ao módulo " + r.seguinte, "passar", e.id, "btn-primary") : ""]; });
-      return '<div class="fin-filtros"><label>Turma <select data-opst="modulo">' + opcoes(ts.map(function (x) { return [x.id, x.nome]; }), st.modulo) + "</select></label></div>" +
-        cartao("Quem pode passar de módulo", tabela(["Matrícula", "Nome", "Actual", "Decisão", "O que falta", ""], l, "Esta turma não tem estudantes activos."));
-    },
     transferencias: function () {
       return lerTransf().then(function (l) {
         marcarMenu(); var E = { Pedida: "warn", Aceite: "ok", Recusada: "err" };
@@ -361,30 +354,17 @@
     },
     acesso: function () {
       var q = norm(st.busca), l = q.length < 2 ? [] : meusEstudantes().filter(function (e) { return norm(e.nome + " " + e.matricula).indexOf(q) >= 0; }).slice(0, 20), a = st.acesso;
+      var estados = P.direccao() && l.length && window.MidasUsers && window.MidasUsers.contasEstudantes ? window.MidasUsers.contasEstudantes() : Promise.resolve(null);
+      return estados.then(function (cs) { var por = {}; (cs || []).forEach(function (c) { por[c.estudante_id] = c; });
+      function estado(e) { var c = por[e.id]; return !cs ? "—" : !c ? badge("Sem entrada", "off") : !c.ativo ? badge("Desactivada", "err") : c.tentativas_bi >= 5 ? badge("Bloqueada: 5 BI errados", "err") : c.trocar_senha ? badge("Por activar", "warn") : badge("Activa", "ok"); }
       return (a ? '<div class="card mb op-senha"><h3>Entregue estes dados ao estudante</h3><p>Número: <strong>' + esc(a.numero) + "</strong><br>Senha provisória: <strong class=\"num\">" + esc(a.senha) + '</strong></p><p class="help">Esta senha só aparece agora. No primeiro acesso o estudante confirma o BI e escolhe uma senha só sua.</p>' + btn("Já entreguei", "limpar-senha") + "</div>" : "") +
         '<div class="fin-filtros"><label>Procurar estudante <input type="search" data-opst="busca" value="' + esc(st.busca) + '" placeholder="Nome ou número"></label></div>' +
-        cartao("Entrada no portal", tabela(["Matrícula", "Nome", "BI na ficha", ""], l.map(function (e) { return [esc(e.matricula), esc(e.nome), e.bi ? badge("Sim", "ok") : badge("Falta", "err"), btn("Criar entrada", "acesso-criar", e.id, "btn-primary") + (P.direccao() ? " " + btn("Repor senha", "acesso-repor", e.id) : "")]; }), q.length < 2 ? "Escreva pelo menos duas letras do nome ou do número." : "Nenhum estudante encontrado."));
+        cartao("Entrada no portal", tabela(["Matrícula", "Nome", "BI na ficha", "Entrada", ""], l.map(function (e) { var c = por[e.id]; return [esc(e.matricula), esc(e.nome), e.bi ? badge("Sim", "ok") : badge("Falta", "err"), estado(e), (c ? "" : btn("Criar entrada", "acesso-criar", e.id, "btn-primary")) + (P.direccao() && (c || !cs) ? " " + btn("Repor senha", "acesso-repor", e.id) + " " + btn(c && !c.ativo ? "Activar" : "Desactivar", c && !c.ativo ? "acesso-activar" : "acesso-desactivar", e.id) : "")]; }), q.length < 2 ? "Escreva pelo menos duas letras do nome ou do número." : "Nenhum estudante encontrado."));
+      });
     }
   };
 
-  // Passagem de módulo: usa as regras já aprovadas (actualização paga, sem atraso, estágio concluído, positivas).
-  function avaliarModulo(e) {
-    var m = String(e.modulo || "1"), notas = D.registos("nota").filter(function (n) { return n.estudanteId === e.id && String(n.modulo) === m; }).map(function (n) { return R.notaDisciplina(n); });
-    var nDisc = D.registos("disciplina").filter(function (d) { return d.curso === e.curso && String(d.modulo) === m; }).length, s = D.situacao(e), desde = e.moduloDesde || "";
-    var actual = D.pagamentosDeEstudante(e.id).some(function (p) { return !p.anulado && p.confirmado !== false && String(p.data).slice(0, 10) >= desde && /actualizacao|atualizacao/.test(norm(p.emolumento + " " + (p.itens || []).map(function (i) { return i.emolumento; }).join(" "))); });
-    var est = D.registos("colocacao").some(function (c) { return c.estudanteId === e.id && /conclu/.test(norm(c.estado)) && String(c.dataFim || c.fim || c.dataInicio || "") >= desde; });
-    var r = R.podePassarModulo({ actualizacaoPaga: m === "3" || actual, mensalidadesEmAtraso: s.plano.emAtraso, estagioConcluido: est, notas: notas });
-    if (nDisc > notas.length && notas.length) { r.motivos.push((nDisc - notas.length) + " disciplina(s) do módulo sem notas"); r.pode = false; }
-    r.fim = m === "3"; r.seguinte = String(Number(m) + 1); return r;
-  }
-  D.passarModulo = function (id) {
-    var e = D.estudanteById(id); if (!e || !P.e("admin", "directora", "secretaria") || !P.daMinhaUnidade(e.unidade)) throw new Error("Estudante não encontrado na sua unidade.");
-    var r = avaliarModulo(e); if (!r.pode) throw new Error(r.motivos.join("; "));
-    var de = String(e.modulo || "1");
-    e.historicoModulos = (e.historicoModulos || []).concat([{ de: de, para: r.fim ? "concluído" : r.seguinte, em: hoje(), por: P.nome() }]);
-    if (r.fim) e.estado = "concluído"; else { e.modulo = r.seguinte; e.moduloDesde = hoje(); }
-    return D.saveEstudante(e);
-  };
+  // A passagem de módulo está em academico-data.js (regras) e em Académico › Passagem de módulo (ecrã).
 
   /* ---- Ligação do ecrã ---- */
   V.operacao = function () {
@@ -423,11 +403,12 @@
     else if (a === "criar-resumo") { b.disabled = true; criarResumo().then(function (ok) { C.toast(ok ? "Resumo criado." : "O resumo da semana passada já existe.", "ok"); V.opRefresh(); }, function (e) { b.disabled = false; falha(e); }); }
     else if (a === "activo") { var p = D.registoById(id); p.activo = p.activo === false; D.saveRegisto(p); V.opRefresh(); }
     else if (a === "remover") C.confirm("Remover esta aula do horário?", function () { D.deleteRegisto(id); V.opRefresh(); });
-    else if (a === "passar") C.confirm("Confirmar a passagem deste estudante? Fica registada com o seu nome e a data.", function () { try { D.passarModulo(id); C.toast("Passagem registada.", "ok"); } catch (e) { falha(e); } V.opRefresh(); });
     else if (a === "pedir-transf") pedirTransf();
     else if (a === "aceitar") C.confirm("Aceitar o estudante nesta unidade?", function () { A.decidirTransferencia(Number(id), true, "").then(function () { C.toast("Transferência aceite.", "ok"); V.opRefresh(); }, falha); });
     else if (a === "recusar") formulario("Recusar transferência", [{ k: "nota", label: "Motivo da recusa", type: "textarea", req: true, full: true }], {}, function (o) { return A.decidirTransferencia(Number(id), false, o.nota); });
     else if (a === "limpar-senha") { st.acesso = null; V.opRefresh(); }
+    else if (a === "acesso-activar" || a === "acesso-desactivar") C.confirm(a === "acesso-activar" ? "Activar a entrada deste estudante?" : "Desactivar a entrada deste estudante? Deixa de poder entrar no portal.", function () {
+      A.acesso(a.slice(7), id).then(function () { C.toast("Entrada actualizada.", "ok"); return V.opRefresh(); }).catch(falha); });
     else if (a === "acesso-criar" || a === "acesso-repor") {
       var ir = function () { b.disabled = true; A.acesso(a.slice(7), id).then(function (r) { st.acesso = r; V.opRefresh(); }, function (e) { b.disabled = false; falha(e); }); };
       if (a === "acesso-repor") C.confirm("Repor a senha? A actual deixa de funcionar.", ir); else ir();

@@ -154,6 +154,9 @@
     config: { title: "Configurações", render: V.config, after: afterConfig }
   };
 
+  // Páginas de cada perfil: uma só lista, em perfis.js (Direcção vê tudo).
+  function rotasDoPerfil() { return window.MidasUsers && window.MidasPerfil ? window.MidasPerfil.rotas() : null; }
+
   var App = {
     current: "dashboard",
     params: {},
@@ -176,7 +179,7 @@
     render: function (route) {
       route = route || "dashboard";
       if (!ROUTES[route]) route = "dashboard";
-      var perm = window.MidasPerfil && window.MidasPerfil.rotas(); if (perm && perm.indexOf(route) < 0) route = perm[0];
+      var perm = rotasDoPerfil(); if (perm && perm.indexOf(route) < 0) route = perm[0];
       this.current = route;
       var view = document.getElementById("view");
       view.innerHTML = '<div class="page view-enter">' + ROUTES[route].render(this.params) + "</div>";
@@ -289,7 +292,7 @@
 
   function afterFecho() {
     var hoje = U.hoje();
-    var unidadeFecho = function () { return document.getElementById("fcUnidade").value || "Todas"; };
+    var unidadeFecho = function () { return document.getElementById("fcUnidade").value || ""; };
     var falta = D.caixaPorFechar(window.MidasPerfil ? window.MidasPerfil.unidade() : "");
     if (falta && falta.unidade) document.getElementById("fcUnidade").value = falta.unidade;
     var calc = function () {
@@ -319,34 +322,33 @@
       // A pessoa mudou de página enquanto se actualizavam os pagamentos: não fecha nada.
       if (!document.getElementById("fcData")) { C.toast("O fecho não foi gravado: a página mudou. Volte a Fecho de Caixa.", "err"); return; }
       var data = document.getElementById("fcData").value || hoje;
-      var func = document.getElementById("fcFunc").value || "", un = unidadeFecho();
-      var resumo = V._resumoCaixa(data, func, un);
-      if (!resumo.recibos.length) { C.toast("Não há recibos para esta data, unidade e funcionário.", "err"); return; }
-      var repetido = func ? "" : D.erroFecho(data, un);
-      if (repetido) { C.toast(repetido, "err"); return; }
-      // Sequência: confirmação → recibo → fecho. Não se fecha um dia com talões por confirmar.
-      var porConf = resumo.recibos.filter(function (p) { return p.confirmado === false && !p.anulado; });
-      if (porConf.length) { C.toast("Há " + porConf.length + " pagamento(s) deste dia por confirmar. A Direcção tem de confirmar ou anular antes do fecho.", "err"); return; }
-      var a = D.auth();
-      var fecho = {
-        data: data, unidade: un, funcionario: func || "Todos",
-        totais: resumo.totais, porEmol: resumo.porEmol, porFunc: resumo.porFunc,
-        totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
-        recibos: resumo.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
-        observacoes: document.getElementById("fcObs").value || "",
-        estado: "fechado", fechadoPor: a.nome || a.user, fechadoEm: U.agoraISO()
-      };
-      Promise.resolve(D.gravarFecho ? D.gravarFecho(fecho) : D.saveFecho(fecho)).then(function () {
-        C.toast("Fecho de caixa guardado (" + un + ").", "ok"); V.renderFechosGuardados();
-      }).catch(function (e) { C.toast(e.message, "err"); V.renderFechosGuardados(); });
+      var func = document.getElementById("fcFunc").value || "";
+      var unEsc = document.getElementById("fcUnidade").value, a = D.auth();
+      var contado = document.getElementById("fcContado").value.trim(), resp = document.getElementById("fcResp").value.trim();
+      var obs = document.getElementById("fcObs").value || "";
+      // "Todas" grava um fecho por unidade, com os valores de cada uma.
+      var uns = unEsc ? [unEsc] : D.db().unidades.slice(), feitos = [], erros = [];
+      if (!unEsc && contado) { C.toast("Para conferir o valor contado, escolha uma unidade.", "err"); return; }
+      if (!V._resumoCaixa(data, func, unEsc).recibos.length && !D.resultado(data, data, unEsc).movimentos.length) { C.toast("Não há movimentos para esta data.", "err"); return; }
+      // Cada fecho só fica feito depois de a base o conferir.
+      uns.reduce(function (p, un) { return p.then(function () {
+        var r = D.prepararFecho({ data: data, unidade: un, funcionario: func, contado: contado, responsavel: resp, observacoes: obs });
+        if (r.error) { erros.push(un + ": " + r.error); return; }
+        return Promise.resolve(D.gravarFecho ? D.gravarFecho(r.dados) : D.saveFecho(r.dados)).then(function () { feitos.push(un); }, function (e) { erros.push(un + ": " + e.message); });
+      }); }, Promise.resolve()).then(function () {
+        if (erros.length) C.toast(erros.join(" · "), "err");
+        if (feitos.length) C.toast("Caixa fechado: " + feitos.join(", ") + ".", "ok");
+        if (document.getElementById("fcData")) { V.renderFechosGuardados(); calc(); }
+      });
     };
     // Constrói o documento de fecho a partir dos campos atuais.
     var construirFecho = function () {
       var data = document.getElementById("fcData").value || hoje;
-      var func = document.getElementById("fcFunc").value || "", un = unidadeFecho();
-      var resumo = V._resumoCaixa(data, func, un);
+      var func = document.getElementById("fcFunc").value || "";
+      var un = document.getElementById("fcUnidade").value, resumo = V._resumoCaixa(data, func, un);
       return { data: data, html: C.fechoHTML({
-        data: data, unidade: un, funcionario: func || "Todos", totais: resumo.totais,
+        unidade: un, resultado: D.resultado(data, data, un).totais,
+        data: data, funcionario: func || "Todos", totais: resumo.totais,
         porEmol: resumo.porEmol, porFunc: resumo.porFunc,
         totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
         recibos: resumo.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
@@ -577,7 +579,7 @@
       var fd = new FormData(ev.target);
       var btn = ev.target.querySelector("button[type=submit]");
       btn.disabled = true; btn.textContent = "A criar…";
-      MU.create((fd.get("nome") || "").trim(), (fd.get("login") || "").trim(), fd.get("password"), fd.get("perfil"))
+      MU.create((fd.get("nome") || "").trim(), (fd.get("login") || "").trim(), fd.get("password"), fd.get("perfil"), fd.get("unidade"))
         .then(function () { C.toast("Utilizador criado.", "ok"); ev.target.reset(); load(); })
         .catch(function (e) { C.toast(e.message, "err"); })
         .then(function () { btn.disabled = false; btn.textContent = "Criar utilizador"; });
@@ -601,9 +603,9 @@
       var t = e.target;
       var idPass = t.getAttribute && t.getAttribute("data-user-pass");
       if (idPass) {
-        var np = window.prompt("Nova senha para este utilizador (mín. 6 caracteres):");
+        var np = window.prompt("Nova senha para este utilizador (mín. 8 caracteres):");
         if (np === null) return;
-        if (np.length < 6) { C.toast("Senha demasiado curta.", "err"); return; }
+        if (np.length < 8) { C.toast("Senha demasiado curta.", "err"); return; }
         MU.setPassword(idPass, np).then(function () { C.toast("Senha redefinida.", "ok"); })
           .catch(function (err) { C.toast(err.message, "err"); });
         return;
@@ -871,7 +873,7 @@
       var editing = !!fd.get("id");
       var erroF = validarFicha(fd, editing);
       if (erroF) { C.toast(erroF, "err"); return; }
-      if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO(), fd.get("unidade") || "")) {
+      if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO(), fd.get("unidade"))) {
         C.toast("O caixa de hoje já está fechado: não é possível receber esta inscrição. Nada foi gravado.", "err"); return;
       }
       if (!editing && V.caixaBloqueadoModal(fd.get("unidade"))) return;   // exige fecho do caixa do dia anterior
@@ -917,6 +919,13 @@
         };
         D.saveEstudante(est);
 
+        // Programa de indicação: fica registada, por aprovar; o bónus só sai depois de aprovado e pago.
+        var quem = String(fd.get("quemIndicou") || "").trim(), avisoInd = "";
+        if (!editing && quem && D.registarIndicacao) {
+          var ri = D.registarIndicacao({ quemIndicou: quem, indicadoId: est.id, evidencia: "Declarado na matrícula " + est.matricula });
+          avisoInd = ri.error ? " Indicação não registada: " + ri.error : " Indicação registada, por aprovar.";
+        }
+
         // Conversão de lead → matrícula: liga e marca o lead como Matriculado.
         if (!editing && App._convertLeadId) {
           var lid = App._convertLeadId; App._convertLeadId = null;
@@ -933,7 +942,7 @@
         var valorPago = est.valorPago;
         var gerar = true; // dinheiro recebido tem sempre recibo
         if (!editing) limparRascunho();
-        var msg = editing ? "Alterações guardadas." : "Matrícula " + est.matricula + " gerada.";
+        var msg = editing ? "Alterações guardadas." : "Matrícula " + est.matricula + " gerada." + avisoInd;
         var finish = function () {
           App._lastFicha = est;
           document.getElementById("matPreview").innerHTML = C.fichaMatriculaHTML(est);
@@ -1144,8 +1153,8 @@
         body: '<p>O recibo continua visível como anulado e o número não se repete.</p><div class="field"><label>Motivo <span class="req">*</span></label><textarea id="motivoAnul" rows="3"></textarea></div>',
         footer: '<button class="btn btn-light" onclick="App.closeModal()">Cancelar</button><button class="btn btn-danger" id="confAnul">Anular pagamento</button>',
         onOpen: function () { document.getElementById("confAnul").onclick = function () {
-          try { D.anularPagamento(id, document.getElementById("motivoAnul").value); }
-          catch (e) { C.toast(e.message, "err"); return; }
+          var r = D.anularPagamento(id, document.getElementById("motivoAnul").value);
+          if (r.error) { C.toast(r.error, "err"); return; }
           C.closeModal(); C.toast("Pagamento anulado.", "ok"); App.refresh();
         }; }
       });
@@ -1172,10 +1181,7 @@
       return;
     }
     if ((id = t.getAttribute("data-fecho-del"))) {
-      if (window.MidasUsers && D.auth().perfil !== "admin") { C.toast("Apenas o administrador pode eliminar um fecho.", "err"); return; }
-      C.confirm("Eliminar este fecho de caixa?", function () {
-        D.deleteFecho(id); C.toast("Fecho eliminado.", "ok"); V.renderFechosGuardados();
-      }, { danger: true, yes: "Eliminar" });
+      V.pedirMotivo("Reabrir este fecho de caixa", "O fecho fica no histórico como reaberto. A unidade volta a poder registar nesse dia até novo fecho.", "Reabrir", function (m) { return D.reabrirFechoDireccao(id, m); }, function () { C.toast("Fecho reaberto.", "ok"); V.renderFechosGuardados(); });
       return;
     }
     if ((id = t.getAttribute("data-apt-view"))) { V.aptidaoDetalhe(id); return; }
@@ -1307,6 +1313,8 @@
     // Backup automático local (uma vez por dia), em segundo plano.
     // Só no computador da Direcção: a cópia contém dados pessoais.
     if (window.MidasBackup && (!window.MidasUsers || a.perfil === "admin")) window.MidasBackup.autoSeNecessario();
+    var permitidas = rotasDoPerfil();
+    if (permitidas) [].slice.call(document.querySelectorAll(".nav-link")).forEach(function (l) { l.style.display = permitidas.indexOf(l.getAttribute("data-route")) >= 0 ? "" : "none"; });
 
     window.addEventListener("hashchange", function () {
       // Ignora o hashchange provocado por uma navigate() com parâmetros (já

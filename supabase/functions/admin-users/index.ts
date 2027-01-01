@@ -23,6 +23,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const DOMINIO_INTERNO = "midas.local";
+const DOMINIO_ESTUDANTES = "estudante.midas.local";
+const PERFIS_EQUIPA = ["admin","directora","secretaria","financeiro","coordenador","coordenador_estagios","professor","delegado"];
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -41,8 +43,8 @@ function json(body: unknown, _status = 200): Response {
 
 function loginParaEmail(login: string): string {
   login = (login || "").trim();
-  // Telefone angolano (com espaços ou +244) vale como nome de utilizador: fica só com os 9 algarismos.
-  const tel = login.replace(/[\s.\-()]/g, "").replace(/^(\+|00)?244(?=\d{9}$)/, "");
+  // Equipa: 923 000 000, +244923000000 e 923000000 são a mesma conta.
+  const tel = login.replace(/[\s().+-]/g, "").replace(/^(00)?244(?=9\d{8}$)/, "");
   if (/^9\d{8}$/.test(tel)) login = tel;
   return login.includes("@") ? login.toLowerCase() : login.toLowerCase() + "@" + DOMINIO_INTERNO;
 }
@@ -80,12 +82,17 @@ Deno.serve(async (req: Request) => {
   let payload: any = {};
   try { payload = await req.json(); } catch { /* corpo vazio */ }
   const action = payload.action;
-
   try {
     if (action === "list") {
-      const { data: list, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-      if (error) throw error;
-      const { data: perfis } = await admin.from("perfis").select("id, nome, perfil, ativo");
+      const todos: any[] = [];
+      for (let page = 1; page <= 100; page++) {
+        const { data: l, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        if (error) throw error;
+        todos.push(...(l?.users || []));
+        if ((l?.users || []).length < 200) break;
+      }
+      const list = { users: todos.filter((u: any) => !(u.email || "").endsWith("@" + DOMINIO_ESTUDANTES)) };
+      const { data: perfis } = await admin.from("perfis").select("id, nome, perfil, ativo, unidade").neq("perfil", "estudante");
       const byId: Record<string, any> = {};
       (perfis || []).forEach((p: any) => { byId[p.id] = p; });
       const users = (list?.users || [])
@@ -98,7 +105,8 @@ Deno.serve(async (req: Request) => {
             utilizador: email.endsWith("@" + DOMINIO_INTERNO) ? email.split("@")[0] : email,
             nome: p.nome || (u.user_metadata?.nome ?? ""),
             perfil: p.perfil || "secretaria",
-            ativo: p.ativo !== false,
+            unidade: p.unidade || "",
+            ativo: p.ativo === true,
             criadoEm: u.created_at,
           };
         })
@@ -111,20 +119,24 @@ Deno.serve(async (req: Request) => {
       const password = String(payload.password || "");
       const nome = String(payload.nome || "").trim();
       const perfilNovo = String(payload.perfil || "secretaria");
-      if (!payload.login || password.length < 6) {
-        return json({ error: "Indique o login e uma senha com pelo menos 6 caracteres." }, 400);
+      if (!payload.login || password.length < 8) {
+        return json({ error: "Indique o telefone e uma senha com pelo menos 8 caracteres." }, 400);
       }
+      if (!PERFIS_EQUIPA.includes(perfilNovo)) return json({ error: "Perfil desconhecido." }, 400);
+      if (perfilNovo === "secretaria" && !payload.unidade) return json({ error: "Escolha a unidade desta conta da Secretaria." }, 400);
       const { data: created, error } = await admin.auth.admin.createUser({
-        email, password, email_confirm: true, user_metadata: { nome },
+        email, password, email_confirm: true, user_metadata: { nome }, app_metadata: { perfil: perfilNovo, unidade: payload.unidade || null },
       });
       if (error) throw error;
-      await admin.from("perfis").upsert({
-        id: created.user.id, nome: nome || email, perfil: perfilNovo, ativo: true,
+      const { error: e2 } = await admin.from("perfis").upsert({
+        id: created.user.id, nome: nome || email, perfil: perfilNovo, ativo: true, unidade: payload.unidade || null,
       });
+      if (e2) { await admin.auth.admin.deleteUser(created.user.id); throw e2; }
       return json({ ok: true, id: created.user.id });
     }
 
     if (action === "setRole") {
+      if (!PERFIS_EQUIPA.includes(String(payload.perfil))) return json({ error: "Perfil desconhecido." }, 400);
       const { error } = await admin.from("perfis")
         .update({ perfil: String(payload.perfil) }).eq("id", payload.userId);
       if (error) throw error;
@@ -144,7 +156,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "setPassword") {
       const password = String(payload.password || "");
-      if (password.length < 6) return json({ error: "A senha deve ter pelo menos 6 caracteres." }, 400);
+      if (password.length < 8) return json({ error: "A senha deve ter pelo menos 8 caracteres." }, 400);
       const { error } = await admin.auth.admin.updateUserById(payload.userId, { password });
       if (error) throw error;
       return json({ ok: true });

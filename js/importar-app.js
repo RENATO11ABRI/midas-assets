@@ -29,11 +29,11 @@
         D.savePagamento({ recibo: o.recibo || D.nextRecibo(), estudanteId: e.id, estudanteNome: e.nome, matricula: e.matricula, curso: e.curso, periodo: e.periodo, unidade: e.unidade, data: o.data + "T12:00:00",
           emolumento: o.emolumento, categoria: o.emolumento, mesReferencia: o.mesReferencia || "", valorPago: o.valor, formaPagamento: o.forma, referencia: o.referencia || "", funcionario: "Importação",
           confirmado: true, confirmadoPor: P.nome(), confirmadoEm: D.now(), importado: true, lote: lote.id });
-        if (o.data < hoje()) dias[o.data] = 1;
+        if (o.data < hoje()) dias[o.data + "|" + (e.unidade || "")] = 1;
       } else if (res.categoria === "notas") {
         D.saveRegisto({ tipo: "nota", estudanteId: e.id, turma: e.turma || "", disciplina: o.disciplina, modulo: String(o.modulo), p1: o.p1, p2: o.p2, exame: o.exame, recurso: o.recurso, publicada: false, lote: lote.id });
       } else if (res.categoria === "faltas") {
-        D.saveRegisto({ tipo: "presenca", contexto: o.contexto, estudanteId: e.id, turma: e.turma || "", data: o.data, estado: o.estado === "presente" || o.estado === "falta" ? o.estado : "falta justificada", lote: lote.id });
+        D.saveRegisto({ tipo: "presenca", contexto: o.contexto, estudanteId: e.id, turma: e.turma || "", data: o.data, estado: o.estado, lote: lote.id });
       } else if (res.categoria === "professores" || res.categoria === "funcionarios") {
         D.saveRegisto({ tipo: "pessoal", categoria: res.categoria === "professores" ? "Professor" : "Funcionário", nome: o.nome, funcao: o.funcao || "Professor", unidade: o.unidade || "", contacto: o.contacto || "", disciplinas: o.disciplinas || "", lote: lote.id });
       } else if (res.categoria === "matriculas") {
@@ -52,19 +52,17 @@
       } else if (res.categoria === "estagios") {
         var nomeH = String(o.hospital).trim(), h = D.registos("hospital").filter(function (x) { return String(x.nome).toLowerCase() === nomeH.toLowerCase(); })[0] || D.saveRegisto({ tipo: "hospital", nome: nomeH, activo: true, lote: lote.id });
         D.saveRegisto({ tipo: "colocacao", estudanteId: e.id, tipoEstagio: { observacao: "Observação", preliminar: "Preliminar", curricular: "Curricular" }[o.tipoEstagio], hospitalId: h.id,
-          estado: { "em curso": "Em curso", concluido: "Concluído", suspenso: "Suspenso" }[o.estadoEstagio || "em curso"], dataInicio: o.dataInicio, importado: true, lote: lote.id });
+          estado: { "em curso": "Em curso", concluido: "Concluído", suspenso: "Suspenso" }[o.estadoEstagio || "em curso"], inicio: o.dataInicio, dataInicio: o.dataInicio, importado: true, lote: lote.id });
       }
     });
     // Pagamentos antigos: os dias importados ficam com o caixa fechado, senão o sistema bloqueia o trabalho de hoje.
-    Object.keys(dias).forEach(function (d) {
-      var us = {}; D.pagamentosDoDia(d).forEach(function (p) { us[p.unidade || ""] = 1; });
-      Object.keys(us).forEach(function (u) {
-      if (D.caixaDiaFechado(d, u)) return;
-      var r = D.resumoCaixa(d, "", u);
-      D.saveFecho({ data: d, unidade: u || "Todas", funcionario: "Todos", totais: r.totais, porEmol: r.porEmol, porFunc: r.porFunc, totalGeral: r.totalGeral, numRecibos: r.recibos.length,
+    Object.keys(dias).forEach(function (k) {
+      var d = k.slice(0, 10), un = k.slice(11);
+      if (D.caixaDiaFechado(d, un)) return;
+      var r = D.resumoCaixa(d, "", un);
+      D.saveFecho({ data: d, unidade: un, estado: "fechado", fechadoPor: P.nome(), fechadoEm: D.now(), funcionario: "Todos", totais: r.totais, porEmol: r.porEmol, porFunc: r.porFunc, totalGeral: r.totalGeral, numRecibos: r.recibos.length,
         recibos: r.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
         observacoes: "Fecho criado pela importação de pagamentos antigos.", importacao: true, lote: lote.id });
-      });
     });
     if (antes.length) { lote.antes = antes; D.saveRegisto(lote); }
     return lote;

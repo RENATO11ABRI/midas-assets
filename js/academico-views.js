@@ -30,6 +30,7 @@
   var TABS = [
     ["confirmar", "Confirmar pagamentos", ["admin", "directora", "secretaria", "financeiro"]],
     ["turmas", "Turmas", ["admin", "directora", "secretaria", "coordenador", "professor"]],
+    ["passagem", "Passagem de módulo", ["admin", "directora"]],
     ["situacao", "Situação", ["admin", "directora", "secretaria", "financeiro", "coordenador", "coordenador_estagios", "professor", "delegado"]],
     ["estagios", "Estágios", ["admin", "directora", "secretaria", "coordenador", "coordenador_estagios"]],
     ["escalas", "Escalas", ["admin", "directora", "secretaria", "coordenador", "coordenador_estagios"]],
@@ -58,8 +59,9 @@
   function btn(txt, accao, id, cls) {
     return '<button class="btn ' + (cls || "btn-light") + '" data-acad="' + accao + '"' + (id ? ' data-id="' + U.esc(id) + '"' : "") + ">" + U.esc(txt) + "</button>";
   }
+  var COL = new Intl.Collator("pt");
   function estudantesOrdenados() {
-    return D.estudantes().slice().sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome)); });
+    return D.estudantes().slice().sort(function (a, b) { return COL.compare(a.nome || "", b.nome || ""); });
   }
   function nomeEst(id) { var e = D.estudanteById(id); return e ? e.nome : "—"; }
   function nomeHosp(id) { var h = D.registoById(id); return h ? h.nome : "—"; }
@@ -216,7 +218,9 @@
         var ids = o.estudantes || [];
         D.estudantes().forEach(function (e) {
           var dentro = ids.indexOf(e.id) >= 0;
-          if (dentro) { e.turma = o.nome; e.inicioAulas = o.inicioAulas; e.modulo = o.modulo; if (o.geracao) e.geracao = o.geracao; e.delegado = e.id === o.delegadoId; D.saveEstudante(e); }
+          // Quem já passou de módulo não volta atrás por se editar a turma: isso faz-se em Passagem de módulo.
+          if (dentro) { var del = e.id === o.delegadoId, passou = (e.historicoModulos || []).length; var novo = { turma: o.nome, inicioAulas: passou ? e.inicioAulas : o.inicioAulas, modulo: passou ? e.modulo : o.modulo, delegado: del }; if (o.geracao) novo.geracao = o.geracao;
+            if (Object.keys(novo).some(function (k) { return e[k] !== novo[k]; })) { Object.assign(e, novo); D.saveEstudante(e); } }
           else if (e.turma === o.nome) { e.turma = ""; e.delegado = false; D.saveEstudante(e); }
         });
       } },
@@ -249,6 +253,34 @@
       pode("turmas") ? btn("Criar turma", "novo:turma", "", "btn-primary") : "");
   };
 
+  /* ---- Passagem de módulo: individual e por turma ---- */
+  ABA.passagem = function () {
+    var p = st.passagem = st.passagem || { turma: "", modulo: "" }, ts = D.turmasAcademicas();
+    if (!ts.some(function (t) { return t.nome === p.turma; })) p.turma = ts.length ? ts[0].nome : "";
+    var t = ts.filter(function (x) { return x.nome === p.turma; })[0], es = (t ? t.estudantes : []).filter(function (e) { return e.estado !== "concluído" && (!p.modulo || String(e.modulo || "1") === p.modulo); });
+    var barra = '<div class="toolbar"><div class="field"><label>Turma</label><select id="acadPasTurma">' + ts.map(function (x) { return "<option" + (x.nome === p.turma ? " selected" : "") + ">" + U.esc(x.nome) + "</option>"; }).join("") + '</select></div>' +
+      '<div class="field"><label>Módulo</label><select id="acadPasMod"><option value="">Todos</option>' + ["1", "2", "3"].map(function (m) { return "<option" + (m === p.modulo ? " selected" : "") + ">" + m + "</option>"; }).join("") + "</select></div></div>";
+    var podem = 0, linhas = es.map(function (e) {
+      var a = D.avaliarPassagem(e); if (a.pode) podem++;
+      var ap = a.notas.filter(function (n) { return n.estado === "Aprovado"; }).length;
+      return ['<input type="checkbox" class="acad-pas" value="' + U.esc(e.id) + '"' + (a.pode ? " checked" : " disabled") + ' aria-label="Escolher ' + U.esc(e.nome) + '">', U.esc(e.nome) + '<br><small class="help">' + U.esc(e.matricula || "") + "</small>",
+        a.conclusao ? "3 → conclusão" : a.de + " → " + a.para, ap + " de " + Math.max(a.notas.length, D.disciplinasPrevistas(e.curso, a.de).length) + " com positiva", U.esc(a.tipoEstagio + ": " + a.estagio), kz(a.divida), a.valor ? kz(a.valor) : "—",
+        a.pode ? badge("Pode passar", "ok") : badge("Não pode", "danger") + "<br><small>" + U.esc(a.motivos.join("; ")) + "</small>" + (a.avisos.length ? '<br><small class="help">' + U.esc(a.avisos.join("; ")) + "</small>" : ""),
+        a.pode ? btn(a.conclusao ? "Concluir" : "Passar", "passar", e.id, "btn-primary") : btn("Autorizar excepção", "passarExc", e.id)];
+    });
+    var hist = D.registos("passagem").slice().sort(function (a, b) { return String(a.registadoEm) < String(b.registadoEm) ? 1 : -1; }).slice(0, 50).map(function (r) {
+      return [U.dataPT(r.em), U.esc(r.estudante), U.esc(r.curso), U.esc(r.de + " → " + r.para), r.cumpria ? badge("Cumpria tudo", "ok") : badge("Por autorização", "warn") + "<br><small>" + U.esc(r.autorizacao + " — faltava: " + (r.faltava || []).join("; ")) + "</small>", U.esc(r.por)]; });
+    return cartao("Passagem de módulo", barra + '<p class="help">Exige actualização paga e confirmada, mensalidades e práticas em dia, estágio do módulo concluído e positiva às disciplinas. Notas, pagamentos e módulos anteriores ficam guardados.</p>' +
+      tabela(["", "Estudante", "Passagem", "Notas", "Estágio", "Dívida", "Actualização", "Situação", ""], linhas, "Sem estudantes nesta turma e módulo."), podem ? btn("Passar os escolhidos", "passarTurma", "", "btn-primary") : "") +
+      cartao("Histórico de passagens", tabela(["Data", "Estudante", "Curso", "Módulo", "Requisitos", "Autorizou"], hist, "Ainda não houve passagens."));
+  };
+  function passarVarios(ids, autorizacao) {
+    var ok = 0, falhas = [];
+    return ids.reduce(function (p, id) { return p.then(function () { return D.passarModulo(id, { autorizacao: autorizacao }).then(function () { ok++; }, function (e) { falhas.push(nomeEst(id) + ": " + e.message); }); }); }, Promise.resolve()).then(function () {
+      C.toast(ok + " estudante(s) passaram." + (falhas.length ? " " + falhas.length + " não: " + falhas.slice(0, 3).join(" · ") : ""), falhas.length ? "err" : "ok"); V.acadRefresh(); return { ok: ok, falhas: falhas };
+    });
+  }
+
   ABA.confirmar = function () {
     var cfg = D.cfgAcademico();
     var pend = D.pagamentosPorConfirmar();
@@ -267,19 +299,21 @@
   };
 
   ABA.situacao = function () {
-    var q = D._normNome(st.busca);
+    var q = D._normNome(st.busca), POR = 100;
     var mostraValores = pode("verValores");
-    var linhas = [], max = st.sitMax || 200;
-    var todos = estudantesOrdenados().filter(function (e) { return !q || D._normNome(e.nome + " " + (e.matricula || "") + " " + D.turmaDe(e)).indexOf(q) >= 0; });
-    // Com milhares de estudantes só se desenham os primeiros; a pesquisa percorre todos.
-    todos.slice(0, max).forEach(function (e) {
+    var linhas = [];
+    // Mostra uma página de cada vez: com 10.000 estudantes, desenhar tudo demorava 3,6 s.
+    var lista = estudantesOrdenados().filter(function (e) { return !q || D._normNome(e.nome + " " + (e.matricula || "") + " " + D.turmaDe(e)).indexOf(q) >= 0; });
+    if (st.sitFiltro) lista = lista.filter(function (e) { var s = D.situacao(e), p = s.plano; return st.sitFiltro === "atraso" ? p.emAtraso > 0 : st.sitFiltro === "suspenso" ? s.suspenso : st.sitFiltro === "aguardar" ? p.aguardarConfirmacao > 0 : s.divida === 0; });
+    var total = lista.length, paginas = Math.max(1, Math.ceil(total / POR)); st.sitPag = Math.min(Math.max(1, st.sitPag || 1), paginas);
+    lista.slice((st.sitPag - 1) * POR, st.sitPag * POR).forEach(function (e) {
       var s = D.situacao(e), p = s.plano;
       var estado = s.suspenso ? badge("Suspenso", "danger") : s.bloqueado ? badge("Bloqueado", "danger")
         : p.aguardarConfirmacao ? badge("A aguardar confirmação", "warn") : s.excepcao ? badge("Com excepção", "info")
-        : p.dividaMultas > 0 ? badge("Multas por pagar", "warn") : badge("Em dia", "ok");
+        : p.dividaMultas > 0 ? badge("Multas por pagar", "warn") : s.praticasEmAtraso ? badge("Práticas por pagar", "warn") : badge("Em dia", "ok");
       var linha = [U.esc(e.nome) + '<br><small class="help">' + U.esc(e.matricula || "") + "</small>", U.esc(D.turmaDe(e)), estado, String(p.emAtraso)];
       if (mostraValores) {
-        linha.push(kz(p.dividaMensalidades), kz(p.dividaMultas), "<strong>" + kz(p.total) + "</strong>");
+        linha.push(kz(p.dividaMensalidades), kz(p.dividaMultas), kz(s.dividaPraticas || 0), "<strong>" + kz(s.divida) + "</strong>");
         var tel = e.whatsapp || e.contacto;
         var msg = "Olá, " + e.nome + ". Aqui é a Secretaria do Grupo Midas Angola. " + (p.emAtraso
           ? "Tem " + p.emAtraso + " mensalidade(s) em atraso, no total de " + kz(p.total) + " com multa. Regularize para voltar às aulas e às provas."
@@ -288,11 +322,12 @@
       }
       linhas.push(linha);
     });
-    var heads = ["Estudante", "Turma", "Situação", "Em atraso"].concat(mostraValores ? ["Mensalidades", "Multas", "Total", "WhatsApp"] : []);
+    var heads = ["Estudante", "Turma", "Situação", "Em atraso"].concat(mostraValores ? ["Mensalidades", "Multas", "Práticas", "Total", "WhatsApp"] : []);
     return cartao("Situação dos estudantes",
-      '<div class="toolbar"><div class="search-box"><input id="acadBusca" placeholder="Pesquisar por nome, número ou turma…" value="' + U.esc(st.busca) + '"></div></div>' +
-      '<div id="acadSitTable">' + tabela(heads, linhas, "Sem estudantes.") +
-      (todos.length > max ? '<p class="help">A mostrar ' + max + " de " + todos.length + ' estudantes. Pesquise pelo nome, número ou turma, ou ' + btn("Mostrar mais 200", "sitMais") + "</p>" : "") + "</div>");
+      '<div class="toolbar"><div class="search-box"><input id="acadBusca" placeholder="Pesquisar por nome, número ou turma…" value="' + U.esc(st.busca) + '"></div><div class="field"><label>Mostrar</label><select id="acadSitFiltro">' +
+      [["", "Todos"], ["atraso", "Com mensalidade em atraso"], ["suspenso", "Suspensos"], ["aguardar", "A aguardar confirmação"], ["dia", "Sem dívida"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (st.sitFiltro || "") ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div></div>" +
+      '<div id="acadSitTable">' + tabela(heads, linhas, "Sem estudantes.") + "</div>" +
+      '<div class="toolbar"><span class="help">' + (total ? ((st.sitPag - 1) * POR + 1) + "–" + Math.min(total, st.sitPag * POR) + " de " + total + " estudantes" : "") + "</span>" + (paginas > 1 ? (st.sitPag > 1 ? btn("Anteriores", "sitPag", String(st.sitPag - 1)) : "") + " " + (st.sitPag < paginas ? btn("Seguintes", "sitPag", String(st.sitPag + 1)) : "") : "") + "</div>");
   };
 
   ABA.estagios = function () {
@@ -371,7 +406,7 @@
     var t = D.turmasAcademicas().filter(function (x) { return x.nome === turma; })[0];
     (t ? t.estudantes : []).forEach(function (e) {
       var s = D.situacao(e);
-      var bloq = s.bloqueios.aulas || (p.contexto === "pratica" && !D.praticasDe(e, (D.registoById(p.ref) || {}).data).livre);
+      var bloq = s.bloqueios.aulas || (p.contexto === "pratica" && !D.praticaLivre(e, (D.registoById(p.ref) || {}).data));
       var motivo = s.bloqueios.aulas ? "Mensalidade em atraso" : "Práticas por pagar";
       out.push({ chave: e.id, refId: p.ref, estId: e.id, nome: e.nome, estado: jaMarcado(p.ref, e.id), bloqueado: bloq, motivo: motivo });
     });
@@ -475,7 +510,11 @@
       num("limiteFaltas", "Faltas que suspendem o estágio", c.limiteFaltas) + num("valorFalta", "Valor de cada falta (Kz)", c.valorFalta) +
       '<div class="field" style="grid-column:1/-1"><label>Feriados (uma data por linha, AAAA-MM-DD)</label><textarea name="feriados" rows="4">' + U.esc((c.feriados || []).join("\n")) + "</textarea>" +
       '<span class="help">Se o dia 10 cair num feriado, o prazo passa para o primeiro dia útil seguinte.</span></div>' +
-      '<div class="fieldset-title" style="grid-column:1/-1">Preços</div>' + precos + "</form>" +
+      num("bonusIndicacao", "Bónus por inscrição indicada (Kz)", c.bonusIndicacao) +
+      '<div class="fieldset-title" style="grid-column:1/-1">Preços</div>' + precos +
+      '<div class="fieldset-title" style="grid-column:1/-1">Meses de aulas práticas por curso e módulo</div><p class="help" style="grid-column:1/-1;margin:0">Vazio = por configurar: recebe-se o pagamento, mas não se gera dívida. «Começa no mês» conta a partir do início do módulo.</p>' +
+      D.cursosOrdenados().filter(function (x) { return Number(x.valorMensalidade) > 0 || D._mesesDuracao(x.duracao) === c.nMensalidades; }).map(function (x) { return ["1", "2", "3"].map(function (m) { var k = window.MidasModulos.chavePratica(x.nome, m), v = c.praticas[k] || {};
+        return '<div class="field"><label>' + U.esc(x.nome + " · módulo " + m) + '</label><div style="display:flex;gap:6px"><input type="number" min="0" max="18" data-prat="' + U.esc(k) + '" placeholder="meses" aria-label="Meses" value="' + (v.meses == null ? "" : v.meses) + '"><input type="number" min="1" max="18" data-prat-ini="' + U.esc(k) + '" placeholder="começa no mês" aria-label="Começa no mês" value="' + (v.inicio || "") + '"></div></div>'; }).join(""); }).join("") + "</form>" +
       '<div style="margin-top:14px">' + btn("Guardar regras e preços", "guardarCfg", "", "btn-primary") + "</div>");
   };
 
@@ -497,7 +536,7 @@
     var novo = document.createElement("div");
     novo.innerHTML = V.academico();
     root.innerHTML = novo.querySelector("#acadRoot").innerHTML;
-    if (foco === "acadBusca") { var b = document.getElementById("acadBusca"); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
+    if (foco === "acadBusca") { var b = document.getElementById(foco); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
   };
 
   /* ---- Acções ------------------------------------------------------------- */
@@ -595,12 +634,14 @@
   function guardarCfg() {
     var f = document.getElementById("acadCfg");
     var o = { precos: {} };
-    ["valorMensalidade", "valorMulta", "nMensalidades", "limiteSuspensao", "limiteFaltas", "valorFalta"].forEach(function (k) { o[k] = Number(f.querySelector('[name="' + k + '"]').value) || 0; });
+    ["valorMensalidade", "valorMulta", "nMensalidades", "limiteSuspensao", "limiteFaltas", "valorFalta", "bonusIndicacao"].forEach(function (k) { o[k] = Number(f.querySelector('[name="' + k + '"]').value) || 0; });
     var fer = f.querySelector('[name="feriados"]').value.split(/\s+/).filter(Boolean);
     var mau = fer.filter(function (d) { return !/^\d{4}-\d{2}-\d{2}$/.test(d); })[0];
     if (mau) { C.toast("Data de feriado inválida: " + mau + ". Use AAAA-MM-DD.", "err"); return; }
     o.feriados = fer;
     Array.prototype.forEach.call(f.querySelectorAll("[data-preco]"), function (i) { o.precos[i.getAttribute("data-preco")] = Number(i.value) || 0; });
+    o.praticas = {};
+    Array.prototype.forEach.call(f.querySelectorAll("[data-prat]"), function (i) { var k = i.getAttribute("data-prat"), v = i.value.trim(); if (v !== "") o.praticas[k] = { meses: Number(v), inicio: Number(f.querySelector('[data-prat-ini="' + k + '"]').value) || 1 }; });
     D.saveCfgAcademico(o);
     C.toast("Regras e preços guardados.", "ok"); V.acadRefresh();
   }
@@ -623,6 +664,10 @@
     if (a === "toggleConfirmacao" && pode("config")) { D.saveCfgAcademico({ confirmacaoObrigatoria: !D.cfgAcademico().confirmacaoObrigatoria }); V.acadRefresh(); return; }
     if (a === "colocar" && pode("colocar")) { colocar(); return; }
     if (a === "colocacaoEstado" && pode("colocar")) { colocacaoEstado(id); return; }
+    if (a === "sitPag") { st.sitPag = Number(id); V.acadRefresh(); return; }
+    if (a === "passar" && pode("config")) { C.confirm("Passar " + nomeEst(id) + "? Fica registado no histórico.", function () { passarVarios([id]); }); return; }
+    if (a === "passarTurma" && pode("config")) { var ids = Array.prototype.map.call(document.querySelectorAll(".acad-pas:checked"), function (i) { return i.value; }); if (!ids.length) { C.toast("Escolha pelo menos um estudante.", "err"); return; } C.confirm("Passar " + ids.length + " estudante(s)?", function () { passarVarios(ids); }); return; }
+    if (a === "passarExc" && pode("config")) { var av = D.avaliarPassagem(D.estudanteById(id)); V.pedirMotivo("Autorizar passagem de " + nomeEst(id), "Falta: " + av.motivos.join("; ") + ". A passagem fica registada como excepção, com o seu nome.", "Autorizar e passar", function (m) { if (String(m).trim().length < 5) return { error: "Escreva o motivo." }; passarVarios([id], m); return {}; }, function () {}); return; }
     if (a === "listaEstagio") { listaEstagio(); return; }
     if (a === "sitMais") { st.sitMax = (st.sitMax || 200) + 200; V.acadRefresh(); return; }
     if (a === "guardarPresencas") { guardarPresencas(); return; }
@@ -638,10 +683,13 @@
     else if (id === "acadPresRef") { st.pres.ref = ev.target.value; V.acadRefresh(); }
     else if (id === "acadPresData") { st.pres.data = ev.target.value; V.acadRefresh(); }
     else if (id === "acadNotaTurma") { st.notas.turma = ev.target.value; V.acadRefresh(); }
+    else if (id === "acadSitFiltro") { st.sitFiltro = ev.target.value; st.sitPag = 1; V.acadRefresh(); }
+    else if (id === "acadPasTurma") { st.passagem.turma = ev.target.value; V.acadRefresh(); }
+    else if (id === "acadPasMod") { st.passagem.modulo = ev.target.value; V.acadRefresh(); }
     else if (id === "acadNotaMod") { st.notas.modulo = ev.target.value; V.acadRefresh(); }
   }
   var _busca = U.debounce(function () { V.acadRefresh(); }, 250);
-  function onInput(ev) { if (ev.target.id === "acadBusca") { st.busca = ev.target.value; _busca(); } }
+  function onInput(ev) { if (ev.target.id === "acadBusca") { st.busca = ev.target.value; st.sitPag = 1; _busca(); } }
 
   // Liga os eventos uma só vez, por delegação no documento.
   var _ligado = false;

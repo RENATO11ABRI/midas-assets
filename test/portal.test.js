@@ -76,3 +76,10 @@ test("o estudante vê todos os seus recibos, com o estado, e nenhum de outro est
   assert.deepStrictEqual(r.map((x) => [x.recibo, x.valor, x.estado]), [
     ["REC-2", 12500, "A aguardar confirmação"], ["REC-3", 5000, "Anulado"], ["REC-1", 17500, "Confirmado"]]);
 });
+
+test("dívida de práticas ou da conta nunca aparece como «Em dia»", function () {
+  assert.strictEqual(modelo(emDia).pagamentos.estado, "Em dia");
+  const pr = modelo(emDia, { praticas: [{ modulo: "1", divida: 10000, itens: [{ competencia: "2026-11", estado: "Em dívida", valor: 10000 }] }] });
+  assert.strictEqual(pr.pagamentos.estado, "Valores por pagar");
+  assert.strictEqual(modelo(emDia, { conta: { vencida: 5000 } }).pagamentos.estado, "Valores por pagar");
+});

@@ -8,6 +8,7 @@
 // POST JSON { action, estudanteId }:
 //   criar  — Direcção, ou a Secretaria da unidade do estudante
 //   repor  — só a Direcção (decisão do Director: repor senhas é da Direcção)
+//   activar / desactivar — só a Direcção (bloqueia mesmo o início de sessão)
 //   estado — diz se o estudante já tem conta e se já a activou
 // ============================================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -49,6 +50,17 @@ Deno.serve(async (req: Request) => {
 
   if (c.action === "estado") return json({ temConta: !!conta, activada: !!conta && !conta.trocar_senha, ativo: !!conta?.ativo });
 
+  if (c.action === "activar" || c.action === "desactivar") {
+    if (!direccao) return json({ error: "Só o Director ou a Directora Administrativa activam ou desactivam entradas." });
+    if (!conta) return json({ error: "Este estudante ainda não tem entrada no portal." });
+    const ativo = c.action === "activar";
+    const { error: e1 } = await admin.from("perfis").update({ ativo }).eq("id", conta.id);
+    if (e1) return json({ error: "Não foi possível mudar a entrada." });
+    const { error } = await admin.auth.admin.updateUserById(conta.id, { ban_duration: ativo ? "none" : "876000h" });
+    if (error) return json({ error: "Não foi possível mudar a entrada: " + error.message });
+    return json({ ok: true, ativo });
+  }
+
   const senha = senhaProvisoria();
   if (c.action === "criar") {
     if (conta) return json({ error: "Este estudante já tem entrada no portal. Se esqueceu a senha, a Direcção pode repô-la." });
@@ -67,7 +79,7 @@ Deno.serve(async (req: Request) => {
   if (c.action === "repor") {
     if (!direccao) return json({ error: "Só o Director ou a Directora Administrativa repõem senhas." });
     if (!conta) return json({ error: "Este estudante ainda não tem entrada no portal." });
-    const { error: e1 } = await admin.from("perfis").update({ trocar_senha: true }).eq("id", conta.id);
+    const { error: e1 } = await admin.from("perfis").update({ trocar_senha: true, bi_confirmado_em: null, tentativas_bi: 0 }).eq("id", conta.id);
     if (e1) return json({ error: "Não foi possível repor a senha." });
     const { error } = await admin.auth.admin.updateUserById(conta.id, { password: senha });
     if (error) return json({ error: "Não foi possível repor a senha: " + error.message });

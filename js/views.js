@@ -27,6 +27,7 @@
     var recMes = U.sum(confirmados.filter(function (p) { return U.ym(p.data) === mes; }), function (p) { return p.valorPago; });
     var recAno = U.sum(confirmados.filter(function (p) { return (p.data || "").slice(0, 4) === ano; }), function (p) { return p.valorPago; });
     totalRec = U.sum(confirmados, function (p) { return p.valorPago; });
+    var resT = D.resultado("", "", "").totais;
 
     var ativos = estudantes.filter(function (e) { return e.estado === "ativo"; }).length;
     var concluidos = estudantes.filter(function (e) { return e.estado === "concluído" || e.estado === "concluido"; }).length;
@@ -78,6 +79,8 @@
         V._stat("Recebido no mês", U.moeda(recMes), { icon: "trend", accent: "green" }) +
         V._stat("Recebido no ano", U.moeda(recAno), { icon: "calendar", accent: "green" }) +
         V._stat("Total recebido", U.moeda(totalRec), { icon: "wallet", accent: "gold" }) +
+        V._stat("Despesas, bónus e devoluções", U.moeda(resT.saidas), { icon: "alert", accent: "gold", go: "financas" }) +
+        V._stat("Saldo líquido", U.moeda(resT.saldo), { icon: "wallet", accent: "green", go: "financas" }) +
         (porConfirmar > 0 ? V._stat("Por confirmar", U.moeda(porConfirmar), { icon: "alert", accent: "danger", go: "academico" }) : "") +
       "</div>" +
 
@@ -225,6 +228,7 @@
         '<div class="field"><label>Tipo de pagamento (emolumento)</label>' +
           '<select name="emolumentoId" id="matEmol">' + V.emolumentoOptions(e.emolumentoId || D.emolumentoPadrao("Inscrição")) + "</select></div>" +
         V._funcionarioSelect("funcionario", "Funcionário que recebeu", e.funcionario) +
+        (e.id ? "" : '<div class="field full"><label>Quem indicou (programa de indicação)</label><input name="quemIndicou" placeholder="Nome, ou n.º de estudante. Deixe vazio se não houver."></div>') +
         '<div class="field full"><label>Observações</label><textarea name="observacoes">' + U.esc(e.observacoes || "") + "</textarea></div>" +
       "</div>" +
       (editing ? '<input type="hidden" name="id" value="' + e.id + '">' : "") +
@@ -958,16 +962,23 @@
   // Devolve uma Promise<pagamento> (o número do recibo é alocado de forma atómica).
   // Bloqueio do caixa: se houver um dia anterior por fechar, impede novos
   // movimentos financeiros e mostra como desbloquear. Devolve true se bloqueado.
-  // Cada unidade só espera pelo seu próprio caixa.
+  // Janela que pede um motivo antes de uma acção que fica no histórico.
+  V.pedirMotivo = function (titulo, texto, botao, accao, depois) {
+    C.modal({ title: titulo, body: "<p>" + U.esc(texto) + '</p><div class="field"><label>Motivo <span class="req">*</span></label><textarea id="pmTxt" rows="3"></textarea></div><p class="help" id="pmErro" role="alert" style="color:var(--danger)"></p>',
+      footer: '<button class="btn btn-light" onclick="App.closeModal()">Cancelar</button><button class="btn btn-primary" id="pmOk">' + U.esc(botao) + "</button>",
+      onOpen: function () { document.getElementById("pmOk").onclick = function () { var r = accao(document.getElementById("pmTxt").value); if (r && r.error) { document.getElementById("pmErro").textContent = r.error; return; } C.closeModal(); depois(r); }; } });
+  };
   V.caixaBloqueadoModal = function (unidade) {
-    var falta = D.caixaPorFechar(unidade || (window.MidasPerfil && window.MidasPerfil.unidade()) || "");
-    if (!falta) return false;
-    var dia = falta.dia;
+    // Só bloqueia a unidade com o dia por fechar. A Direcção, sem unidade escolhida, é travada no registo do pagamento.
+    unidade = unidade || (window.MidasPerfil ? window.MidasPerfil.unidade() : "");
+    if (!unidade && window.MidasUsers && ["admin", "directora", "financeiro"].indexOf(D.auth().perfil) >= 0) return false;
+    var dia = D.caixaBloqueado(unidade);
+    if (!dia) return false;
     var perfil = D.auth().perfil;
     var podeFechar = !window.MidasUsers || perfil === "admin" || perfil === "directora";
     C.modal({
       title: "Caixa por fechar",
-      body: "<p>Há um dia com movimentos por fechar: <strong>" + U.dataPT(dia) + (falta.unidade ? " · " + U.esc(falta.unidade) : "") + "</strong>.</p>" +
+      body: "<p>Há um dia com movimentos por fechar" + (unidade ? " em " + U.esc(unidade) : "") + ": <strong>" + U.dataPT(dia) + "</strong>.</p>" +
         "<p>Não é possível registar novos <strong>pagamentos</strong> nem <strong>matrículas</strong> " +
         "enquanto o caixa desse dia não for fechado.</p>" +
         (podeFechar
@@ -1004,12 +1015,15 @@
     return C.pageHead("Fecho de Caixa", "Cada unidade fecha o seu caixa todos os dias.") +
       '<div class="card mb"><div class="form-grid">' +
         '<div class="field"><label>Data</label><input type="date" id="fcData"></div>' +
-        '<div class="field"><label>Unidade</label><select id="fcUnidade">' + (sua ? U.optionList([sua], sua) : U.optionList(db.unidades || [], "") + '<option value="Todas">Todas as unidades</option>') + '</select></div>' +
         '<div class="field"><label>Funcionário</label><select id="fcFunc"><option value="">Todos</option>' +
           U.optionList(db.funcionarios) + "</select></div>" +
+        '<div class="field"><label>Unidade</label><select id="fcUnidade">' + (window.MidasPerfil && window.MidasPerfil.unidade() ? U.optionList([window.MidasPerfil.unidade()]) : '<option value="">Todas (consolidado)</option>' + U.optionList(db.unidades)) + "</select></div>" +
         "</div>" +
+        '<div id="fcUnidades" class="mt"></div>' +
         '<div class="grid stats" id="fcStats"></div>' +
         '<div id="fcRecibos" class="mt"></div>' +
+        '<div class="form-grid mt"><div class="field"><label>Valor contado (Kz)</label><input id="fcContado" inputmode="numeric" placeholder="para conferir com o sistema"></div>' +
+        '<div class="field"><label>Responsável da unidade</label><input id="fcResp" placeholder="quem entregou o caixa"></div></div>' +
         '<div class="field full mt"><label>Observações</label><textarea id="fcObs"></textarea></div>' +
         '<div class="form-actions">' +
           '<button class="btn btn-light" id="fcImprimir">Imprimir</button>' +
@@ -1020,7 +1034,13 @@
       '<div class="card"><div class="card-head"><h3>Fechos guardados</h3></div><div id="fcGuardados"></div></div>';
   };
   V.renderFechoResumo = function (ymd, funcionario, unidade) {
-    var r = V._resumoCaixa(ymd, funcionario, unidade);
+    var r = V._resumoCaixa(ymd, funcionario, unidade), res = D.resultado(ymd, ymd, unidade).totais;
+    var hu = document.getElementById("fcUnidades");
+    if (hu) hu.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Unidade</th><th class="text-right">Receita bruta</th><th class="text-right">Saídas</th><th class="text-right">Saldo</th><th>Estado do dia</th></tr></thead><tbody>' +
+      D.fechosPorUnidade(ymd).filter(function (x) { return !unidade || x.unidade === unidade; }).map(function (x) {
+        var est = x.fecho ? '<span class="badge">Fechado</span> <small>' + U.esc((x.fecho.fechadoPor || "") + " · " + U.dataHoraPT(x.fecho.fechadoEm)) + "</small>" : x.n ? '<span class="badge gold">Por fechar</span>' : '<span class="badge off">Sem movimento</span>';
+        if (x.pendente) est += ' <span class="badge danger">Falta fechar ' + U.dataPT(x.pendente) + "</span>";
+        return "<tr><td>" + U.esc(x.unidade) + "</td><td class='text-right num'>" + U.moeda(x.totais.entradas) + "</td><td class='text-right num'>" + U.moeda(x.totais.saidas) + "</td><td class='text-right num'>" + U.moeda(x.totais.saldo) + "</td><td>" + est + "</td></tr>"; }).join("") + "</tbody></table></div>";
     var stats = document.getElementById("fcStats");
     // Uma coluna por forma de pagamento CONFIGURADA (ex.: Transferência,
     // Depósito), mais "Outras formas", total e nº de recibos.
@@ -1030,6 +1050,7 @@
       formas.map(function (f) { return V._stat(f, U.moeda(r.totais[f] || 0)); }).join("") +
       V._stat("Outras formas", U.moeda(r.totais["Outras"] || 0)) +
       V._stat("Total geral", U.moeda(r.totalGeral)) +
+      V._stat("Despesas, bónus e devoluções", U.moeda(res.saidas)) + V._stat("Saldo líquido", U.moeda(res.saldo)) +
       V._stat("Nº de recibos", r.recibos.length);
     var host = document.getElementById("fcRecibos");
     if (!host) return;
@@ -1054,15 +1075,16 @@
     if (!list.length) { host.innerHTML = C.empty("", "Ainda não há fechos guardados."); return; }
     var admin = !window.MidasPerfil || window.MidasPerfil.direccao();
     var rows = list.map(function (f) {
-      return "<tr><td>" + U.dataPT(f.data) + "</td><td>" + U.esc(f.unidade || "Todas") + "</td><td>" + U.esc(f.funcionario) + "</td>" +
+      var reab = f.estado === "reaberto";
+      return "<tr><td>" + U.dataPT(f.data) + "</td><td>" + U.esc(f.unidade || "Todas") + "</td><td>" + (reab ? '<span class="badge gold">Reaberto</span><br><small>' + U.esc(f.reabertoPor + ": " + f.motivoReabertura) + "</small>" : '<span class="badge">Fechado</span>') + "</td><td>" + U.esc(f.funcionario) + "</td>" +
         "<td class='text-right num'>" + U.moeda(f.totalGeral) + "</td><td>" + (f.numRecibos || 0) + "</td>" +
-        "<td><small>" + U.esc(f.fechadoPor || "") + "</small></td>" +
+        "<td>" + (f.contado == null ? "—" : f.diferenca ? "Diferença " + U.moeda(f.diferenca) : "Confere") + "</td><td><small>" + U.esc(f.fechadoPor || "") + "<br>" + U.esc(f.fechadoEm ? U.dataHoraPT(f.fechadoEm) : "") + "</small></td>" +
         '<td><div class="row-actions"><button class="btn btn-light btn-sm" data-fecho-print="' + f.id + '">Imprimir</button>' +
         '<button class="btn btn-gold btn-sm" data-fecho-pdf="' + f.id + '">PDF</button>' +
-        (admin ? '<button class="btn btn-danger btn-sm" data-fecho-del="' + f.id + '">Eliminar</button>' : "") +
+        (admin && !reab ? '<button class="btn btn-light btn-sm" data-fecho-del="' + f.id + '">Reabrir</button>' : "") +
         "</div></td></tr>";
     }).join("");
-    host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Data</th><th>Unidade</th><th>Funcionário</th><th class="text-right">Total</th><th>Recibos</th><th>Fechado por</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+    host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Data</th><th>Unidade</th><th>Estado</th><th>Funcionário</th><th class="text-right">Total</th><th>Recibos</th><th>Conferência</th><th>Fechado por</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
   };
 
   /* =======================================================================
@@ -1138,6 +1160,7 @@
           '<option value="porFuncionario">Por funcionário</option>' +
           '<option value="porPeriodo">Estudantes por período</option>' +
           '<option value="porUnidade">Estudantes por unidade</option>' +
+          '<option value="resultado">Resultado: receita, despesas e saldo líquido</option>' +
           '<option value="receitasUnidade">Receitas por unidade</option>' +
           '<option value="numeracao">Recibos anulados e números em falta</option>' +
           '<option value="dividas">Dívidas vencidas</option>' +
@@ -1189,6 +1212,15 @@
         }),
         totals: ["", "", "", "", "", "TOTAL", U.moeda(tot)]
       };
+    }
+    if (tipo === "resultado") {
+      var rs = D.resultado(de, ate, ""), ks = [["Receita bruta", "entradas", 1], ["Despesas", "despesas", -1], ["Bónus de indicação", "bonus", -1], ["Devoluções", "devolucoes", -1]];
+      var us = D.db().unidades.slice(); rs.movimentos.forEach(function (m) { if (us.indexOf(m.unidade) < 0) us.push(m.unidade); });
+      var pu = us.map(function (u) { return D.resultado(de, ate, u).totais; });
+      return { titulo: "Resultado do período", sub: rangeTxt, headers: ["Rubrica"].concat(us.map(function (u) { return U.esc(u || "Sem unidade"); }), ["Total (Kz)"]),
+        rows: ks.map(function (k) { return [k[0]].concat(pu.map(function (t) { return U.num(k[2] * t[k[1]]); }), [U.num(k[2] * rs.totais[k[1]])]); })
+          .concat([["Transferências internas (não contam)"].concat(pu.map(function (t) { return U.num(t.transferencias); }), [U.num(rs.totais.transferencias)])]),
+        totals: ["SALDO LÍQUIDO"].concat(pu.map(function (t) { return U.moeda(t.saldo); }), [U.moeda(rs.totais.saldo)]) };
     }
     if (tipo === "receitasUnidade") {
       var byU = {};
@@ -1576,12 +1608,13 @@
       "redefinida aqui a qualquer momento.</p>" +
       '<form id="formNovoUser"><div class="form-grid">' +
         '<div class="field"><label>Nome a mostrar <span class="req">*</span></label><input name="nome" required></div>' +
-        '<div class="field"><label>Nome de utilizador ou email <span class="req">*</span></label>' +
-          '<input name="login" required placeholder="ex.: maria  ou  maria@exemplo.com"></div>' +
+        '<div class="field"><label>Telefone ou email <span class="req">*</span></label>' +
+          '<input name="login" required placeholder="ex.: 923 000 000"></div>' +
         '<div class="field"><label>Senha <span class="req">*</span></label>' +
-          '<input name="password" type="text" required minlength="6" placeholder="mín. 6 caracteres"></div>' +
+          '<input name="password" type="text" required minlength="8" placeholder="mín. 8 caracteres"></div>' +
         '<div class="field"><label>Perfil</label><select name="perfil">' +
           U.optionList(V.PERFIS, "secretaria") + "</select></div>" +
+        '<div class="field"><label>Unidade (obrigatória na Secretaria)</label><select name="unidade"><option value="">—</option>' + U.optionList(D.db().unidades) + "</select></div>" +
       "</div>" +
       '<div class="form-actions"><button type="submit" class="btn btn-primary">Criar utilizador</button></div></form></div>' +
       '<div class="card"><div class="card-head"><h3>Utilizadores</h3>' +

@@ -9,6 +9,7 @@ w.sessionStorage = w.localStorage; w.addEventListener = function () {};
 ["data", "utils"].forEach((f) => require("../js/" + f + ".js"));
 w.MidasCobranca = require("../js/cobranca.js"); w.MidasPrecos = require("../js/precos.js"); w.MidasFinancas = require("../js/financas.js");
 w.MidasRegras = w.MidasRegras || require("../js/regras.js");
+w.MidasModulos = w.MidasModulos || require("../js/modulos.js");
 require("../js/academico-data.js");
 const D = w.MidasData;
 

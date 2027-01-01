@@ -56,11 +56,13 @@
 
     // ---- Pagamentos ----
     var faltasValor = colocacoes.reduce(function (s, c) { return s + c.faltasACobrar; }, 0);
+    var dividaPraticas = (o.praticas || []).reduce(function (s, p) { return s + p.divida; }, 0);
     var estadoPag = plano.emAtraso > 0 ? "Em atraso" : plano.aguardarConfirmacao > 0 ? "A aguardar confirmação"
-      : (plano.dividaMultas + faltasValor) > 0 ? "Valores por pagar" : "Em dia";
+      : (plano.dividaMultas + faltasValor + dividaPraticas) > 0 || (o.conta && o.conta.vencida > 0) ? "Valores por pagar" : "Em dia";
     var pagamentos = {
       estado: estadoPag,
-      total: plano.total + faltasValor,
+      total: plano.total + faltasValor + dividaPraticas,
+      praticas: (o.praticas || []).reduce(function (l, p) { return l.concat(p.itens.map(function (i) { return { modulo: p.modulo, competencia: i.competencia, estado: i.estado, valor: i.valor }; })); }, []),
       dividaMensalidades: plano.dividaMensalidades,
       dividaMultas: plano.dividaMultas,
       dividaFaltas: faltasValor,
@@ -110,7 +112,12 @@
       .map(function (a) { return { id: a.id, titulo: a.titulo || "", texto: a.texto || "", data: a.data || a.criadoEm || "", lido: lidos.indexOf(a.id) >= 0 }; })
       .sort(function (a, b) { return a.data < b.data ? 1 : -1; });
 
+    var DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+    var horario = regs.filter(function (r) { return r.tipo === "horario" && r.turma === est.turma; }).map(function (h) { return { dia: h.dia, inicio: h.inicio, fim: h.fim, disciplina: h.disciplina || "", professor: h.professor || "", sala: h.sala || "" }; })
+      .sort(function (a, b) { return (DIAS.indexOf(a.dia) - DIAS.indexOf(b.dia)) || (a.inicio < b.inicio ? -1 : 1); });
+    var indicacoes = regs.filter(function (r) { return r.tipo === "indicacao" && r.quemIndicouId === est.id && !r.anulado; }).map(function (r) { return { indicado: String(r.indicado || "").split(" ")[0], estado: r.estado || "Pendente", valor: Number(r.valorBonus) || 0 }; });
     return {
+      horario: horario, indicacoes: indicacoes, modulosFeitos: (est.historicoModulos || []).map(function (h) { return { de: h.de, para: h.para, em: h.em }; }),
       estudante: {
         nome: est.nome || "", numero: est.matricula || "", curso: est.curso || "", unidade: est.unidade || "",
         horario: est.periodo || "", turma: est.turma || "", modulo: est.modulo || "", geracao: est.geracao || "",

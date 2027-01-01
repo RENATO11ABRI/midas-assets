@@ -7,6 +7,7 @@ w.sessionStorage = w.localStorage; w.addEventListener = function () {};
 ["data", "utils"].forEach((f) => require("../js/" + f + ".js"));
 w.MidasCobranca = require("../js/cobranca.js"); w.MidasPrecos = require("../js/precos.js"); w.MidasFinancas = require("../js/financas.js");
 w.MidasRegras = w.MidasRegras || require("../js/regras.js");
+w.MidasModulos = w.MidasModulos || require("../js/modulos.js");
 ["academico-data", "perfis", "precos-app"].forEach((f) => require("../js/" + f + ".js"));
 const D = w.MidasData; w.MidasPerfil._forcado = { perfil: "admin", nome: "TESTE", unidade: "" };
 const dia = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);

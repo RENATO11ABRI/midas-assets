@@ -242,7 +242,7 @@
       v = String(v);
       // Anti-injeção de fórmulas (CSV injection): neutraliza células que comecem
       // por = + - @ (tab/CR) — o Excel executá-las-ia como fórmula.
-      if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+      if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v)) v = "'" + v;
       if (/[";\n]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
       return v;
     },

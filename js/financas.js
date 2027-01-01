@@ -79,25 +79,29 @@
     (o.pagamentos || []).forEach(function (p) {
       if (!cabe(p.data, p.unidade)) return;
       var base = { data: p.data, unidade: p.unidade || "", forma: p.formaPagamento || "", ref: p.recibo || p.id, quem: p.funcionario || "", estudanteId: p.estudanteId || "", descricao: (p.estudanteNome || "") + " · " + (p.emolumento || "") };
-      if (p.anulado) m.push(Object.assign(base, { tipo: "anulado", valor: 0, valorOriginal: num(p.valorOriginal) }));
+      if (p.anulado) m.push(Object.assign(base, { tipo: "anulado", valor: 0, valorOriginal: num(p.valorOriginal) || num(p.valorPago) }));
       else m.push(Object.assign(base, { tipo: confirmado(p) ? "entrada" : "por_confirmar", valor: num(p.valorPago) }));
     });
     (o.registos || []).forEach(function (r) {
+      if (r.anulado) return; // um movimento anulado fica no histórico e não conta
+      // Dinheiro já recebido que muda de sítio (caixa → banco): não é receita nem despesa.
+      if (r.tipo === "transferencia" && cabe(r.data, r.unidade)) m.push({ data: r.data, tipo: "transferencia", valor: num(r.valor), unidade: r.unidade || "", forma: (r.origem || "") + " → " + (r.destino || ""), ref: r.comprovativo || "Transferência interna", quem: r.criadoPor || "", descricao: "Transferência interna" });
       if (r.tipo === "despesa" && cabe(r.data, r.unidade)) m.push({ data: r.data, tipo: "despesa", valor: num(r.valor), unidade: r.unidade || "", forma: r.forma || "", ref: r.comprovativo || "Despesa", quem: r.criadoPor || "", descricao: (r.categoria || "") + " · " + (r.descricao || "") });
       if (r.tipo === "devolucao" && cabe(r.data, r.unidade)) m.push({ data: r.data, tipo: "devolucao", valor: num(r.valor), unidade: r.unidade || "", forma: r.forma || "", ref: r.reciboOrigem || "Devolução", quem: r.autorizadoPor || "", estudanteId: r.estudanteId || "", descricao: "Devolução · " + (r.motivo || "") });
-      if (r.tipo === "indicacao" && r.estado === "Pago" && cabe(r.dataPagamento, r.unidade)) m.push({ data: r.dataPagamento, tipo: "bonus", valor: num(r.valorBonus), unidade: r.unidade || "", forma: r.forma || "", ref: "Indicação", quem: r.pagoPor || r.criadoPor || "", descricao: "Bónus de indicação" });
+      if (r.tipo === "indicacao" && r.estado === "Pago" && cabe(r.dataPagamento, r.unidade)) m.push({ data: r.dataPagamento, tipo: "bonus", valor: num(r.valorBonus), unidade: r.unidade || "", forma: r.forma || "", ref: "Indicação", quem: r.pagoPor || r.criadoPor || "", descricao: "Bónus de indicação · " + (r.quemIndicou || "") + " → " + (r.indicado || ""), comprovativo: r.comprovativo || "" });
     });
     m.sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; });
     return m;
   }
   function caixa(movs) {
-    var t = { entradas: 0, porConfirmar: 0, despesas: 0, devolucoes: 0, bonus: 0, anuladosOriginal: 0, saldo: 0, porUnidade: {}, porForma: {}, porDia: {} };
+    var t = { entradas: 0, porConfirmar: 0, despesas: 0, devolucoes: 0, bonus: 0, transferencias: 0, anuladosOriginal: 0, saldo: 0, porUnidade: {}, porForma: {}, porDia: {} };
     (movs || []).forEach(function (x) {
       var u = x.unidade || "—";
       var pu = t.porUnidade[u] = t.porUnidade[u] || { entradas: 0, saidas: 0, porConfirmar: 0 };
       var pd = t.porDia[dia(x.data)] = t.porDia[dia(x.data)] || { entradas: 0, saidas: 0 };
       if (x.tipo === "entrada") { t.entradas += x.valor; pu.entradas += x.valor; pd.entradas += x.valor; t.porForma[x.forma || "—"] = (t.porForma[x.forma || "—"] || 0) + x.valor; }
       else if (x.tipo === "por_confirmar") { t.porConfirmar += x.valor; pu.porConfirmar += x.valor; }
+      else if (x.tipo === "transferencia") t.transferencias += x.valor;
       else if (x.tipo === "anulado") t.anuladosOriginal += num(x.valorOriginal);
       else {
         if (x.tipo === "despesa") t.despesas += x.valor; else if (x.tipo === "devolucao") t.devolucoes += x.valor; else t.bonus += x.valor;
@@ -107,6 +111,21 @@
     t.saidas = t.despesas + t.devolucoes + t.bonus;
     t.saldo = t.entradas - t.saidas;
     return t;
+  }
+
+  /* ---- Programa de indicação ------------------------------------------------ */
+  // Pendente → Aprovada (Direcção, com a inscrição do indicado confirmada) → Paga (sai do caixa).
+  function validarIndicacao(r, todas) {
+    if (!String(r.quemIndicou || "").trim()) return "Indique quem indicou.";
+    if (!r.indicadoId && !String(r.indicado || "").trim()) return "Indique o estudante indicado.";
+    if (!(num(r.valorBonus) > 0)) return "O bónus tem de ser maior que zero.";
+    if (r.quemIndicouId && r.quemIndicouId === r.indicadoId) return "Ninguém se pode indicar a si próprio.";
+    var rep = (todas || []).filter(function (x) { return x.tipo === "indicacao" && !x.anulado && x.id !== r.id && r.indicadoId && x.indicadoId === r.indicadoId; })[0];
+    return rep ? "Este estudante já tem uma indicação registada (" + rep.quemIndicou + "). Só há um bónus por inscrição." : "";
+  }
+  function podeAprovarIndicacao(r, inscricaoConfirmada) {
+    if (r.estado && r.estado !== "Pendente") return "Esta indicação já está " + String(r.estado).toLowerCase() + ".";
+    return inscricaoConfirmada ? "" : "A inscrição do estudante indicado ainda não está confirmada.";
   }
 
   /* ---- Reconciliação: somas por caminhos diferentes têm de dar o mesmo ---- */
@@ -151,6 +170,7 @@
 
   return {
     estadoPagamento: estadoPagamento, tituloDocumento: tituloDocumento, anular: anular, repetido: repetido,
-    movimentos: movimentos, caixa: caixa, reconciliar: reconciliar, precoDoCurso: precoDoCurso, saldoStock: saldoStock
+    movimentos: movimentos, caixa: caixa, reconciliar: reconciliar, precoDoCurso: precoDoCurso, saldoStock: saldoStock,
+    validarIndicacao: validarIndicacao, podeAprovarIndicacao: podeAprovarIndicacao
   };
 });

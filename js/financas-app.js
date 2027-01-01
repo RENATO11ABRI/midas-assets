@@ -18,15 +18,15 @@
   /* ======================= Regras ligadas aos dados ======================= */
   D.estadoPagamento = F.estadoPagamento;
 
+  // Uma só regra de anulação (data.js); aqui só se confere quem a pode fazer.
+  var _anularBase = D.anularPagamento;
   D.anularPagamento = function (id, motivo) {
     var p = D.pagamentoById(id);
-    if (!p) throw new Error("Pagamento não encontrado.");
-    if (!P.e("admin", "directora", "secretaria")) throw new Error("Este perfil não anula pagamentos.");
-    if (!P.daMinhaUnidade(p.unidade)) throw new Error("Este pagamento é de outra unidade.");
-    if (D.diaFechadoPara && D.diaFechadoPara(p.data, p.unidade || "") && !P.direccao()) throw new Error("O caixa desse dia já está fechado. Só a Direcção pode anular.");
-    var o = F.anular(p, motivo, autor(), D.now());
-    return D.savePagamento(o);
+    if (!P.e("admin", "directora", "secretaria")) return { error: "Este perfil não anula pagamentos." };
+    if (p && !P.daMinhaUnidade(p.unidade)) return { error: "Este pagamento é de outra unidade." };
+    return _anularBase.call(D, id, motivo);
   };
+  function todosPagamentos() { return D.pagamentos(); }
 
   // Registo de pagamentos: recusa repetidos e mensalidades de cursos sem preço.
   var _criar = D.criarPagamento;
@@ -50,10 +50,43 @@
   // Caixa de um intervalo (a Secretaria só vê a sua unidade).
   D.caixaPeriodo = function (de, ate, unidade) {
     if (P.atual() === "secretaria" && P.unidade()) unidade = P.unidade();
-    var movs = F.movimentos({ pagamentos: D.pagamentos(), registos: D.registos(), de: de, ate: ate, unidade: unidade });
+    var movs = F.movimentos({ pagamentos: todosPagamentos(), registos: D.registos(), de: de, ate: ate, unidade: unidade });
     return { movimentos: movs, totais: F.caixa(movs) };
   };
-  D.reconciliacao = function () { return F.reconciliar({ pagamentos: D.pagamentos(), registos: D.registos() }); };
+  D.resultado = function (de, ate, unidade) {
+    var movs = F.movimentos({ pagamentos: todosPagamentos(), registos: D.registos(), de: de, ate: ate, unidade: unidade });
+    return { movimentos: movs, totais: F.caixa(movs) };
+  };
+  /* Fecho diário de UMA unidade: confere, guarda quem e quando, e não mexe nas outras. */
+  D.prepararFecho = function (o) {
+    if (!P.direccao()) return { error: "Só a Direcção fecha o caixa." };
+    if (!o.unidade) return { error: "Escolha a unidade." };
+    if (o.data > hoje()) return { error: "A data não pode ser no futuro." };
+    var total = !o.funcionario;
+    if (total && D.caixaDiaFechado(o.data, o.unidade)) return { error: "Este dia já está fechado." };
+    var r = D.resumoCaixa(o.data, o.funcionario || "", o.unidade), res = D.resultado(o.data, o.data, o.unidade).totais;
+    var porConf = r.recibos.filter(function (p) { return p.confirmado === false; });
+    if (porConf.length) return { error: porConf.length + " pagamento(s) por confirmar. Confirme ou anule antes de fechar." };
+    var temContado = o.contado !== "" && o.contado != null, contado = temContado ? Number(String(o.contado).replace(/\s/g, "").replace(",", ".")) : null;
+    if (temContado && isNaN(contado)) return { error: "O valor contado não é um número." };
+    var dif = temContado ? contado - r.totalGeral : null;
+    if (dif && String(o.observacoes || "").trim().length < 5) return { error: "O valor contado difere " + kz(dif) + " do sistema. Explique a diferença nas observações." };
+    var a = D.auth() || {}, antes = D.fechos().filter(function (f) { return f.data === o.data && f.unidade === o.unidade && f.estado === "reaberto"; }).length;
+    return { dados: { data: o.data, unidade: o.unidade, funcionario: o.funcionario || "Todos", totais: r.totais, porEmol: r.porEmol, porFunc: r.porFunc, totalGeral: r.totalGeral, numRecibos: r.recibos.length,
+      recibos: r.recibos.map(function (p) { return { recibo: p.recibo, estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
+      resultado: { entradas: res.entradas, despesas: res.despesas, devolucoes: res.devolucoes, bonus: res.bonus, transferencias: res.transferencias, saldo: res.saldo },
+      contado: contado, diferenca: dif, responsavel: o.responsavel || "", observacoes: o.observacoes || "", estado: "fechado", fechadoPor: a.nome || a.user || autor(), fechadoEm: U.agoraISO ? U.agoraISO() : D.now(), versao: antes + 1 } };
+  };
+  D.fecharCaixa = function (o) { var r = D.prepararFecho(o); return r.error ? r : { fecho: D.saveFecho(r.dados) }; };
+  D.reabrirFechoDireccao = function (id, motivo) { return P.direccao() ? D.reabrirFecho(id, motivo) : { error: "Só a Direcção reabre um fecho." }; };
+  // Situação de cada unidade num dia: fechada, aberta ou sem movimento.
+  D.fechosPorUnidade = function (ymd) {
+    return unidades().map(function (u) {
+      var t = D.resultado(ymd, ymd, u), f = D.fechos().filter(function (x) { return x.data === ymd && x.estado !== "reaberto" && (!x.unidade || x.unidade === u) && (!x.funcionario || x.funcionario === "Todos"); })[0];
+      return { unidade: u, totais: t.totais, n: t.movimentos.length, fecho: f || null, pendente: D.caixaBloqueado(u) };
+    });
+  };
+  D.reconciliacao = function () { return F.reconciliar({ pagamentos: todosPagamentos(), registos: D.registos() }); };
 
   // Preços por curso: guarda o valor anterior, quem mudou e quando.
   D.definirPrecosCurso = function (cursoId, novos) {
@@ -156,10 +189,17 @@
         var jaDev = D.registos("devolucao").filter(function (r) { return r.estudanteId === o.estudanteId; }).reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
         return o.valor > pago - jaDev ? "Não se pode devolver mais do que o estudante pagou e ainda não foi devolvido (" + kz(pago - jaDev) + ")." : "";
       } },
-    indicacao: { titulo: "Registar indicação", defaults: function () { return { data: hoje(), estado: "Pendente", valorBonus: D.cfgAcademico().bonusIndicacao || "", unidade: P.unidade() || "" }; }, campos: [
-      { k: "estudanteId", label: "Quem indicou", type: "select", req: true, options: estOps }, { k: "indicado", label: "Nome de quem foi indicado", req: true },
-      { k: "data", label: "Data da inscrição indicada", type: "date", req: true }, { k: "unidade", label: "Unidade", type: "select", req: true, options: selUnidade },
-      { k: "valorBonus", label: "Bónus (Kz)", type: "number", req: true, help: "Valor definido pela Direcção para este período." }] },
+    indicacao: { titulo: "Registar indicação", defaults: function () { return { data: hoje(), estado: "Pendente", valorBonus: D.cfgAcademico().bonusIndicacao || "" }; }, campos: [
+      { k: "quemIndicou", label: "Quem indicou", req: true, help: "Nome, ou n.º de estudante se for nosso estudante." }, { k: "contactoIndicou", label: "Telefone de quem indicou" },
+      { k: "indicadoId", label: "Estudante indicado", type: "select", req: true, options: estOps, help: "A unidade e o curso vêm da ficha do estudante." },
+      { k: "data", label: "Data", type: "date", req: true }, { k: "evidencia", label: "Evidência", req: true, help: "Ex.: mensagem de WhatsApp, cupão, declaração na ficha." },
+      { k: "valorBonus", label: "Bónus (Kz)", type: "number", req: true, help: "Valor definido pela Direcção para este período." }],
+      validar: function (o) { completarIndicacao(o); return F.validarIndicacao(o, D.registos("indicacao")); } },
+    transferencia: { titulo: "Transferência interna", defaults: defUn, campos: [
+      { k: "data", label: "Data", type: "date", req: true }, { k: "unidade", label: "Unidade", type: "select", req: true, options: selUnidade },
+      { k: "valor", label: "Valor (Kz)", type: "number", req: true }, { k: "origem", label: "De onde sai", req: true, help: "Ex.: caixa do Zango 2" }, { k: "destino", label: "Para onde vai", req: true, help: "Ex.: conta bancária" },
+      { k: "comprovativo", label: "N.º do talão de depósito" }],
+      validar: function (o) { return o.valor > 0 ? "" : "O valor tem de ser maior que zero."; } },
     stock_item: { titulo: "Artigo de stock", defaults: function () { return { unidade: P.unidade() || "", minimo: 0 }; }, campos: [
       { k: "nome", label: "Artigo", req: true }, { k: "unidade", label: "Unidade", type: "select", req: true, options: selUnidade },
       { k: "minimo", label: "Quantidade mínima (alerta)", type: "number" }] },
@@ -176,6 +216,11 @@
   function novo(tipo) {
     abrir(SPEC[tipo], null, function (o) {
       o.tipo = tipo;
+      if (tipo === "indicacao") completarIndicacao(o);
+      if (["despesa", "devolucao", "transferencia"].indexOf(tipo) >= 0) {
+        var un = tipo === "devolucao" ? (D.estudanteById(o.estudanteId) || {}).unidade : o.unidade;
+        if (D.diaFechadoPara(o.data, un)) throw new Error("O caixa desse dia em " + un + " já está fechado. A Direcção tem de o reabrir primeiro.");
+      }
       if (tipo === "devolucao") { var e = D.estudanteById(o.estudanteId); o.unidade = e ? e.unidade : ""; o.autorizadoPor = autor(); }
       if (tipo === "stock_mov") { var it = D.registoById(o.itemId); o.unidade = it ? it.unidade : ""; }
       D.saveRegisto(o);
@@ -183,6 +228,37 @@
   }
 
   V._fin = { abrir: abrir, tabela: tabela, cartao: cartao, btn: btn, badge: badge, kz: kz, estOps: estOps, unidades: unidades, hoje: hoje, autor: autor };
+  /* ---- Indicações: aprovar e pagar ---- */
+  function completarIndicacao(o) {
+    var e = D.estudanteById(o.indicadoId); if (e) { o.indicado = e.nome; o.unidade = e.unidade || ""; o.curso = e.curso || ""; }
+    var q = D.estudantes().filter(function (x) { return x.matricula && norm(x.matricula) === norm(o.quemIndicou); })[0]; if (q) { o.quemIndicouId = q.id; o.quemIndicou = q.nome + " (" + q.matricula + ")"; }
+    return o;
+  }
+  D.registarIndicacao = function (o) { o = Object.assign({ tipo: "indicacao", data: hoje(), estado: "Pendente", valorBonus: D.cfgAcademico().bonusIndicacao }, o); completarIndicacao(o); var e = F.validarIndicacao(o, D.registos("indicacao")); return e ? { error: e } : { registo: D.saveRegisto(o) }; };
+  D.aprovarIndicacao = function (id) {
+    var r = D.registoById(id); if (!P.direccao()) return { error: "Só a Direcção aprova indicações." };
+    var i = D.pagoPor(r.indicadoId, ["inscri"]), e = F.podeAprovarIndicacao(r, i.confirmado > 0); if (e) return { error: e };
+    r.estado = "Aprovada"; r.aprovadoPor = autor(); r.aprovadoEm = D.now(); return { registo: D.saveRegisto(r) };
+  };
+  D.pagarIndicacao = function (id, o) {
+    var r = D.registoById(id); if (!P.direccao()) return { error: "Só a Direcção paga bónus." };
+    if (r.estado !== "Aprovada") return { error: "A indicação tem de estar aprovada antes de ser paga." };
+    if (!o.forma || !String(o.comprovativo || "").trim()) return { error: "Indique como foi pago e o n.º do comprovativo." };
+    var dt = o.data || hoje(); if (dt > hoje()) return { error: "A data não pode ser no futuro." };
+    if (D.diaFechadoPara(dt, r.unidade)) return { error: "O caixa desse dia em " + r.unidade + " já está fechado." };
+    r.estado = "Pago"; r.dataPagamento = dt; r.pagoPor = autor(); r.forma = o.forma; r.comprovativo = o.comprovativo; return { registo: D.saveRegisto(r) };
+  };
+  // Despesas, devoluções, transferências e bónus não se apagam: anulam-se com motivo.
+  D.anularMovimento = function (id, motivo) {
+    var r = D.registoById(id); motivo = String(motivo || "").trim();
+    if (!r || r.anulado) return { error: "Movimento não encontrado ou já anulado." };
+    if (!P.direccao()) return { error: "Só a Direcção anula movimentos." };
+    if (motivo.length < 5) return { error: "Escreva o motivo da anulação." };
+    if (D.diaFechadoPara(r.tipo === "indicacao" ? (r.dataPagamento || r.data) : r.data, r.unidade)) return { error: "O caixa desse dia já está fechado. Reabra o fecho antes de anular." };
+    r.anulado = true; r.motivoAnulacao = motivo; r.anuladoPor = autor(); r.anuladoEm = D.now(); return { registo: D.saveRegisto(r) };
+  };
+  function valorMov(r) { return r.anulado ? '<span class="num"><s>' + kz(r.valor != null ? r.valor : r.valorBonus) + "</s></span><br><small>" + U.esc("Anulado: " + r.motivoAnulacao + " (" + r.anuladoPor + ")") + "</small>" : '<span class="num">' + kz(r.valor != null ? r.valor : r.valorBonus) + "</span>"; }
+  function btnAnular(r) { return P.direccao() && !r.anulado ? btn("Anular", "anular-mov", r.id) : ""; }
 
   /* ---- Abas ---- */
   var ABA = {
@@ -193,51 +269,56 @@
       var filtros = sec ? '<p class="help">Totais de hoje da unidade ' + U.esc(P.unidade() || "") + ".</p>" :
         '<div class="fin-filtros"><label>De <input type="date" id="finDe" value="' + st.de + '"></label><label>Até <input type="date" id="finAte" value="' + st.ate + '"></label>' +
         '<label>Unidade <select id="finUn"><option value="">Todas</option>' + unidades().map(function (u) { return '<option' + (u === st.unidade ? " selected" : "") + ">" + U.esc(u) + "</option>"; }).join("") + "</select></label></div>";
-      var kpis = '<div class="fin-kpis">' + kpi("Entradas confirmadas", kz(t.entradas), "", "ok") + kpi("Por confirmar", kz(t.porConfirmar), "ainda não contam", "warn") +
-        kpi("Saídas", kz(t.saidas), "despesas " + kz(t.despesas) + " · devoluções " + kz(t.devolucoes) + " · bónus " + kz(t.bonus)) + kpi("Saldo do período", kz(t.saldo), "", "navy") + "</div>";
+      var kpis = '<div class="fin-kpis">' + kpi("Receita bruta (confirmada)", kz(t.entradas), "", "ok") + kpi("Por confirmar", kz(t.porConfirmar), "ainda não contam", "warn") +
+        kpi("Saídas", kz(t.saidas), "despesas " + kz(t.despesas) + " · devoluções " + kz(t.devolucoes) + " · bónus " + kz(t.bonus)) + kpi("Saldo líquido", kz(t.saldo), t.transferencias ? "transferências internas " + kz(t.transferencias) + ", não contam" : "", "navy") + "</div>";
       if (sec) return filtros + kpis;
       var rec = D.reconciliacao(), difs = rec.diferencas;
       var conf = rec.ok ? badge("Conferência geral: 0 Kz de diferença", "ok") :
         badge("Conferência geral: há diferenças", "err") + ' <span class="help">' + U.esc(Object.keys(difs).filter(function (k) { return difs[k]; }).map(function (k) { return k + ": " + difs[k]; }).concat(rec.recibosRepetidos.length ? ["recibos repetidos: " + rec.recibosRepetidos.join(", ")] : []).join(" · ")) + "</span>";
       var porUn = Object.keys(t.porUnidade).sort().map(function (u) { var x = t.porUnidade[u]; return [U.esc(u), '<span class="num">' + kz(x.entradas) + "</span>", '<span class="num">' + kz(x.porConfirmar) + "</span>", '<span class="num">' + kz(x.saidas) + "</span>", '<strong class="num">' + kz(x.entradas - x.saidas) + "</strong>"]; });
-      var NOME = { entrada: ["Entrada", "ok"], por_confirmar: ["Por confirmar", "warn"], despesa: ["Despesa", "off"], devolucao: ["Devolução", "off"], bonus: ["Bónus", "off"], anulado: ["Anulado", "err"] };
+      var NOME = { entrada: ["Entrada", "ok"], por_confirmar: ["Por confirmar", "warn"], despesa: ["Despesa", "off"], devolucao: ["Devolução", "off"], bonus: ["Bónus", "off"], transferencia: ["Transferência interna", "info"], anulado: ["Anulado", "err"] };
       var movs = r.movimentos.slice(0, 200).map(function (m) {
         return [U.esc(U.dataPT ? U.dataPT(m.data) : m.data), badge(NOME[m.tipo][0], NOME[m.tipo][1]), U.esc(m.ref || ""), U.esc(m.descricao || ""), U.esc(m.unidade || ""), U.esc(m.forma || ""), U.esc(m.quem || ""),
-          '<span class="num">' + (m.tipo === "anulado" ? "<s>" + kz(m.valorOriginal) + "</s>" : (m.tipo === "entrada" || m.tipo === "por_confirmar" ? "" : "− ") + kz(m.valor)) + "</span>"];
+          '<span class="num">' + (m.tipo === "anulado" ? "<s>" + kz(m.valorOriginal) + "</s>" : (m.tipo === "entrada" || m.tipo === "por_confirmar" || m.tipo === "transferencia" ? "" : "− ") + kz(m.valor)) + "</span>"];
       });
       return filtros + kpis + '<p style="margin:0 0 14px">' + conf + "</p>" +
         cartao("Por unidade", tabela(["Unidade", "Entradas", "Por confirmar", "Saídas", "Saldo"], porUn, "Sem movimentos neste período.")) +
         cartao("Movimentos (de onde vem cada valor)", tabela(["Data", "Tipo", "Documento", "Descrição", "Unidade", "Forma", "Responsável", "Valor"], movs, "Sem movimentos neste período."), btn("Exportar", "exportar"));
     },
     pagamentos: function () {
-      var l = D.pagamentos().filter(function (p) { return P.daMinhaUnidade(p.unidade); }).slice().sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; }).slice(0, 150).map(function (p) {
+      var l = todosPagamentos().filter(function (p) { return P.daMinhaUnidade(p.unidade); }).sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; }).slice(0, 150).map(function (p) {
         var e = F.estadoPagamento(p), b = e === "anulado" ? badge("Anulado", "err") : e === "provisorio" ? badge("Talão provisório", "warn") : badge("Recibo", "ok");
         var ac = btn("Ver", "ver", p.id) + (e !== "anulado" && P.e("admin", "directora", "secretaria") ? " " + btn("Anular", "anular", p.id) : "");
         return [U.esc(U.dataPT ? U.dataPT(p.data) : p.data), U.esc(p.recibo || ""), U.esc(p.estudanteNome || ""), U.esc(p.emolumento || ""), U.esc(p.unidade || ""), b,
-          '<span class="num">' + (e === "anulado" ? "<s>" + kz(p.valorOriginal) + "</s>" : kz(p.valorPago)) + "</span>", e === "anulado" ? U.esc(p.motivoAnulacao + " (" + p.anuladoPor + ")") : ac];
+          '<span class="num">' + (e === "anulado" ? "<s>" + kz(p.valorOriginal || p.valorPago) + "</s>" : kz(p.valorPago)) + "</span>", e === "anulado" ? U.esc(p.motivoAnulacao + " (" + p.anuladoPor + ")") : ac];
       });
       return cartao("Últimos pagamentos", tabela(["Data", "N.º", "Estudante", "Emolumento", "Unidade", "Estado", "Valor", ""], l, "Sem pagamentos.")) +
         '<p class="help">Um pagamento nunca se apaga: anula-se com motivo. O número mantém-se e o valor original fica guardado.</p>';
     },
     despesas: function () {
       var l = meus("despesa").sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; }).map(function (r) {
-        return [U.esc(U.dataPT ? U.dataPT(r.data) : r.data), U.esc(r.unidade), U.esc(r.categoria), U.esc(r.descricao), U.esc(r.forma), U.esc(r.comprovativo || "—"), U.esc(r.criadoPor || ""), '<span class="num">' + kz(r.valor) + "</span>"];
+        return [U.esc(U.dataPT ? U.dataPT(r.data) : r.data), U.esc(r.unidade), U.esc(r.categoria), U.esc(r.descricao), U.esc(r.forma), U.esc(r.comprovativo || "—"), U.esc(r.criadoPor || ""), valorMov(r), btnAnular(r)];
       });
-      return cartao("Despesas", tabela(["Data", "Unidade", "Categoria", "Descrição", "Forma", "Comprovativo", "Registou", "Valor"], l, "Sem despesas registadas."), btn("Registar despesa", "novo-despesa", "", "btn-primary"));
+      return cartao("Despesas", tabela(["Data", "Unidade", "Categoria", "Descrição", "Forma", "Comprovativo", "Registou", "Valor", ""], l, "Sem despesas registadas."), btn("Registar despesa", "novo-despesa", "", "btn-primary")) +
+        cartao("Transferências internas", tabela(["Data", "Unidade", "De", "Para", "Talão", "Registou", "Valor", ""], meus("transferencia").sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; }).map(function (r) {
+          return [U.esc(U.dataPT(r.data)), U.esc(r.unidade), U.esc(r.origem), U.esc(r.destino), U.esc(r.comprovativo || "—"), U.esc(r.criadoPor || ""), valorMov(r), btnAnular(r)]; }), "Sem transferências."), btn("Registar transferência", "novo-transferencia")) +
+        '<p class="help">O depósito de dinheiro já recebido é uma transferência interna: não é receita nem despesa.</p>';
     },
     devolucoes: function () {
       var l = D.registos("devolucao").sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; }).map(function (r) {
-        return [U.esc(U.dataPT ? U.dataPT(r.data) : r.data), U.esc(nomeEst(r.estudanteId)), U.esc(r.unidade || ""), U.esc(r.motivo), U.esc(r.reciboOrigem || "—"), U.esc(r.autorizadoPor || ""), '<span class="num">' + kz(r.valor) + "</span>"];
+        return [U.esc(U.dataPT ? U.dataPT(r.data) : r.data), U.esc(nomeEst(r.estudanteId)), U.esc(r.unidade || ""), U.esc(r.motivo), U.esc(r.reciboOrigem || "—"), U.esc(r.autorizadoPor || ""), valorMov(r), btnAnular(r)];
       });
-      return cartao("Devoluções autorizadas", tabela(["Data", "Estudante", "Unidade", "Motivo", "Recibo de origem", "Autorizou", "Valor"], l, "Sem devoluções."), P.direccao() ? btn("Autorizar devolução", "novo-devolucao", "", "btn-primary") : "");
+      return cartao("Devoluções autorizadas", tabela(["Data", "Estudante", "Unidade", "Motivo", "Recibo de origem", "Autorizou", "Valor", ""], l, "Sem devoluções."), P.direccao() ? btn("Autorizar devolução", "novo-devolucao", "", "btn-primary") : "");
     },
     indicacoes: function () {
       var l = meus("indicacao").sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; }).map(function (r) {
-        return [U.esc(U.dataPT ? U.dataPT(r.data) : r.data), U.esc(nomeEst(r.estudanteId)), U.esc(r.indicado), U.esc(r.unidade || ""), '<span class="num">' + kz(r.valorBonus) + "</span>",
-          r.estado === "Pago" ? badge("Pago em " + (U.dataPT ? U.dataPT(r.dataPagamento) : r.dataPagamento), "ok") : badge("Por pagar", "warn"), r.estado !== "Pago" && P.direccao() ? btn("Marcar como pago", "pagar-bonus", r.id) : ""];
+        var es = r.anulado ? badge("Anulada", "err") : r.estado === "Pago" ? badge("Pago em " + U.dataPT(r.dataPagamento), "ok") : r.estado === "Aprovada" ? badge("Aprovada, por pagar", "info") : badge("Por aprovar", "warn");
+        return [U.esc(U.dataPT(r.data)), U.esc(r.quemIndicou || nomeEst(r.estudanteId)), U.esc(r.indicado), U.esc(r.curso || ""), U.esc(r.unidade || ""), U.esc(r.evidencia || "—"), valorMov(r), es,
+          U.esc([r.aprovadoPor && "aprovou " + r.aprovadoPor, r.pagoPor && "pagou " + r.pagoPor, r.comprovativo].filter(Boolean).join(" · ") || "—"),
+          P.direccao() && !r.anulado ? (r.estado === "Pago" ? "" : r.estado === "Aprovada" ? btn("Pagar", "pagar-bonus", r.id, "btn-primary") + " " : btn("Aprovar", "aprovar-ind", r.id, "btn-primary") + " ") + btnAnular(r) : ""];
       });
-      return cartao("Programa de indicação", tabela(["Data", "Quem indicou", "Indicado", "Unidade", "Bónus", "Estado", ""], l, "Sem indicações."), btn("Registar indicação", "novo-indicacao", "", "btn-primary")) +
-        '<p class="help">O bónus só sai do caixa quando a Direcção o marca como pago. Conta como saída.</p>';
+      return cartao("Programa de indicação", tabela(["Data", "Quem indicou", "Indicado", "Curso", "Unidade", "Evidência", "Bónus", "Estado", "Responsável e comprovativo", ""], l, "Sem indicações."), btn("Registar indicação", "novo-indicacao", "", "btn-primary")) +
+        '<p class="help">O bónus só sai do caixa quando a Direcção o paga. Conta como saída, nunca como desconto na receita. Há um só bónus por inscrição, e só depois de a inscrição estar confirmada.</p>';
     },
     stock: function () {
       var movs = D.registos("stock_mov");
@@ -294,8 +375,8 @@
       onOpen: function () {
         document.getElementById("finCancel").onclick = C.closeModal;
         document.getElementById("finSave").onclick = function () {
-          try { D.anularPagamento(id, document.getElementById("finMotivo").value); }
-          catch (e) { document.getElementById("finErro").textContent = e.message; return; }
+          var r = D.anularPagamento(id, document.getElementById("finMotivo").value);
+          if (r.error) { document.getElementById("finErro").textContent = r.error; return; }
           C.closeModal(); C.toast("Pagamento anulado.", "ok"); V.finRefresh();
         };
       }
@@ -316,7 +397,7 @@
   function exportar() {
     var r = D.caixaPeriodo(st.de, st.ate, st.unidade);
     U.exportCSV("movimentos-" + st.de + "-a-" + st.ate + ".csv", ["Data", "Tipo", "Documento", "Descrição", "Unidade", "Forma", "Responsável", "Valor"],
-      r.movimentos.map(function (m) { return [m.data, m.tipo, m.ref || "", m.descricao || "", m.unidade || "", m.forma || "", m.quem || "", m.tipo === "anulado" ? 0 : (m.tipo === "entrada" || m.tipo === "por_confirmar" ? m.valor : -m.valor)]; }));
+      r.movimentos.map(function (m) { return [m.data, m.tipo, m.ref || "", m.descricao || "", m.unidade || "", m.forma || "", m.quem || "", m.tipo === "anulado" || m.tipo === "transferencia" ? 0 : (m.tipo === "entrada" || m.tipo === "por_confirmar" ? m.valor : -m.valor)]; }));
   }
   function onClick(ev) {
     var t = ev.target.closest("[data-fin-tab]"); if (t) { st.tab = t.getAttribute("data-fin-tab"); V.finRefresh(); return; }
@@ -328,9 +409,14 @@
     else if (a === "preco") definirPreco(id);
     else if (a.indexOf("tp-") === 0) V.tabelaPrecosAccao(a.slice(3), id);
     else if (a === "exportar") exportar();
-    else if (a === "pagar-bonus") C.confirm("Marcar este bónus como pago hoje? Passa a contar como saída do caixa.", function () {
-      var r = D.registoById(id); r.estado = "Pago"; r.dataPagamento = hoje(); r.pagoPor = autor(); r.forma = r.forma || "Numerário do caixa"; D.saveRegisto(r); V.finRefresh();
-    });
+    else if (a === "aprovar-ind") { var ra = D.aprovarIndicacao(id); C.toast(ra.error || "Indicação aprovada.", ra.error ? "err" : "ok"); V.finRefresh(); }
+    else if (a === "anular-mov") { var mv = D.registoById(id);
+      abrir({ titulo: "Anular movimento de " + kz(mv.valor != null ? mv.valor : mv.valorBonus), campos: [{ k: "motivo", label: "Motivo", type: "textarea", req: true, full: true, help: "O movimento não se apaga: fica riscado, com o motivo e o seu nome." }] }, {}, function (o) { var x = D.anularMovimento(id, o.motivo); if (x.error) throw new Error(x.error); }); }
+    else if (a === "pagar-bonus") {
+      abrir({ titulo: "Pagar o bónus de indicação", campos: [{ k: "data", label: "Data do pagamento", type: "date", req: true },
+        { k: "forma", label: "Como foi pago", type: "select", req: true, options: function () { return formas().concat(["Numerário do caixa"]); } }, { k: "comprovativo", label: "N.º do comprovativo", req: true }] }, { data: hoje() },
+        function (o) { var x = D.pagarIndicacao(id, o); if (x.error) throw new Error(x.error); });
+    }
   }
   function onChange(ev) {
     var id = ev.target.id;
