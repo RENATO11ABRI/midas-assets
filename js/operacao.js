@@ -23,10 +23,10 @@
     if (esperam.length) add("alto", "confirmar", esperam.length + (esperam.length === 1 ? " pagamento espera" : " pagamentos esperam") + " confirmação há mais de 1 dia",
       "Total " + esperam.reduce(function (s, p) { return s + num(p.valorPago); }, 0).toLocaleString("pt-PT") + " Kz. O mais antigo é de " + esperam.map(function (p) { return dia(p.data); }).sort()[0] + ".", "academico");
     var fechados = {}, mov = {};
-    (o.fechos || []).forEach(function (f) { if (!f.funcionario || f.funcionario === "Todos") fechados[dia(f.data)] = 1; });
-    (o.pagamentos || []).forEach(function (p) { var d = dia(p.data); if (d && d < hoje && !fechados[d]) mov[d] = 1; });
+    (o.fechos || []).forEach(function (f) { if (!f.funcionario || f.funcionario === "Todos") fechados[dia(f.data) + "|" + (f.unidade && f.unidade !== "Todas" ? f.unidade : "")] = 1; });
+    (o.pagamentos || []).forEach(function (p) { var d = dia(p.data); if (d && d < hoje && !fechados[d + "|"] && !fechados[d + "|" + (p.unidade || "")]) mov[d + (p.unidade ? " (" + p.unidade + ")" : "")] = 1; });
     var falta = Object.keys(mov).sort();
-    if (falta.length) add("alto", "fecho", "Fecho de caixa em falta em " + falta.length + (falta.length === 1 ? " dia" : " dias"), falta.slice(0, 5).join(", ") + (falta.length > 5 ? "…" : ""), "fecho");
+    if (falta.length) add("alto", "fecho", "Fecho de caixa em falta em " + falta.length + (falta.length === 1 ? " caso" : " casos"), falta.slice(0, 5).join(", ") + (falta.length > 5 ? "…" : ""), "fecho");
     (o.pagamentos || []).filter(function (p) { return p.anulado && dia(p.anuladoEm) >= desde; }).forEach(function (p) {
       add("alto", "anulado", "Pagamento n.º " + (p.recibo || "") + " anulado", (p.estudanteNome || "") + " · " + num(p.valorOriginal).toLocaleString("pt-PT") + " Kz · por " + (p.anuladoPor || "—") + ": " + (p.motivoAnulacao || ""), "financas"); });
     regs.filter(function (r) { return r.tipo === "devolucao" && dia(r.criadoEm || r.data) >= desde; }).forEach(function (r) {

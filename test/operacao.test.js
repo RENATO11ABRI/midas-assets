@@ -36,3 +36,11 @@ test("horário: turma, professor e sala não se sobrepõem; encostado pode", () 
   assert.equal(n({}), ""); assert.match(n({ turma: "A" }), /já tem Ética/); assert.match(n({ professor: "rui" }), /já dá aula/);
   assert.match(n({ sala: "1" }), /ocupada/); assert.equal(n({ turma: "C", sala: "1" }), ""); assert.equal(n({ turma: "A", inicio: "10:00" }), ""); assert.match(n({ fim: "09:00" }), /fim/);
 });
+
+test("fecho em falta conta por unidade", () => {
+  const pag = (u) => ({ data: "2027-01-06T10:00:00", unidade: u, confirmado: true });
+  const l = O.alertas({ hoje: "2027-01-07", pagamentos: [pag("Zango 2"), pag("Viana")], registos: [], cursos: [], fechos: [{ data: "2027-01-06", funcionario: "Todos", unidade: "Zango 2" }] });
+  assert.equal(l.length, 1);
+  assert.match(JSON.stringify(l[0]), /Viana/);
+  assert.doesNotMatch(JSON.stringify(l[0]), /Zango/);
+});

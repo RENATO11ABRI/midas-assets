@@ -116,14 +116,14 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Campo | Frente 01 | Frente 02 | Frente 03 |
 |---|---|---|---|
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
-| Data e hora (Luanda) | 1 Jan 2027, 13h15 | por confirmar | por confirmar |
-| Fase | 6 | | |
-| Versão de referência | integração v35 | | |
-| Último commit consultado | `1c453b8` (F02), `40c666b` (F03) | | |
-| Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, POR-001, ACA-001, EST-001, DES-001 | | |
-| Tarefas concluídas | INT-001 | | |
-| Dependências | Validação da Frente 02; reversão da Frente 03 | | |
-| Próxima actividade | Matriz das 38 falhas | | |
+| Data e hora (Luanda) | 1 Jan 2027, 13h15 | por confirmar | 1 Jan 2027, 13h13 |
+| Fase | 6 | | 6 |
+| Versão de referência | integração v35 | | integração v35 |
+| Último commit consultado | `1c453b8` (F02), `40c666b` (F03) | | `96dbf7d` |
+| Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, POR-001, ACA-001, EST-001, DES-001 | | BD-001, BD-002, BD-003, FIN-001, FIN-002 |
+| Tarefas concluídas | INT-001 | | BD-001 e FIN-001 entregues, por validar; FIN-002: lista dos preços entregue |
+| Dependências | Validação da Frente 02; reversão da Frente 03 | | Validação da Frente 02; destino da cópia externa e registo livre (Director) |
+| Próxima actividade | Matriz das 38 falhas | | Preços de todos os artigos configuráveis, com bolsas e isenções |
 
 ## Como se trabalha
 
@@ -135,7 +135,7 @@ Cada commit indica o ID da tarefa. Quem altera `js/`, `css/` ou `index.html` sob
 | Assunto | Documento |
 |---|---|
 | Retomar o trabalho | `PONTO_DE_CONTINUIDADE.md` |
-| Decisões | `decisoes-estagios-portal.md` (112 decisões) e a secção acima |
+| Decisões | `DECISOES_112_RESPOSTAS.md` (as 112 respostas, uma a uma), `decisoes-estagios-portal.md` (por assunto) e a secção acima |
 | Preços e cobrança | `financeiro/PRECOS_OFICIAIS.md`, `financeiro/REGRAS_DE_COBRANCA.md` |
 | Falhas e testes | `qualidade/AUDITORIA_GERAL.md` (em preparação), `REGISTO_DE_ERROS.md`, `RISCOS.md` |
 | Permissões, cópias, base | `VALIDACAO_PERMISSOES.md`, `COPIAS_DE_SEGURANCA.md`, `SUPABASE.md`, `RAMOS.md` |

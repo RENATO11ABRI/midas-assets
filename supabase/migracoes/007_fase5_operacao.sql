@@ -1,7 +1,7 @@
 -- 007 — Operação (Fase 5): comprovativos em ficheiro, reimpressão numerada,
 -- transferências entre unidades, resumo semanal e activação do estudante.
 -- ESTADO: POR APLICAR na base oficial. Aplicada e testada só na base de testes local.
--- Só cria objectos novos; não altera políticas nem funções existentes. Aplica-se depois da
+-- Cria objectos novos e refaz portal_senha_trocada (passa a exigir o BI confirmado). Não altera políticas existentes. Aplica-se depois da
 -- alteração de perfis e portal (usa perfis.estudante_id e perfis.trocar_senha).
 
 -- 1) COMPROVATIVOS -----------------------------------------------------------
@@ -153,6 +153,7 @@ drop policy if exists p_res_criar on public.resumos_semanais;
 create policy p_res_criar on public.resumos_semanais for insert to authenticated with check (public.meu_perfil() in ('admin','directora'));
 
 -- 5) PRIMEIRA ENTRADA DO ESTUDANTE: confirma o BI ------------------------------------
+alter table public.perfis add column if not exists bi_confirmado_em timestamptz;
 create or replace function public.portal_activar(p_bi text)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare v_bi text; v_dado text := upper(regexp_replace(coalesce(p_bi, ''), '[^0-9A-Za-z]', '', 'g'));
@@ -161,7 +162,17 @@ begin
     from public.perfis p join public.estudantes e on e.id = p.estudante_id
     where p.id = auth.uid() and p.ativo and p.perfil = 'estudante';
   if v_bi is null then raise exception 'Sem acesso ao portal.' using errcode = '42501'; end if;
-  return v_bi <> '' and v_bi = v_dado;
+  if v_bi = '' or v_bi <> v_dado then return false; end if;
+  update public.perfis set bi_confirmado_em = now() where id = auth.uid();
+  return true;
+end $$;
+-- Sem o BI confirmado há menos de 30 minutos, a conta não fica activada, mesmo por chamada directa.
+create or replace function public.portal_senha_trocada()
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update public.perfis set trocar_senha = false, bi_confirmado_em = null
+    where id = auth.uid() and perfil = 'estudante' and ativo and bi_confirmado_em > now() - interval '30 minutes';
+  if not found then raise exception 'Confirme primeiro o número do BI.' using errcode = '42501'; end if;
 end $$;
 revoke all on function public.portal_activar(text) from public, anon;
 grant execute on function public.portal_activar(text) to authenticated;

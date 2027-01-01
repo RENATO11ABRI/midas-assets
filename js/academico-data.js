@@ -200,12 +200,6 @@
     if (soma < valor) return "O valor ultrapassa as mensalidades que faltam ao estudante (" + soma + " Kz).";
     return "A mensalidade só se paga inteira. A próxima (" + l[0].n + ".ª) é de " + l[0].valor + " Kz" + (l[1] ? "; duas são " + (l[0].valor + l[1].valor) + " Kz." : ".");
   };
-  // Quantas mensalidades inteiras paga `valor` (0 se não forem inteiras).
-  D.contarMensalidades = function (est, valor, quando) {
-    var l = D.mensalidadesAPagar(est, quando) || [], soma = 0;
-    for (var i = 0; i < l.length && soma < valor; i++) soma += l[i].valor;
-    return soma === valor ? i : 0;
-  };
   // O formulário do curso não traz o histórico nem a vigência: conserva-os e regista a mudança de preço.
   var _saveCursoBase = D.saveCurso;
   D.saveCurso = function (c) {

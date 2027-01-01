@@ -225,6 +225,8 @@ declare v_id text; v_est jsonb; v_troca boolean;
 begin
   select estudante_id, trocar_senha into v_id, v_troca from public.perfis where id = auth.uid() and ativo and perfil = 'estudante';
   if v_id is null then raise exception 'Sem acesso ao portal.' using errcode = '42501'; end if;
+  -- Enquanto não confirmar o BI e escolher a sua senha, o estudante não recebe nenhum dado.
+  if coalesce(v_troca, false) then return jsonb_build_object('trocarSenha', true); end if;
   select dados - 'bi' - 'observacoes' - 'encarregadoContacto' || jsonb_build_object('id', id) into v_est from public.estudantes where id = v_id;
   if v_est is null then raise exception 'Ficha não encontrada.' using errcode = '42501'; end if;
   return jsonb_build_object(
