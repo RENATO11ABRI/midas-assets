@@ -9,8 +9,8 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
 | Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
-| **Versão comum de trabalho** | **integração v46** (valor de `CACHE` em `sw.js`), commit `d2e9233`. A v46 é a v45 (`919676c`) mais a entrada da demonstração; não muda regras nem base |
-| Última versão validada pela Frente 02 | integração v41, commit `85213ce`. A v46 está em validação |
+| **Versão comum de trabalho** | **integração v47** (valor de `CACHE` em `sw.js`), commit `ac59e1a`. Acrescenta à v46 o calendário académico e a leitura dos números na importação; não muda a base nem as regras de cobrança |
+| Última versão validada pela Frente 02 | integração v41, commit `85213ce`. A Frente 02 já repetiu as cinco baterias principais na v45, todas a passar |
 | Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Só tem as alterações 001 a 005 |
 | Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 009 aplicadas, 010 por aplicar. 13 de 13 testes pela internet com a v41 |
 | Bases de testes locais | `supabase/staging/local/arrancar.sh` (Frente 02) e a réplica PostgreSQL + PostgREST (Frente 01) |
@@ -56,7 +56,7 @@ Uma tarefa tem um só responsável. Estados: por fazer · em curso · entregue �
 | MIDAS-INT-002 | Documento central e documentos desactualizados | 01 | — | P0 | em dia na v45 | — |
 | MIDAS-QA-001 | Matriz única das auditorias e das 38 falhas | 01 | 02 | P0 | entregue (`qualidade/AUDITORIA_GERAL.md`) | — |
 | MIDAS-QA-002 | Validação independente com todos os perfis | 02 | — | P0 | concluída na v41; a repetir na v45 | — |
-| MIDAS-REL-001 | Relatório único à Direcção-Geral | 01 | — | P0 | em curso | — |
+| MIDAS-REL-001 | Relatório único à Direcção-Geral | 01 | — | P0 | entregue a 1 Jan 2027 | — |
 | MIDAS-BD-001 | Migração 006 única, com reversão testada | 03 | 02 | P0 | validada | autorização do Director |
 | MIDAS-BD-002 | Desligar a criação livre de contas no painel do Supabase | 03 prepara | 02 | P0 | passos em `SUPABASE.md` | Director |
 | MIDAS-BD-003 | Cópia de segurança fora da base | 03 | 02 | P1 | pronta e ensaiada, por ligar | segredos do Director em `midas-copias` |
@@ -72,8 +72,8 @@ Uma tarefa tem um só responsável. Estados: por fazer · em curso · entregue �
 | MIDAS-ACA-001 | Passagem de módulo | 01 | 02 | P1 | validada | 007 |
 | MIDAS-EST-001 | Aulas práticas controladas mês a mês | 01 | 02 | P1 | integrada, por validar | meses por módulo (Director) |
 | MIDAS-DES-001 | Identidade visual e logótipo em todos os ecrãs | 01 | 02 | P2 | integrada na v45, por validar | — |
-| MIDAS-IMP-001 | Importação das outras oito categorias ligada à base | 01 | 02 | P2 | por fazer | — |
-| MIDAS-ACA-002 | Professores e horários ligados à base; cadastro de disciplinas; calendário | 01 | 02 | P2 | por fazer | — |
+| MIDAS-IMP-001 | Importação das outras oito categorias ligada à base | 01 | 02 | P2 | integrada na v47, por validar | — |
+| MIDAS-ACA-002 | Professores, disciplinas, horários e calendário ligados à base | 01 | 02 | P2 | integrada na v47, por validar | — |
 
 Os commits `40c666b` e `62999ce` usam números próprios para FIN-002 e BD-004; valem os desta tabela.
 
@@ -90,15 +90,15 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Matrículas | 01 | 4 | Autorização para aplicar |
 | Gestão financeira: pagamentos, recibos, fecho, preços | 03 | 4 | Autorização para aplicar |
 | Conta do estudante e dívida | 03 e 01 | 3 | Validação da v45 |
-| Gestão académica: módulos, transferências, notas, turmas | 01 | 4 | Disciplinas e calendário por desenvolver |
-| Professores (notas e delegado) | 01 | 4 | Ficha e horários ligados à base |
+| Gestão académica: módulos, transferências, notas, turmas | 01 | 4 | Validar disciplinas e calendário |
+| Professores (notas e delegado) | 01 | 4 | Validar a ficha e os horários |
 | Assiduidade | 01 | 4 | — |
 | Programa de indicação | 03 | 4 | — |
 | Inventário | 03 | 4 | — |
 | Relatórios | 01 | 4 (listas e resumo) | Validar os financeiros por período |
 | Portal do estudante | 01 | 3 | Validação do total corrigido |
 | Estágios e práticas | 01 | 3 | Práticas mês a mês |
-| Importação Excel | 01 | 3 (estudantes e pagamentos) | Oito categorias na base |
+| Importação Excel | 01 | 3 | Validação das dez categorias |
 | Cópias de segurança | 03 | 3 | Ligar a cópia externa; validar a reposição |
 | Design institucional | 01 | 2 | Revisão da Frente 02 com o logótipo |
 
@@ -113,8 +113,8 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 
 | Conjunto | Quem | Versão | Resultado |
 |---|---|---|---|
-| Automáticos (`node --test`) | 01 | v46 | 142 de 142 |
-| Réplica com navegador, com a 010 | 01 | v45 | 172 de 172 (`qualidade/VERIFICACOES_AUDITORIA.md`) |
+| Automáticos (`node --test`) | 01 | v47 | 142 de 142 |
+| Réplica com navegador, com a 010 | 01 | v45 a v47 | 202 de 202 (`qualidade/VERIFICACOES_AUDITORIA.md`) |
 | SQL das migrações | 01, 02 e 03 | — | 006: 56; 007: 5; 008: 37; 009: 29; 010: 56. Todos passam |
 | Base de dados com sessões reais | 02 | v45 | 136 de 136 (menos duas que antes: o contador antigo passou a recusar e é um só teste) |
 | Percurso no navegador | 02 | v45 | 23 de 23 |
@@ -126,8 +126,8 @@ São conjuntos diferentes, com verificações que em parte se repetem: **não se
 
 ## Próximas prioridades
 
-1. Frente 02: repetir tudo na v46 e aplicar a 010 revista no `midas-staging`.
-2. Frente 01: relatório único à Direcção-Geral.
+1. Frente 02: concluir na v47 e aplicar a 010 revista no `midas-staging`.
+2. Frente 01: corrigir o que a validação encontrar.
 3. Director: registo livre, segredos da cópia externa e autorização das alterações 006 a 009.
 
 ## Confirmação de alinhamento
@@ -139,12 +139,12 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
 | Data e hora (Luanda) | 1 Jan 2027, 13h55 | 1 Jan 2027, 13h38 | 1 Jan 2027, 13h54 |
 | Fase | 6 | 6 | 6 |
-| Versão de referência | integração v46 | integração v41 | integração v45 |
-| Último commit consultado | `d2e9233`; `93aa810` (F02), `8dbcbda` (F03) | `85213ce` | `919676c` |
+| Versão de referência | integração v47 | integração v41 | integração v45 |
+| Último commit consultado | `ac59e1a`; `93aa810` (F02), `8dbcbda` (F03) | `85213ce` | `919676c` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
 | Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001; entregues por validar: FIN-004, EST-001, DES-001 e os ecrãs da BD-005 | QA-002 na v41; INF-001 verificada; INF-002 concluída (`midas-crm` pausado); validadas BD-001, BD-003, FIN-001, FIN-002, ACA-001 e os recibos da POR-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
 | Dependências | Validação da Frente 02 na v45; decisões do Director | Frente 01: integrar `bab5dbe`, corrigir CON-04 e REP-01, ecrãs da numeração | Director: desligar o registo livre (ainda ligado às 13h52) e escrever os dois segredos da cópia. Frente 02: revalidar a 010 com o bloqueio por tabela |
-| Próxima actividade | Relatório único; depois IMP-001 e ACA-002 | Repetir tudo na próxima versão comum, com a 010 e os ecrãs novos | Primeira cópia externa e confirmação do registo livre |
+| Próxima actividade | Corrigir o que a Frente 02 encontrar na v47 | Repetir tudo na próxima versão comum, com a 010 e os ecrãs novos | Primeira cópia externa e confirmação do registo livre |
 
 ## Como se trabalha
 
