@@ -363,7 +363,7 @@
         // Ex.: QuotaExceededError. Os dados continuam em memória e (em modo
         // Supabase) são gravados no servidor; só a cache local falhou.
         if (window.console) console.error("Falha ao gravar cache local:", e);
-        if (window.C && C.toast) C.toast("Aviso: a cache local está cheia. Os dados foram guardados no servidor, mas faça uma cópia de segurança.", "err");
+        if (window.C && C.toast) C.toast("Aviso: o navegador está sem espaço e não guardou a cópia local. Veja no indicador de sincronização se falta enviar alguma coisa antes de fechar a página.", "err");
       }
     },
 

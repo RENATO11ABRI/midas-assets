@@ -147,10 +147,12 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-65 | P1 | Sem espaço no navegador, o que falta enviar perde-se sem aviso (Frente 01) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02. Limite: fechar a página à força sem rede nem espaço perde o que falta enviar |  |  |
 | N-66 | P1 | Mudar o nome de uma turma, ou do curso nas turmas sem registo, escondia as presenças das aulas (Frente 01; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: a presença acompanha a turma |  |  |
 | N-67 | P1 | Duas pessoas a lançar ao mesmo tempo a mesma presença ou nota criavam duas linhas (Frente 01; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: uma linha por estudante |  |  |
-| N-68 | P1 | Guardar a pauta ou as presenças repunha valores antigos por cima dos que outra pessoa acabara de gravar (Frente 01; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: só segue o que se alterou no ecrã |  |  |
+| N-68 | P1 | Guardar a pauta ou as presenças repunha valores antigos por cima dos que outra pessoa acabara de gravar (Frente 01, na leitura do código; a Frente 02 não a reproduziu na v57) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: só segue o que se alterou no ecrã |  |  |
 | N-69 | P1 | Duas pessoas na mesma turma: a segunda tirava o estudante que a primeira juntara. Nasceu na correcção da N-64, nunca publicada (Frente 01) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: seguem só as diferenças |  |  |
 | N-70 | P1 | Ao voltar à janela, a actualização automática apagava o que se escrevia na pauta, nas presenças e na importação, sem aviso (Frente 01; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: a página não se redesenha com texto por guardar |  |  |
 | N-71 | P2 | Dois funcionários mudam o mesmo campo da ficha: fica o último, sem aviso (Frente 02; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: quem grava depois é avisado do valor anterior |  |  |
+| N-72 | P3 | Sem espaço no navegador e sem internet, um aviso dizia que os dados estavam no servidor (Frente 02; existe na v57) | Corrigida na v59; falta a confirmação da Frente 02 |  |  |
+| N-73 | P2 | Retirar um lote com uma linha em uso marcava-o «Revertido» e deixava-a sem forma de sair (Frente 02) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02 |  |  |
 
 ## Melhoria P4
 

@@ -88,7 +88,7 @@
     });
   };
   D.reverterLote = function (id) {
-    var lote = D.registoById(id); if (!lote || ["Importado", "A importar"].indexOf(lote.estado) < 0) throw new Error("Este lote não pode ser revertido.");
+    var lote = D.registoById(id); if (!lote || ["Importado", "A importar", "Retirado em parte"].indexOf(lote.estado) < 0) throw new Error("Este lote não pode ser revertido.");
     if (!P.direccao() && lote.criadoPor !== P.nome()) throw new Error("Só quem importou ou a Direcção reverte o lote.");
     if (D.apagarLote && !P.direccao()) throw new Error("Com a base ligada, só a Direcção reverte um lote.");
     if (lote.categoria === "matriculas" && !(lote.antes || []).length) throw new Error("Este lote não guardou os dados anteriores. Nada foi alterado: corrija as matrículas uma a uma.");
@@ -111,9 +111,17 @@
     tirar("fechos", function (f) { return f.lote === id; });
     tirar("registos", function (r) { return r.lote === id && r.id !== id; });
     D.save();
-    if (D.apagarLote) D.apagarLote(fora);
-    lote.estado = "Revertido"; lote.revertidoPor = P.nome(); lote.revertidoEm = D.now(); lote.naoRemovidos = presos;
-    D.saveRegisto(lote);
+    // Só fica «Revertido» quando a base confirmou que tudo saiu. O que ficar preso pode voltar a retirar-se.
+    function fechar(r) {
+      var l = D.registoById(id) || lote, ficam = presos + r.recusadas;
+      if (!r.porEnviar) {
+        l.estado = ficam ? "Retirado em parte" : "Revertido"; l.revertidoPor = P.nome(); l.revertidoEm = D.now(); l.naoRemovidos = ficam;
+        D.saveRegisto(l);
+      }
+      return { lote: l, ficam: ficam, motivo: r.motivo, porEnviar: r.porEnviar };
+    }
+    var nada = { recusadas: 0, porEnviar: 0, motivo: "" };
+    Object.defineProperty(lote, "fim", { configurable: true, value: D.apagarLote ? D.apagarLote(fora).then(fechar) : Promise.resolve(fechar(nada)) });
     return lote;
   };
 
@@ -150,8 +158,8 @@
   function lotes() {
     var l = D.registos("lote").filter(function (x) { return P.daMinhaUnidade(x.unidade) || P.direccao(); }).sort(function (a, b) { return String(a.criadoEm) < String(b.criadoEm) ? 1 : -1; }).map(function (x) {
       return "<tr><td>" + U.esc(U.dataHoraPT ? U.dataHoraPT(x.criadoEm) : x.criadoEm) + "</td><td>" + U.esc((I.CATEGORIAS[x.categoria] || {}).rotulo || x.categoria) + "</td><td>" + U.esc(x.ficheiro || "colado") + "</td><td>" + x.linhas + "</td><td class='num'>" + (x.valor ? U.moeda(x.valor) : "—") + "</td><td>" + U.esc(x.criadoPor || "") + "</td><td>" +
-        (x.estado === "Importado" ? '<span class="badge ok">Importado</span>' : x.estado === "A importar" ? '<span class="badge warn">' + (st.ocupado ? "A importar" : "Incompleto") + "</span>" : '<span class="badge off">Revertido por ' + U.esc(x.revertidoPor || "") + "</span>") + "</td><td>" +
-        (x.estado === "Importado" || (x.estado === "A importar" && !st.ocupado) ? '<button class="btn btn-light btn-sm" data-imp-reverter="' + x.id + '" type="button">Reverter</button>' : "") + "</td></tr>";
+        (x.estado === "Importado" ? '<span class="badge ok">Importado</span>' : x.estado === "Retirado em parte" ? '<span class="badge warn">Retirado em parte: ' + (x.naoRemovidos || 0) + " por retirar</span>" : x.estado === "A importar" ? '<span class="badge warn">' + (st.ocupado ? "A importar" : "Incompleto") + "</span>" : '<span class="badge off">Revertido por ' + U.esc(x.revertidoPor || "") + "</span>") + "</td><td>" +
+        (!st.ocupado && ["Importado", "A importar", "Retirado em parte"].indexOf(x.estado) >= 0 ? '<button class="btn btn-light btn-sm" data-imp-reverter="' + x.id + '" type="button">Reverter</button>' : "") + "</td></tr>";
     });
     return '<div class="card mb"><div class="card-head"><h3>Lotes importados</h3></div>' + (l.length ? '<div class="table-wrap"><table class="data"><thead><tr><th>Quando</th><th>Categoria</th><th>Ficheiro</th><th>Linhas</th><th>Valor</th><th>Quem</th><th>Estado</th><th></th></tr></thead><tbody>' + l.join("") + "</tbody></table></div>" : C.empty("", "Ainda não houve importações.")) + "</div>";
   }
@@ -190,8 +198,14 @@
       });
       var rv = ev.target.getAttribute && ev.target.getAttribute("data-imp-reverter");
       if (rv) C.confirm("Reverter este lote? Tudo o que entrou nesta importação é retirado.", function () {
-        try { var l = D.reverterLote(rv); C.toast("Lote revertido." + (l.naoRemovidos ? " " + l.naoRemovidos + " estudantes ficaram porque já têm pagamentos ou registos." : ""), "ok"); } catch (e) { C.toast(e.message, "err"); }
-        refresh();
+        if (st.ocupado) return;
+        try { var l = D.reverterLote(rv); } catch (e) { C.toast(e.message, "err"); return; }
+        st.ocupado = true; refresh();
+        l.fim.then(function (r) {
+          if (r.porEnviar) return ["Sem resposta da base para " + r.porEnviar + " linha(s). Ficam na fila; quando a ligação voltar, carregue outra vez em Reverter para confirmar.", "err", 10000];
+          if (r.ficam) return [r.ficam + " linha(s) deste lote não saíram porque já estão em uso" + (r.motivo ? ": " + r.motivo : " (pagamentos ou registos).") + " Retire primeiro o que as usa e volte a reverter.", "err", 10000];
+          return ["Lote revertido.", "ok"];
+        }, function (e) { return [e.message, "err"]; }).then(function (m) { st.ocupado = false; C.toast(m[0], m[1], m[2]); refresh(); });
       }, { danger: true, yes: "Reverter" });
     });
   };

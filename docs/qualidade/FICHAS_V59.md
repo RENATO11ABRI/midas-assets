@@ -2,7 +2,7 @@
 
 Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; a evidência posterior é ainda da equipa que corrigiu.
 **Nenhuma falha está fechada.** O estado final só passa a «fechada» quando a Frente 02 repetir o teste de regressão em sessões e perfis diferentes.
-Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5» é o código da versão 58.
+Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5» é a versão 59 antes das correcções. «v57» é o código publicado.
 
 ## N-48
 
@@ -210,7 +210,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: o nome novo deixa nota, presença, prova e aviso no antigo |
 | Evidência posterior | Réplica com a 017, pelo ecrã: nome novo na turma, na disciplina e na unidade; notas, presenças e provas ligadas; o pagamento guarda a unidade da época |
 | Teste de regressão | `test/nomes.test.js`; `supabase/testes/017_identificadores.teste.sql` |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
 
 ## N-64
 
@@ -223,7 +223,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: 0 estudantes na turma e 14 fichas com ela |
 | Evidência posterior | Importação de 1.200 estudantes e de 600 pagamentos com a resposta perdida a meio: nada em falta nem repetido, 20 dias fechados. Navegador fechado a meio: o lote aparece «Incompleto» e retira-se por inteiro. Turma com a resposta perdida: ecrã igual à base |
 | Teste de regressão | `supabase/testes/017_interrupcoes.sh`; ensaio de interrupção |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
 
 ## N-65
 
@@ -236,7 +236,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: energia cortada na importação de 120 estudantes deixa 11 ou 36, e o lote diz «Importado» |
 | Evidência posterior | O lote só diz «Importado» no fim. Navegador sem espaço e sem rede: aviso no ecrã; gravado uma vez quando a rede volta. **Limite:** se a página for fechada à força nesse estado, o que falta enviar perde-se |
 | Teste de regressão | Ensaio de interrupção |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
 
 ## N-66
 
@@ -246,10 +246,10 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Responsável | Frente 01 e 03 |
 | Causa | A presença numa aula guardava o nome da turma como referência. Ao mudar o nome da turma, ou do curso nas turmas sem registo, as presenças deixavam de aparecer |
 | Correcção | A presença fica ligada à turma e acompanha o nome, no ecrã e na base (017) |
-| Evidência anterior | Réplica, antes da correcção: 0 presenças visíveis depois de mudar o nome da turma |
+| Evidência anterior | Frente 02, na v57: 0 presenças à vista depois de mudar o nome, e 2 linhas ao marcar de novo |
 | Evidência posterior | 2 de 2 visíveis e ligadas |
 | Teste de regressão | `test/nomes.test.js`; ensaio de duas sessões |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
 
 ## N-67
 
@@ -259,10 +259,10 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Responsável | Frente 01 |
 | Causa | Duas pessoas a lançar ao mesmo tempo a mesma presença ou a mesma nota criavam duas linhas |
 | Correcção | Identificador igual para a mesma linha; a segunda gravação junta-se à primeira |
-| Evidência anterior | Réplica, antes da correcção: 2 presenças para 1 estudante; 2 notas, com uma prova em cada uma |
+| Evidência anterior | Frente 02, na v57: 2 linhas em 5 de 5 tentativas |
 | Evidência posterior | 1 presença por estudante; 1 nota com as duas provas |
 | Teste de regressão | Ensaio de duas sessões |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
 
 ## N-68
 
@@ -272,10 +272,10 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Responsável | Frente 01 |
 | Causa | Guardar a pauta ou as presenças enviava todos os valores do ecrã, também os que ninguém tocou: repunha valores antigos por cima dos que outra pessoa acabara de gravar |
 | Correcção | Só segue o que a pessoa escreveu ou marcou nesse ecrã |
-| Evidência anterior | Lida no código; a v58 não foi ensaiada neste caso |
+| Evidência anterior | Lida no código. A Frente 02 não a conseguiu reproduzir na v57 |
 | Evidência posterior | Com a pauta aberta e uma nota escrita, outra pessoa muda a 1.ª prova de 14 para 17: fica 17, e a nota escrita entra também |
 | Teste de regressão | Ensaio de duas sessões |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir. Não confirmada na v57 |
 
 ## N-69
 
@@ -285,10 +285,10 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Responsável | Frente 01 e 03 |
 | Causa | A primeira versão da operação única da turma substituía a lista inteira: quem guardasse depois tirava o estudante que outra pessoa juntara. Defeito criado nesta correcção (N-64), nunca publicado |
 | Correcção | Seguem só as diferenças; quem está na turma é o que dizem as fichas; quem muda de turma sai da lista da anterior (017) |
-| Evidência anterior | Réplica, antes da correcção: o estudante juntado e o nome novo perdiam-se |
+| Evidência anterior | Réplica da Frente 01, antes da correcção: o estudante juntado e o nome novo perdiam-se. Frente 02, na v57: ao mudar de turma, o estudante ficava em duas listas |
 | Evidência posterior | As duas alterações ficam |
 | Teste de regressão | Ensaio de duas sessões |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
 
 ## N-70
 
@@ -298,10 +298,10 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Responsável | Frente 01 |
 | Causa | A actualização automática (ao voltar à janela) desenhava de novo a página e apagava o que se estava a escrever na pauta, nas presenças e no texto da importação. A matrícula e as configurações já estavam protegidas |
 | Correcção | Os dados actualizam-se, mas a página não se redesenha enquanto houver algo escrito por guardar |
-| Evidência anterior | Réplica: a nota escrita e o texto da importação desapareciam |
+| Evidência anterior | Frente 02, na v57: o texto escrito desaparece |
 | Evidência posterior | Pauta, importação, matrícula e configurações: o texto fica depois de sair da janela e voltar |
 | Teste de regressão | Ensaio de duas sessões e de foco da janela |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
 
 ## N-71
 
@@ -311,7 +311,33 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Responsável | Frente 01 |
 | Causa | Dois funcionários mudam o mesmo campo da mesma ficha: ficava o último valor e ninguém era avisado |
 | Correcção | Continua a ficar o último, mas quem grava depois vê durante 15 segundos o valor que a outra pessoa pusera |
-| Evidência anterior | Ensaio de interrupções da Frente 02, no código 82be8e7 |
+| Evidência anterior | Frente 02, na v57 e no 82be8e7: fica o último valor, sem aviso |
 | Evidência posterior | Ficha e registo: aviso só a quem grava depois, também quando estava sem rede; sem aviso falso à mesma pessoa |
 | Teste de regressão | Ensaio de interrupções da Frente 02 |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02. Existe na v57 e na v58 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
+
+## N-72
+
+| Campo | |
+|---|---|
+| Gravidade | Pequena |
+| Responsável | Frente 01 |
+| Causa | Sem espaço no navegador, um aviso antigo dizia «Os dados foram guardados no servidor» mesmo sem internet, e contradizia o aviso certo |
+| Correcção | O aviso diz só que a cópia local falhou e manda ver se falta enviar alguma coisa |
+| Evidência anterior | Ensaio de duas sessões da Frente 02; existe também na v57 |
+| Evidência posterior | Texto mudado; por repetir pela Frente 02 |
+| Teste de regressão | Ensaio de duas sessões da Frente 02 |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-73
+
+| Campo | |
+|---|---|
+| Gravidade | Média |
+| Responsável | Frente 01 |
+| Causa | Retirar um lote importado marcava-o «Revertido» sem esperar pela base. Se a base recusasse uma linha em uso, o botão desaparecia e a linha ficava sem forma de sair |
+| Correcção | O estado só muda depois das respostas. Com linhas presas fica «Retirado em parte», diz o motivo e pode voltar a retirar-se; sem resposta da base, não muda |
+| Evidência anterior | Frente 02, no ad80cf9 (INT-7d): turma na base e lote «Revertido». Não ensaiada na v57 |
+| Evidência posterior | Réplica da Frente 01: turma em uso, depois livre, e rede cortada; o lote só diz «Revertido» quando nada ficou |
+| Teste de regressão | INT-7d, no ensaio de interrupções da Frente 02 |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
