@@ -10,7 +10,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
 | Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
 | **Versão comum de trabalho** | **integração v47** (valor de `CACHE` em `sw.js`), commit `ac59e1a`. Acrescenta à v46 o calendário académico e a leitura dos números na importação; não muda a base nem as regras de cobrança |
-| Última versão validada pela Frente 02 | integração v41, commit `85213ce`. A Frente 02 já repetiu as cinco baterias principais na v45, todas a passar |
+| Última versão validada pela Frente 02 | integração v47, commit `ac59e1a`, com uma falha em aberto: REC-03, nos gráficos de receita do painel |
 | Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Só tem as alterações 001 a 005 |
 | Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 009 aplicadas, 010 por aplicar. 13 de 13 testes pela internet com a v41 |
 | Bases de testes locais | `supabase/staging/local/arrancar.sh` (Frente 02) e a réplica PostgreSQL + PostgREST (Frente 01) |
@@ -26,7 +26,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | 007 | `007_fase5_operacao.sql` | Por aplicar | Aplicada | Validada |
 | 008 | `008_tabela_de_precos.sql` | Por aplicar | Aplicada | Validada |
 | 009 | `009_fecho_por_unidade.sql` | Por aplicar | Aplicada | Validada |
-| 010 | `010_numeracao_anual.sql`: numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Por aplicar | Validada a versão anterior (`51afa24`); repetir a de `919676c` |
+| 010 | `010_numeracao_anual.sql`: numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Por aplicar | Validada (ficheiro de `919676c`) |
 
 Ordem: 006 → 007 → 008 → 009 → 010; reverte-se pela ordem contrária. A 010 só se aplica com os ecrãs da v45 ou posterior: desliga o contador antigo.
 Nenhuma se aplica na base oficial sem autorização expressa do Director.
@@ -116,11 +116,13 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Automáticos (`node --test`) | 01 | v47 | 142 de 142 |
 | Réplica com navegador, com a 010 | 01 | v45 a v47 | 202 de 202 (`qualidade/VERIFICACOES_AUDITORIA.md`) |
 | SQL das migrações | 01, 02 e 03 | — | 006: 56; 007: 5; 008: 37; 009: 29; 010: 56. Todos passam |
-| Base de dados com sessões reais | 02 | v45 | 136 de 136 (menos duas que antes: o contador antigo passou a recusar e é um só teste) |
-| Percurso no navegador | 02 | v45 | 23 de 23 |
+| Base de dados com sessões reais | 02 | v47 | 138 de 138 |
+| Percurso no navegador | 02 | v47 | 23 de 23 |
 | Erros humanos e quebras de ligação | 02 | v45 | 17 de 17 |
-| Módulos novos | 02 | v45 | 27 de 27 |
-| `midas-staging` pela internet | 02 | v41 | 13 de 13 |
+| Módulos novos | 02 | v47 | 27 de 27 |
+| Numeração anual: base, ecrãs e volume | 02 | v46 | 20 de 20, 8 de 8 e 3 de 3 |
+| Importação, professores, disciplinas, horários, calendário e painel | 02 | v47 | 20 de 21 (REC-03) |
+| `midas-staging` pela internet | 02 | v46 | 13 de 13, ainda sem a 010 |
 
 São conjuntos diferentes, com verificações que em parte se repetem: **não se somam**.
 
@@ -137,14 +139,14 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Campo | Frente 01 | Frente 02 | Frente 03 |
 |---|---|---|---|
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
-| Data e hora (Luanda) | 1 Jan 2027, 13h55 | 1 Jan 2027, 13h38 | 1 Jan 2027, 13h54 |
+| Data e hora (Luanda) | 1 Jan 2027, 13h55 | 1 Jan 2027, 14h20 | 1 Jan 2027, 13h54 |
 | Fase | 6 | 6 | 6 |
-| Versão de referência | integração v47 | integração v41 | integração v45 |
-| Último commit consultado | `ac59e1a`; `93aa810` (F02), `8dbcbda` (F03) | `85213ce` | `919676c` |
+| Versão de referência | integração v47 | integração v47 | integração v45 |
+| Último commit consultado | `ac59e1a`; `93aa810` (F02), `8dbcbda` (F03) | `ac59e1a` | `919676c` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
-| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001; entregues por validar: FIN-004, EST-001, DES-001 e os ecrãs da BD-005 | QA-002 na v41; INF-001 verificada; INF-002 concluída (`midas-crm` pausado); validadas BD-001, BD-003, FIN-001, FIN-002, ACA-001 e os recibos da POR-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
-| Dependências | Validação da Frente 02 na v45; decisões do Director | Frente 01: integrar `bab5dbe`, corrigir CON-04 e REP-01, ecrãs da numeração | Director: desligar o registo livre (ainda ligado às 13h52) e escrever os dois segredos da cópia. Frente 02: revalidar a 010 com o bloqueio por tabela |
-| Próxima actividade | Corrigir o que a Frente 02 encontrar na v47 | Repetir tudo na próxima versão comum, com a 010 e os ecrãs novos | Primeira cópia externa e confirmação do registo livre |
+| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001; entregues por validar: FIN-004, EST-001, DES-001 e os ecrãs da BD-005 | QA-002 na v47, com REC-03 em aberto; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, FIN-001 a FIN-003, POR-001, ACA-001, ACA-002, IMP-001 e DES-001; FIN-004 menos a REC-03 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
+| Dependências | Validação da Frente 02 na v45; decisões do Director | Frente 01: corrigir a REC-03. Director: aceitar no Supabase a aplicação da 010 no `midas-staging` | Director: desligar o registo livre (ainda ligado às 13h52) e escrever os dois segredos da cópia. Frente 02: revalidar a 010 com o bloqueio por tabela |
+| Próxima actividade | Corrigir o que a Frente 02 encontrar na v47 | Repetir a REC-03 depois de corrigida; 010 no `midas-staging` e testes pela internet; práticas mês a mês | Primeira cópia externa e confirmação do registo livre |
 
 ## Como se trabalha
 
