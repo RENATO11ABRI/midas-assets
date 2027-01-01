@@ -16,8 +16,8 @@
     supabaseUrl: "https://cfwntrkztoeiugbtcesh.supabase.co",
     supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmd250cmt6dG9laXVnYnRjZXNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NTUyNzEsImV4cCI6MjA5NjMzMTI3MX0.dQcnYz89Eie0qRO1ujaXke-RFC-ORAjiqhItlxZp9Aw"
   };
-  // Base de testes independente (preencher quando o projecto de testes existir).
-  var TESTES = { url: "", chave: "" };
+  // Base de testes independente «midas-staging»: só dados fictícios (supabase/staging/README.md).
+  var TESTES = { url: "https://mlyzxxwkmemrmpnxyxkx.supabase.co", chave: "sb_publishable_9RbYfqZOqesUPJ5z6qxQYw_fKQ5Zb12" };
   var ENDERECOS_OFICIAIS = ["midas26.com", "www.midas26.com", "renato11abri.github.io"];
 
   var host = (window.location && window.location.hostname) || "";

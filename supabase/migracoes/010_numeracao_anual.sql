@@ -92,7 +92,7 @@ declare
   d jsonb := new.dados; existe boolean; conf boolean; anul boolean; m text[];
 begin
   if tg_op = 'INSERT' then
-    perform pg_advisory_xact_lock(hashtext(tg_table_name), hashtext(new.id)); -- dois envios do mesmo documento: um de cada vez
+    perform pg_advisory_xact_lock(hashtext('numero:' || tg_table_name));         -- dois envios do mesmo documento: um de cada vez. Um bloqueio por tabela: por linha esgotava a memória em envios de milhares
     execute format('select exists (select 1 from public.%I where id = $1)', tg_table_name) into existe using new.id;
     if existe then return new; end if;                                         -- reenvio do mesmo documento
   end if;

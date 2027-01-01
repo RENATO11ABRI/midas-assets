@@ -60,7 +60,8 @@
       : (plano.dividaMultas + faltasValor) > 0 || (o.conta && o.conta.vencida > 0) ? "Valores por pagar" : "Em dia";
     var pagamentos = {
       estado: estadoPag,
-      total: plano.total + faltasValor,
+      // O mesmo valor da conta: junta a dívida anterior e o que se deve além das mensalidades.
+      total: o.conta ? o.conta.vencida : plano.total + faltasValor,
       dividaMensalidades: plano.dividaMensalidades,
       dividaMultas: plano.dividaMultas,
       dividaFaltas: faltasValor,

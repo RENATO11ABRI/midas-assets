@@ -243,7 +243,7 @@
       C._itensRecibo(pag) +
       '<div class="doc-amount"><span class="k">' + (pag.itens && pag.itens.length > 1 ? "Total pago" : "Valor pago") +
         '</span><span class="v num">' + U.moeda(pag.valorPago) + "</span></div>" +
-      C._qrBlock("recibo", pag.recibo) +
+      C._qrBlock("recibo", D.numeroDoc(pag)) +
       C._docSign() +
       '<div class="doc-foot">Documento emitido pelo sistema interno do ' + U.esc(C._org(s)) + ".</div>" +
       "</div>";
