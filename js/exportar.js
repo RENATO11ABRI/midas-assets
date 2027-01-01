@@ -23,9 +23,10 @@
     var n = Number(v) || 0, p = Math.abs(n).toFixed(2).split(".");
     return (n < 0 ? "-" : "") + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + p[1];
   }
+  function inteiro(sec, j) { return (sec.int || []).indexOf(j) >= 0; }
   function texto(sec, j, v) {
     if (v == null) return "";
-    return (sec.num || []).indexOf(j) >= 0 && typeof v === "number" ? (sec.simples ? String(v) : kz(v)) : String(v);
+    return (sec.num || []).indexOf(j) >= 0 && typeof v === "number" ? (sec.simples || inteiro(sec, j) ? String(v) : kz(v)) : String(v);
   }
 
   /* ---- ZIP sem compressão (é o que .docx e .xlsx são por dentro) ---------- */
@@ -78,7 +79,7 @@
       r++; var iCab = r; linhas.push('<row r="' + r + '">' + sec.cab.map(function (c, j) { return cel(j, c, 3); }).join("") + "</row>");
       (sec.linhas || []).forEach(function (l, i) {
         r++; var tot = sec.total && i === sec.linhas.length - 1;
-        linhas.push('<row r="' + r + '">' + l.map(function (v, j) { var num = (sec.num || []).indexOf(j) >= 0; return cel(j, v, num ? (sec.simples ? 0 : tot ? 6 : 4) : (tot ? 5 : 0)); }).join("") + "</row>");
+        linhas.push('<row r="' + r + '">' + l.map(function (v, j) { var num = (sec.num || []).indexOf(j) >= 0; return cel(j, v, num ? (sec.simples || inteiro(sec, j) ? (tot ? 5 : 0) : tot ? 6 : 4) : (tot ? 5 : 0)); }).join("") + "</row>");
       });
       var cols = sec.cab.map(function (c, j) {
         var m = String(c).length; (sec.linhas || []).forEach(function (l) { m = Math.max(m, texto(sec, j, l[j]).length); });
@@ -100,7 +101,7 @@
     f["xl/styles.xml"] = CAB + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00&quot; Kz&quot;"/></numFmts><fonts count="5">' +
       fonte('<sz val="11"/>') + fonte('<b/><sz val="14"/><color rgb="FF' + VERDE + '"/>') + fonte('<b/><sz val="12"/><color rgb="FF' + AZUL + '"/>') + fonte('<b/><sz val="11"/><color rgb="FFFFFFFF"/>') + fonte('<b/><sz val="11"/>') +
       '</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF' + AZUL + '"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">' +
-      xf(0, 0, 0) + xf(0, 1, 0) + xf(0, 2, 0) + xf(0, 3, 2) + xf(164, 0, 0) + xf(0, 4, 0) + xf(164, 4, 0) + "</cellXfs></styleSheet>";
+      xf(0, 0, 0) + xf(0, 1, 0) + xf(0, 2, 0) + xf(0, 3, 2) + xf(164, 0, 0) + xf(0, 4, 0) + xf(164, 4, 0) + "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
     return zip(f);
   }
 

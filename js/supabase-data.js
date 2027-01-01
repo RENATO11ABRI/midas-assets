@@ -615,7 +615,7 @@
     }).then(function (res) {
       if (!res.error) { if (res.data && res.data.dados) Object.assign(r, res.data.dados); return r; }
       if (ehErroAuth(res.error)) { enfileirar(op); renovarSessao(); return r; }
-      if (!res.status || res.status >= 500) { enfileirar(op); toast("Sem resposta da base: o pagamento " + (D.numeroDoc(r) || "ainda sem número") + " ficou guardado e será enviado.", "err"); return r; }
+      if (!res.status || res.status >= 500) { enfileirar(op); D.porEnviar = r.id; toast("Sem resposta da base: o pagamento " + (D.numeroDoc(r) || "ainda sem número") + " ficou guardado e será enviado.", "err"); return r; }
       var m = res.error.message || "";
       if (/Estudante inexistente/.test(m) && outboxLer().some(function (o) { return o.table === "estudantes" && ((o.obj && o.obj.id) || o.id) === r.estudanteId; })) { enfileirar(op); return r; }
       var db = D.db(); db.pagamentos = db.pagamentos.filter(function (x) { return x.id !== r.id; });
@@ -938,7 +938,7 @@
       if (res.error) {
         var ctx = res.error.context;
         if (ctx && typeof ctx.json === "function") {
-          return ctx.json().then(function (j) { throw new Error((j && j.error) || res.error.message); });
+          return ctx.json().catch(function () { return { error: "O serviço de contas não respondeu. Tente de novo dentro de momentos." }; }).then(function (j) { throw new Error((j && j.error) || res.error.message); });
         }
         throw new Error(res.error.message || "Falha ao contactar o servidor.");
       }

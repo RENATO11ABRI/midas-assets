@@ -35,7 +35,7 @@
     // por estudante — evita O(estudantes × pagamentos) no dashboard).
     var comDivida = estudantes.filter(function (e) { return D.dividaVencida(e) > 0; }).length;
     // Com o plano de mensalidades activo, o indicador passa a ser "valores em atraso" (o que já venceu).
-    var emAtraso = D.situacao ? estudantes.filter(function (e) { return e.estado === "ativo" && D.situacao(e).divida > 0; }).length : null;
+    var emAtraso = D.situacao ? estudantes.filter(function (e) { return window.MidasOperacao.emFormacao(e) && D.situacao(e).divida > 0; }).length : null;
 
     var recentes = estudantes.slice().sort(U.by("dataMatricula")).slice(0, 6);
     var ultPag = db.pagamentos.slice().sort(U.by("data")).slice(0, 6);
@@ -46,11 +46,12 @@
       arr.forEach(function (x) { var k = keyFn(x) || "—"; m[k] = (m[k] || 0) + (valFn ? (Number(valFn(x)) || 0) : 1); });
       return m;
     };
-    var mPorMes = agg(db.pagamentos, function (p) { return U.ym(p.data); }, function (p) { return p.valorPago; });
+    // Os gráficos de receita contam só o dinheiro confirmado, como os indicadores (REC-03).
+    var mPorMes = agg(confirmados, function (p) { return U.ym(p.data); }, function (p) { return p.valorPago; });
     var chartMes = Object.keys(mPorMes).sort().slice(-12).map(function (k) { return { label: U.mesAno(k + "-01"), value: mPorMes[k] }; });
-    var mCurso = agg(db.pagamentos, function (p) { return p.curso; }, function (p) { return p.valorPago; });
+    var mCurso = agg(confirmados, function (p) { return p.curso; }, function (p) { return p.valorPago; });
     var chartCurso = Object.keys(mCurso).map(function (k) { return { label: k, value: mCurso[k] }; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 8);
-    var mForma = agg(db.pagamentos, function (p) { return p.formaPagamento; }, function (p) { return p.valorPago; });
+    var mForma = agg(confirmados, function (p) { return p.formaPagamento; }, function (p) { return p.valorPago; });
     var chartForma = Object.keys(mForma).map(function (k) { return { label: k, value: mForma[k] }; }).sort(function (a, b) { return b.value - a.value; });
     var mMatMes = agg(estudantes, function (e) { return U.ym(e.dataMatricula); }, null);
     var chartMatMes = Object.keys(mMatMes).sort().slice(-12).map(function (k) { return { label: U.mesAno(k + "-01"), value: mMatMes[k] }; });
@@ -71,7 +72,7 @@
         V._stat("Estudantes ativos", ativos, { icon: "userCheck", accent: "green" }) +
         V._stat("Estudantes concluídos", concluidos, { icon: "cap", accent: "info" }) +
         (emAtraso == null ? V._stat("Estudantes com dívida", comDivida, { icon: "alert", accent: "danger", go: "devedores" })
-          : V._stat("Com valores em atraso", emAtraso, { icon: "alert", accent: "danger", go: "academico" })) +
+          : V._stat("Em formação, com dívida", emAtraso, { icon: "alert", accent: "danger", go: "academico" })) +
       "</div>" +
 
       '<div class="grid stats mt">' +
@@ -392,7 +393,7 @@
 
   /* ---- Devedores (cobrança de propinas em falta) ----------------------- */
   V.devedores = function () {
-    return C.pageHead("Devedores", "Cobrança de propinas — distingue o que já venceu do que ainda está a vencer.") +
+    return C.pageHead("Devedores", "Cobrança de propinas — separa o que já venceu do que ainda está a vencer. Inclui desistentes e concluídos que ainda devem.") +
       '<div id="devStats" class="grid stats mb"></div>' +
       '<div class="card mb"><div class="toolbar">' +
         '<div class="search-box"><input id="devSearch" placeholder="Pesquisar estudante (nome, matrícula, contacto)…"></div>' +
@@ -498,8 +499,8 @@
         '<div id="fichaDoc">' +
         '<div class="print-only" style="text-align:center;margin-bottom:14px"><h2 style="color:#053565;margin:0">' +
           U.esc(D.db().settings.razaoSocial || D.db().settings.instituicao) + "</h2><div>Ficha do Estudante — " + U.esc(D.db().settings.anoLetivo) + "</div></div>" +
-        '<h3 style="color:#053565">' + U.esc(e.nome) + " · " + U.esc(e.matricula) + " " + C.estadoBadge(e.estado) + "</h3>" +
-        (cursoEmFalta ? '<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fdecee;color:#842029;font-weight:600">⚠️ Curso removido ou não encontrado — não é possível calcular o saldo em falta.</div>' : "") +
+        '<h3 style="color:var(--blue-600,#053565)">' + U.esc(e.nome) + " · " + U.esc(e.matricula) + " " + C.estadoBadge(e.estado) + "</h3>" +
+        (cursoEmFalta ? '<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--danger-bg);color:var(--danger);font-weight:600">⚠️ Curso removido ou não encontrado — não é possível calcular o saldo em falta.</div>' : "") +
         '<div class="dl mb">' +
           dl("BI", e.bi) + dl("Nascimento", U.dataPT(e.dataNascimento)) +
           dl("Contacto", e.contacto) + dl("WhatsApp", e.whatsapp) +
@@ -669,7 +670,7 @@
      ======================================================================= */
   V.pagamentos = function () {
     return C.pageHead("Pagamentos", "Registe pagamentos e gere recibos. Ao registar um pagamento, o estudante é criado automaticamente se ainda não existir.",
-      '<button class="btn btn-gold" id="novoPag">Registar Pagamento</button>' +
+      '<button class="btn btn-primary" id="novoPag">Registar Pagamento</button>' +
       '<button class="btn btn-light" id="expPagCsv">Exportar CSV</button>' +
       '<button class="btn btn-light" id="expPagPdf">Relatório PDF</button>') +
       '<div class="grid stats mb" id="pagStats"></div>' +
@@ -928,7 +929,8 @@
               chaveOperacao: btn ? (btn.dataset.op = btn.dataset.op || D.uid("op")) : ""
             }).then(function (pag) {
               C.closeModal();
-              C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + (pag.confirmado === false ? " — talão provisório " : " — recibo ") + D.numeroDoc(pag), "ok");
+              // Sem resposta da base já saiu o aviso próprio: não se diz «registado» ao lado (OBS-02).
+              if (D.porEnviar !== pag.id) C.toast((novo ? "Estudante criado e pagamento registado" : "Pagamento registado") + (pag.confirmado === false ? " — talão provisório " : " — recibo ") + D.numeroDoc(pag), "ok");
               C.viewReceipt(pag);
               App.refresh();
             }).catch(function (e) {
@@ -1149,7 +1151,7 @@
      ======================================================================= */
   V.relatorios = function () {
     var db = D.db();
-    return C.pageHead("Relatórios", "Relatórios filtráveis com impressão e exportação em PDF") +
+    return C.pageHead("Relatórios", "Relatórios por período, para imprimir ou guardar em PDF, Word e Excel") +
       '<div class="card mb"><div class="form-grid">' +
         '<div class="field"><label>Tipo de relatório</label><select id="relTipo">' +
           '<option value="matriculas">Matrículas (diário/período)</option>' +
@@ -1176,9 +1178,9 @@
           '<button class="btn btn-primary" id="relGerar">Gerar relatório</button></div>' +
       "</div></div>" +
       '<div class="card"><div class="card-head"><h3 id="relTitulo">Pré-visualização</h3>' +
-        '<div class="flex"><button class="btn btn-light" id="relCsv">CSV</button>' +
-        '<button class="btn btn-light" id="relPrint">Imprimir</button>' +
-        '<button class="btn btn-gold" id="relPdf">Guardar PDF</button></div></div>' +
+        '<div class="flex"><button class="btn btn-light" id="relPrint">Imprimir</button>' +
+        '<button class="btn btn-light" id="relPdf">PDF</button><button class="btn btn-light" id="relDocx">Word</button>' +
+        '<button class="btn btn-light" id="relXlsx">Excel</button><button class="btn btn-light" id="relCsv">CSV</button></div></div>' +
         '<div id="relOut">' + C.empty("", "Escolha o tipo de relatório e clique em “Gerar relatório”.") + "</div></div>";
   };
 
@@ -1230,7 +1232,7 @@
       D.pagamentosRecebidos().filter(function (p) { return inRange(p.data); }).forEach(function (p) { var k = p.unidade || "—"; byU[k] = byU[k] || { n: 0, t: 0 }; byU[k].n++; byU[k].t += Number(p.valorPago) || 0; });
       var ku = Object.keys(byU).sort();
       return { titulo: "Receitas por Unidade", sub: rangeTxt, headers: ["Unidade", "Nº recibos", "Total (Kz)"],
-        rows: ku.map(function (k) { return [U.esc(k), byU[k].n, U.num(byU[k].t)]; }), totals: ["TOTAL", "", U.moeda(ku.reduce(function (s, k) { return s + byU[k].t; }, 0))] };
+        rows: ku.map(function (k) { return [U.esc(k), byU[k].n, U.num(byU[k].t)]; }), totals: ["TOTAL", ku.reduce(function (s, k) { return s + byU[k].n; }, 0), U.moeda(ku.reduce(function (s, k) { return s + byU[k].t; }, 0))] };
     }
     if (tipo === "numeracao") {
       var an = D.anulados().filter(function (p) { return inRange(p.data); }), fal = D.lacunasRecibos();
@@ -1253,7 +1255,7 @@
         rows: keys.map(function (k) {
           return [U.mesAno(k + "-01"), byMonth[k].count, U.num(byMonth[k].total)];
         }),
-        totals: ["TOTAL", "", U.moeda(grand)]
+        totals: ["TOTAL", keys.reduce(function (s, k) { return s + byMonth[k].count; }, 0), U.moeda(grand)]
       };
     }
     if (tipo === "porCurso") {
@@ -1316,7 +1318,7 @@
         titulo: "Relatório por Funcionário", sub: rangeTxt,
         headers: ["Funcionário", "Nº recibos", "Total recebido (Kz)"],
         rows: fk.map(function (k) { return [U.esc(k), byF[k].count, U.num(byF[k].total)]; }),
-        totals: ["TOTAL", "", U.moeda(gf)]
+        totals: ["TOTAL", fk.reduce(function (s, k) { return s + byF[k].count; }, 0), U.moeda(gf)]
       };
     }
     if (tipo === "porPeriodo" || tipo === "porUnidade") {
@@ -1340,7 +1342,7 @@
       var le = D.estudantes().filter(function (e) { return inRange(e.dataMatricula); }).sort(U.by("dataMatricula"));
       return {
         titulo: "Relatório de Estudantes", sub: rangeTxt,
-        headers: ["Matrícula", "Nome", "Curso", "Período", "Unidade", "Estado", "Total pago"],
+        headers: ["Matrícula", "Nome", "Curso", "Período", "Unidade", "Estado", "Total pago (Kz)"],
         rows: le.map(function (e) {
           return [U.esc(e.matricula), U.esc(e.nome), U.esc(e.curso), U.esc(e.periodo || ""), U.esc(e.unidade || ""), U.esc(e.estado), U.num(idxE[e.id] || 0)];
         }),

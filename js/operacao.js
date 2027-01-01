@@ -36,10 +36,13 @@
     regs.filter(function (r) { return r.tipo === "stock_item" && num(r.minimo) > 0; }).forEach(function (i) {
       var s = F.saldoStock(i.id, regs); if (s < num(i.minimo)) add("medio", "stock", "Stock baixo: " + i.nome, (i.unidade || "") + " · restam " + s + ", o mínimo é " + i.minimo, "financas"); });
     var semPreco = (o.cursos || []).filter(function (c) { return F.precoDoCurso(c).porConfigurar; });
-    if (semPreco.length) add("baixo", "preco", semPreco.length + " cursos com preço por configurar", "Enquanto assim estiverem, não se cobram mensalidades nesses cursos.", "financas");
+    if (semPreco.length) add("baixo", "preco", semPreco.length + (semPreco.length === 1 ? " curso com preço por configurar" : " cursos com preço por configurar"), "Até lá não se cobram mensalidades.", "financas");
     var peso = { alto: 0, medio: 1, baixo: 2 };
     return l.sort(function (a, b) { return peso[a.grau] - peso[b.grau]; });
   }
+
+  // Uma só regra para «em formação»: painel, lista de devedores e resumo semanal dão o mesmo número.
+  function emFormacao(e) { return !/desist|conclu|tranc/.test(norm(e.estado)); }
 
   /* o: { de, ate, unidades, pagamentos, registos, estudantes, transferencias, situacao(est) -> { emAtraso, divida, multas } } */
   function resumoSemanal(o) {
@@ -54,7 +57,7 @@
       var l = { unidade: u, recebido: c.entradas, porConfirmar: c.porConfirmar, saidas: c.saidas, saldo: c.entradas - c.saidas, matriculas: 0, activos: 0, devedores: 0, divida: 0, multas: 0, estagios: 0, faltasEstagio: 0, faltasAula: 0 };
       (o.estudantes || []).filter(function (e) { return (e.unidade || "Sem unidade") === u; }).forEach(function (e) {
         if (na(e.dataMatricula)) l.matriculas++;
-        if (/desist|conclu|tranc/.test(norm(e.estado))) return;
+        if (!emFormacao(e)) return;
         l.activos++;
         var s = o.situacao ? o.situacao(e) : null;
         if (s && s.divida > 0) { l.devedores++; l.divida += s.divida; l.multas += num(s.multas); }
@@ -78,7 +81,7 @@
     var t = r.total, com = r.unidades.concat([t]);
     var s = [
       { titulo: "Dinheiro por unidade (Kz)", cab: ["Unidade", "Recebido", "Por confirmar", "Saídas", "Saldo"], num: [1, 2, 3, 4], larg: [2, 2, 2, 2, 2], total: true, linhas: com.map(function (u) { return [u.unidade, u.recebido, u.porConfirmar, u.saidas, u.saldo]; }) },
-      { titulo: "Devedores e multas, à data de emissão (Kz)", cab: ["Unidade", "Devedores", "Em dívida", "Das quais, multas"], num: [2, 3], total: true, linhas: com.map(function (u) { return [u.unidade, String(u.devedores), u.divida, u.multas]; }) },
+      { titulo: "Devedores em formação e multas, no dia em que o resumo foi criado (Kz)", cab: ["Unidade", "Devedores", "Em dívida", "Das quais, multas"], num: [1, 2, 3], int: [1], total: true, linhas: com.map(function (u) { return [u.unidade, u.devedores, u.divida, u.multas]; }) },
       { titulo: "Estudantes, estágios e faltas", cab: ["Unidade", "Matrículas novas", "Activos", "Em estágio", "Faltas no estágio", "Faltas às aulas"], num: [1, 2, 3, 4, 5], simples: true, total: true, linhas: com.map(function (u) { return [u.unidade, u.matriculas, u.activos, u.estagios, u.faltasEstagio, u.faltasAula]; }) }];
     if (r.anulados.length) s.push({ titulo: "Pagamentos anulados", cab: ["N.º", "Estudante", "Valor (Kz)", "Motivo", "Anulou"], num: [2], larg: [2, 3, 2, 4, 2], linhas: r.anulados.map(function (a) { return [a.recibo, a.nome, a.valor, a.motivo, a.por]; }) });
     if (r.devolucoes.length) s.push({ titulo: "Devoluções", cab: ["Estudante", "Valor (Kz)", "Motivo", "Autorizou"], num: [1], linhas: r.devolucoes.map(function (a) { return [a.nome, a.valor, a.motivo, a.por]; }) });
@@ -95,5 +98,5 @@
     var s = o.sala && c.filter(function (h) { return norm(h.sala) === norm(o.sala) && un[h.turma] === un[o.turma]; })[0]; if (s) return "A sala " + o.sala + " está ocupada pela turma " + s.turma + " a essa hora.";
     return "";
   }
-  return { conflitoHorario: conflitoHorario, alertas: alertas, resumoSemanal: resumoSemanal, docResumo: docResumo, semanaAnterior: semanaAnterior, segunda: segunda, somaDias: somaDias };
+  return { emFormacao: emFormacao, conflitoHorario: conflitoHorario, alertas: alertas, resumoSemanal: resumoSemanal, docResumo: docResumo, semanaAnterior: semanaAnterior, segunda: segunda, somaDias: somaDias };
 });

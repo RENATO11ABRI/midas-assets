@@ -236,7 +236,7 @@ svg { display: block; }
 .icon-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--panel); }
 .icon-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; }
 
-.overlay { display: none; position: fixed; inset: 0; background: rgba(8,28,20,.42); z-index: 35; }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(5,26,52,.45); z-index: 35; }
 
 /* Conteúdo da página */
 .page { padding: 26px var(--gut) 72px; max-width: 1320px; }

@@ -89,8 +89,9 @@
       (actionsHtml ? '<div class="page-actions">' + actionsHtml + "</div>" : "") + "</div>";
   };
 
+  var VAZIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg>';
   C.empty = function (icon, msg) {
-    return '<div class="empty"><div class="big">' + (icon || "") + "</div><p>" + U.esc(msg) + "</p></div>";
+    return '<div class="empty"><div class="big">' + (icon || VAZIO) + "</div><p>" + U.esc(msg) + "</p></div>";
   };
 
   C.estadoBadge = function (estado) {
@@ -328,7 +329,7 @@
       "<table><thead>" + thead + "</thead><tbody>" + (tbody || "") + "</tbody>" +
         (tfoot ? "<tfoot>" + tfoot + "</tfoot>" : "") + "</table>" +
       (rows.length === 0 ? '<p style="text-align:center;color:#888;margin-top:18px">Sem registos para os filtros aplicados.</p>' : "") +
-      '<div class="ps-foot"><span>' + U.esc(s.sistema) + " — Ano letivo " + U.esc(s.anoLetivo) +
+      '<div class="ps-foot"><span>' + U.esc(s.sistema) + " — Ano lectivo " + U.esc(s.anoLetivo) +
         "</span><span>Total de registos: " + rows.length + "</span></div></div>";
   };
 

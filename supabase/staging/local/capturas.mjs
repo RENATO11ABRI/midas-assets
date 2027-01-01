@@ -16,7 +16,10 @@ await foto(d, "07-estagios", () => { V._acadState.tab = "estagios"; App.navigate
 await foto(d, "08-resumo-semanal", () => { V._opState.tab = "resumo"; App.navigate("operacao"); });
 await foto(d, "09-importar-do-excel", () => App.navigate("importar"));
 await foto(z, "10-matricula", () => App.navigate("matricula"));
-await foto(z, "11-talao", () => C.viewReceipt(MidasData.pagamentos().filter((p) => !p.anulado && p.valorPago > 0).slice(-1)[0]));
+await foto(z, "11-recibo", () => C.viewReceipt(MidasData.pagamentos().filter((p) => !p.anulado && p.valorPago > 0 && /^REC-/.test(p.recibo || "") && p.estudanteNome && p.matricula).slice(-1)[0]));
 await foto(z, "12-ficha-do-estudante", () => C.viewStudent ? C.viewStudent(MidasData.estudantes().find((e) => /Modulos/.test(e.nome)).id) : (V.fichaEstudante || V.verEstudante)(MidasData.estudantes().find((e) => /Modulos/.test(e.nome)).id));
 await foto(t, "13-secretaria-telemovel", () => App.navigate("dashboard"));
+await foto(d, "14-calendario", () => { V._opState.tab = "calendario"; V._opState.calTudo = "1"; App.navigate("operacao"); });
+await foto(d, "15-confirmar-pagamentos", () => { V._acadState.tab = "confirmar"; App.navigate("academico"); });
+{ const p = await (await br.newContext({ locale: "pt-PT", viewport: { width: 1280, height: 800 } })).newPage(); await p.goto(B + "/?demo"); await p.waitForTimeout(1500); await p.screenshot({ path: IMG + "/16-demonstracao-perfis.png" }); }
 await br.close();

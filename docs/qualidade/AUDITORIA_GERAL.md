@@ -94,8 +94,13 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-12 | P1 | Relatórios e cartões de Pagamentos contavam dinheiro ainda por confirmar | Só contam valores confirmados pela Direcção | RC-16 | Resolvida |
 | N-13 | P1 | Com a 010, um envio de milhares de pagamentos esgotava a memória da base | Um bloqueio por tabela em vez de um por linha (`010_numeracao_anual.sql`) | Carga de 5.000 pagamentos; 20 postos em paralelo | Resolvida |
 | N-14 | P2 | Depois de uma quebra de ligação, o pagamento chegava à base mas o ecrã ficava sem o número | O ecrã vai buscar o número (`js/supabase-data.js`) | INT-07, INT-08 | Resolvida |
-| N-15 | P1 | O cartão de entrada do portal não contava a dívida anterior (Frente 02, CON-04) | Usa o valor da conta (`js/portal-modelo.js`) | Falta repetir o teste da Frente 02 | Corrigida, por testar |
-| N-16 | P2 | A reposição anunciava como recusados registos iguais aos da base (Frente 02, REP-01) | Não reenvia o que já lá está igual | Falta repetir o teste da Frente 02 | Corrigida, por testar |
+| N-15 | P1 | O cartão de entrada do portal não contava a dívida anterior (Frente 02, CON-04) | Usa o valor da conta (`js/portal-modelo.js`) | CON-04, repetido pela Frente 02 | Resolvida |
+| N-16 | P2 | A reposição anunciava como recusados registos iguais aos da base (Frente 02, REP-01) | Não reenvia o que já lá está igual | REP-01, repetido pela Frente 02 | Resolvida |
+| N-17 | P1 | Os gráficos de receita do painel somavam dinheiro por confirmar e anulado (Frente 02, REC-03) | Usam só pagamentos confirmados (`js/views.js`) | `test/turmas-dashboard.test.js`; falta repetir o teste da Frente 02 | Corrigida, por testar |
+| N-18 | P1 | Em modo noite, as tabelas tinham linhas brancas com texto claro e os títulos das janelas não se liam | Cada cor sai de uma variável com valor de noite (`css/midas-os.css`) | Revisão de 17 ecrãs; teste que recusa variáveis sem definição | Corrigida, por testar |
+| N-19 | P3 | Nos ficheiros exportados, contagens saíam como dinheiro («46,00») | Colunas de contagem em número inteiro (`js/exportar.js`, `js/operacao-app.js`) | `test/exportar.test.js`; 135 ficheiros comparados | Resolvida |
+| N-20 | P3 | Sem resposta da base saíam dois avisos contrários, e imprimia-se o talão sem número (Frente 02, OBS-02) | Um só aviso; só se imprime com número (`js/views.js`, `js/operacao-app.js`) | Corte simulado na réplica; falta repetir o teste da Frente 02 | Corrigida, por testar |
+| N-21 | P3 | Quem escolhia o modo noite mudava o ecrã dos outros utilizadores | Preferência de cada computador (`js/app.js`) | Revisão do código; sem teste próprio | Corrigida, por testar |
 
 ## Melhoria P4
 
