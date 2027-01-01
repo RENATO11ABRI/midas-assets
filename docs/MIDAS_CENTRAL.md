@@ -9,7 +9,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | Repositório | `RENATO11ABRI/midas-assets` |
 | Ramo de integração | `claude/integracao-midas-os` (só a Frente 01 funde aqui) |
 | Ramo de produção | `main`, o que está em `midas26.com`. Não se toca sem autorização do Director |
-| **Versão comum de trabalho** | **integração v49** (valor de `CACHE` em `sw.js`), commit `6a640e9`. Corrige a REV-01: duas gravações seguidas da mesma linha chegam sempre à base pela ordem certa, e a reversão de matrículas importadas repõe os dados; não muda a base nem as regras de cobrança |
+| **Versão comum de trabalho** | **integração v50** (valor de `CACHE` em `sw.js`), commit `1e8ed6b`. Duas pessoas que alteram a mesma linha deixam de se apagar uma à outra, e preços e configurações chegam aos outros computadores sem sair do sistema. Inclui a v49 (REV-01); não muda a base nem as regras de cobrança |
 | Última versão validada pela Frente 02 | integração v47, commit `ac59e1a`, inteira. Na v48, em curso: REC-03 e OBS-02 confirmadas como corrigidas; encontrou a REV-01, corrigida na v49 e por repetir |
 | Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Só tem as alterações 001 a 005 |
 | Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 009 aplicadas, 010 por aplicar. 13 de 13 testes pela internet com a v41 |
@@ -113,9 +113,10 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 
 | Conjunto | Quem | Versão | Resultado |
 |---|---|---|---|
-| Automáticos (`node --test`) | 01 | v49 | 148 de 148 |
-| Gravações com respostas fora de ordem, na réplica | 01 | v49 | 6 de 6 (na v48, 5 falhavam) |
-| Réplica com navegador, com a 010 | 01 | v45 a v47 | 202 de 202 (`qualidade/VERIFICACOES_AUDITORIA.md`); na v48 repetidos os 10 blocos tocados, sem falhas; na v49 repetidos 6 blocos, 104 de 105: a REC-08 falha por vezes porque o guião envia os pagamentos em paralelo e procura um número fixo; a anulação ficou correcta na base |
+| Automáticos (`node --test`) | 01 | v50 | 149 de 149 |
+| Gravações com respostas fora de ordem, na réplica | 01 | v50 | 6 de 6 (na v48, 5 falhavam) |
+| Dois e três computadores sobre os mesmos dados, na réplica | 01 | v50 | 13 de 13 (na v49, 9 falhavam) |
+| Réplica com navegador, com a 010 | 01 | v45 a v47 | 202 de 202 (`qualidade/VERIFICACOES_AUDITORIA.md`); na v48 repetidos os 10 blocos tocados, sem falhas; na v49 repetidos 6 blocos, 104 de 105: a REC-08 falha por vezes porque o guião envia os pagamentos em paralelo e procura um número fixo; a anulação ficou correcta na base; na v50 repetidos 7 blocos e os 4 percursos de ecrãs, sem falhas |
 | Relatórios: 45 relatórios em PDF, Word e Excel, comparados com o ecrã e com a base | 01 | v48 | 135 ficheiros, 0 diferenças |
 | SQL das migrações | 01, 02 e 03 | — | 006: 56; 007: 5; 008: 37; 009: 29; 010: 56. Todos passam |
 | Base de dados com sessões reais | 02 | v47 | 138 de 138 |
@@ -130,7 +131,7 @@ São conjuntos diferentes, com verificações que em parte se repetem: **não se
 
 ## Próximas prioridades
 
-1. Frente 02: validar na v49 a REV-01, os relatórios por período, o modo noite e as práticas mês a mês; aplicar a 010 revista no `midas-staging`.
+1. Frente 02: validar na v50 a REV-01 e a N-23 (dois computadores na mesma linha), os relatórios por período, o modo noite e as práticas mês a mês; aplicar a 010 revista no `midas-staging`.
 2. Frente 01: corrigir o que a validação encontrar.
 3. Director: registo livre, segredos da cópia externa e autorização das alterações 006 a 009.
 
@@ -143,8 +144,8 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
 | Data e hora (Luanda) | 1 Jan 2027, 14h40 | 1 Jan 2027, 14h20 | 1 Jan 2027, 13h54 |
 | Fase | 6 | 6 | 6 |
-| Versão de referência | integração v49 | integração v48, em curso | integração v45 |
-| Último commit consultado | `6a640e9`; `6f99f45` (F02), `8dbcbda` (F03) | `ac59e1a` | `919676c` |
+| Versão de referência | integração v50 | integração v48, em curso | integração v45 |
+| Último commit consultado | `1e8ed6b`; `6f99f45` (F02), `8dbcbda` (F03) | `ac59e1a` | `919676c` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
 | Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; entregues por validar: o fim da FIN-004, EST-001 e DES-001 | QA-002 na v47, com REC-03 em aberto; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, FIN-001 a FIN-003, POR-001, ACA-001, ACA-002, IMP-001 e DES-001; FIN-004 menos a REC-03 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
 | Dependências | Validação da Frente 02 na v48; decisões do Director | Frente 01: corrigir a REC-03. Director: aceitar no Supabase a aplicação da 010 no `midas-staging` | Director: desligar o registo livre (ainda ligado às 13h52) e escrever os dois segredos da cópia. Frente 02: revalidar a 010 com o bloqueio por tabela |

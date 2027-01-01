@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v49 (`6a640e9`).
+Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v50 (`1e8ed6b`).
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última validação completa: v47. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).

@@ -5,7 +5,7 @@ Para outra sessão retomar. Actualizado: 1 Jan 2027, 14h40 (Luanda), pela Frente
 ## Por onde começar
 
 1. Ler `MIDAS_CENTRAL.md`. Actualizar o ramo `claude/integracao-midas-os` e criar `fase6/<área>` a partir dele.
-2. Correr `node --test` (148 passam na v49).
+2. Correr `node --test` (149 passam na v50).
 3. Base de testes local: `supabase/staging/local/arrancar.sh`. Guiões em `qualidade/EVIDENCIAS.md`.
 
 ## Onde se parou
@@ -16,7 +16,7 @@ Para outra sessão retomar. Actualizado: 1 Jan 2027, 14h40 (Luanda), pela Frente
 
 ## O que falta para fechar a Fase 6
 
-1. Frente 02: validar na v49 a REV-01, os relatórios por período, o modo noite, e as onze funções que restam no nível 3 (`PAINEL_POR_NIVEIS.md`).
+1. Frente 02: validar na v50 a REV-01 e a N-23, os relatórios por período, o modo noite, e as onze funções que restam no nível 3 (`PAINEL_POR_NIVEIS.md`).
 2. Migração 010 no `midas-staging`.
 3. Cópia fora do Supabase: pronta, à espera dos dois segredos no repositório `midas-copias`.
 

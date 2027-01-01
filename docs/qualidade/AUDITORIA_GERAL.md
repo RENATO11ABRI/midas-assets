@@ -82,8 +82,8 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 |---|---|---|---|---|---|
 | N-01 | P1 | Ao repor uma cópia, uma linha recusada fazia perder o lote inteiro e o ecrã dizia que correra bem | Repõe por lotes e anuncia as recusas (`js/supabase-data.js`) | BK-02, BK-03 | Resolvida |
 | N-02 | P1 | A base recusava repor recibos anulados | A Direcção repõe anulados completos (006, 009) | BK-04 | Resolvida |
-| N-03 | P2 | O rascunho da matrícula ficava no separador depois de terminar a sessão | Apaga-se ao sair (`js/supabase-data.js`, `js/perfis.js`) | Revisão do código; sem teste próprio | Corrigida, por testar |
-| N-04 | P2 | Faltas importadas não contavam para a suspensão do estágio | Mesmo estado em todo o sistema (`js/importar-app.js`) | Revisão do código; sem teste próprio | Corrigida, por testar |
+| N-03 | P2 | O rascunho da matrícula ficava no separador depois de terminar a sessão | Apaga-se ao sair (`js/supabase-data.js`, `js/perfis.js`) | N-21, na réplica | Resolvida |
+| N-04 | P2 | Faltas importadas não contavam para a suspensão do estágio | Mesmo estado em todo o sistema (`js/importar-app.js`) | N-21, na réplica | Resolvida |
 | N-05 | P2 | O Financeiro tinha botões que a base recusa | Botões por perfil (`js/views.js`) | BT-financeiro | Resolvida |
 | N-06 | P2 | Ler os pagamentos de um transferido calculava a permissão linha a linha | Uma vez por consulta (007) | PSEC-5000 | Resolvida |
 | N-07 | P1 | No portal, o estudante não via a inscrição nem os outros pagamentos (achado pela Frente 02, NAV-10B) | Lista de recibos com data, valor e estado (`js/portal.js`, `js/portal-modelo.js`) | POR-04 | Resolvida |
@@ -100,8 +100,10 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-18 | P1 | Em modo noite, as tabelas tinham linhas brancas com texto claro e os títulos das janelas não se liam | Cada cor sai de uma variável com valor de noite (`css/midas-os.css`) | Revisão de 17 ecrãs; teste que recusa variáveis sem definição | Corrigida, por testar |
 | N-19 | P3 | Nos ficheiros exportados, contagens saíam como dinheiro («46,00») | Colunas de contagem em número inteiro (`js/exportar.js`, `js/operacao-app.js`) | `test/exportar.test.js`; 135 ficheiros comparados | Resolvida |
 | N-20 | P3 | Sem resposta da base saíam dois avisos contrários, e imprimia-se o talão sem número (Frente 02, OBS-02) | Um só aviso; só se imprime com número (`js/views.js`, `js/operacao-app.js`) | Corte simulado na réplica; falta repetir o teste da Frente 02 | Corrigida, por testar |
-| N-21 | P3 | Quem escolhia o modo noite mudava o ecrã dos outros utilizadores | Preferência de cada computador (`js/app.js`) | Revisão do código; sem teste próprio | Corrigida, por testar |
+| N-21 | P3 | Quem escolhia o modo noite mudava o ecrã dos outros utilizadores | Preferência de cada computador (`js/app.js`) | N-21, na réplica | Resolvida |
 | N-22 | P1 | Duas gravações seguidas da mesma linha podiam chegar trocadas à base, que ficava com a mais antiga; reverter uma importação de matrículas dizia «feito» sem repor módulo e estado (Frente 02, REV-01) | Cada gravação espera pela anterior da mesma linha, também na fila sem ligação (`js/supabase-data.js`); o lote guarda logo os dados anteriores e a reversão recusa se não os tiver (`js/importar-app.js`) | Respostas fora de ordem, na réplica: 5 situações falhavam na v48 e passam na v49; `test/ordem-gravacoes.test.js` | Resolvida; por confirmar pela Frente 02 |
+| N-23 | P1 | Dois computadores que alteravam a mesma linha (registo, candidato, emolumento, curso, estágio) ou as configurações: a última gravação apagava em silêncio a da outra pessoa; quem eliminava um registo via-o voltar | Cada gravação junta só o que mudou ao que está na base e repete se outra pessoa gravou entretanto; um registo eliminado não volta e a alteração fica nas falhas (`js/supabase-data.js`) | Na réplica, 9 situações falhavam na v49 e passam na v50; 12 gravações no mesmo instante sem perdas; `test/ordem-gravacoes.test.js` | Resolvida; por confirmar pela Frente 02 |
+| N-24 | P2 | A mudança de um preço ou de uma configuração só chegava aos outros computadores depois de sair e entrar; uma leitura a meio de uma gravação tirava-a do ecrã | As listas de preços, cursos, candidatos e configurações actualizam-se com as restantes; a leitura conserva o que se gravou entretanto e espera se houver um formulário aberto | SIN-3, SIN-7 e SIN-12, na réplica | Resolvida; por confirmar pela Frente 02 |
 
 ## Melhoria P4
 
