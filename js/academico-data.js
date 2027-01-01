@@ -185,7 +185,10 @@
     var s = D._situacaoBase(est, hoje);
     if (guardar) lote.situacao[est.id] = s;
     s.saldoInicial = D.saldoInicial(est.id); s.dividaFaltas = D.dividaFaltas(est.id);
-    s.divida += s.saldoInicial + s.dividaFaltas; return s;
+    s.divida += s.saldoInicial + s.dividaFaltas;
+    // Curso de pagamento único: não tem mensalidades; a dívida é a da conta.
+    if (est.curso && !comMensalidade(est)) { var x = D.contaCorrente(est); s.divida = x.vencida; if (!x.porConfigurar && x.base) { s.precoPorConfigurar = false; s.pagamentoUnico = true; } }
+    return s;
   };
   /* ---- Preço de cada mês (tabela de preços em js/precos.js) ------------- */
   // Geração escrita na ficha; nas entradas até Setembro de 2026 vale o ano de entrada (decisão de 31 Dez 2026).
@@ -247,13 +250,13 @@
   // Total do curso: inscrição e matrícula mais as mensalidades. O campo escrito à mão só serve os cursos sem plano.
   D.totalCurso = function (c) {
     if (!c) return 0;
-    var n = Number(D.cfgAcademico().nMensalidades), m = Number(c.valorMensalidade) || 0;
-    return m > 0 && D._mesesDuracao(c.duracao) === n ? (Number(c.valorInscricao) || 0) + (Number(c.valorMatricula) || 0) + n * m : Number(c.valorTotal) || 0;
+    var n = D._mesesDuracao(c.duracao), m = Number(c.valorMensalidade) || 0;
+    return m > 0 && n ? (Number(c.valorInscricao) || 0) + (Number(c.valorMatricula) || 0) + n * m : Number(c.valorTotal) || 0;
   };
   function planoDe(est, hoje, precoDe, pags, multasPagas) {
-    var cfg = D.cfgAcademico();
+    var cfg = D.cfgAcademico(), c = est.curso ? D.cursoByNome(est.curso) : null;
     return Cob.plano({
-      inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje, nMeses: cfg.nMensalidades, precoDe: precoDe,
+      inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje, nMeses: (c && D._mesesDuracao(c.duracao)) || cfg.nMensalidades, precoDe: precoDe,
       multa: cfg.valorMulta, feriados: cfg.feriados, trancadoEm: est.trancadoEm, pagamentos: pags,
       multasPagas: multasPagas, limiteSuspensao: cfg.limiteSuspensao
     });
@@ -275,7 +278,7 @@
   // Devolve null quando o curso não segue o plano de mensalidades (cursos curtos).
   D.mensalidadesAPagar = function (est, quando) {
     var curso = est && est.curso ? D.cursoByNome(est.curso) : null;
-    if (!curso || D._mesesDuracao(curso.duracao) !== Number(D.cfgAcademico().nMensalidades)) return null;
+    if (!curso || !comMensalidade(est)) return null;
     var precoDe = D.precosDe(est), r = recebido(est);
     var itens = planoDe(est, null, precoDe, r.pags, r.multas).itens;
     if (!itens.length) return null;
@@ -353,10 +356,10 @@
   };
 
   /* ---- Uma só conta da dívida ------------------------------------------
-     Devedores, ficha, extracto, carnê e Situação usam o mesmo cálculo. Os cursos
-     sem mensalidade mantêm o cálculo antigo. */
-  var _mapaAntigo = D.mapaPropinas.bind(D), _saldoAntigo = D.saldoDevedor.bind(D), _resumoAntigo = D.resumoCobranca.bind(D);
-  function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && D._mesesDuracao(c.duracao) === D.cfgAcademico().nMensalidades && temPreco(est, c) ? c : null; }
+     Devedores, ficha, extracto, carnê e Situação usam o mesmo cálculo. Seguem o plano de
+     mensalidades os cursos que as têm; nos de pagamento único a dívida é o que falta do total. */
+  var _mapaAntigo = D.mapaPropinas.bind(D), _resumoAntigo = D.resumoCobranca.bind(D);
+  function comMensalidade(est) { var c = est && est.curso ? D.cursoByNome(est.curso) : null; return c && D._mesesDuracao(c.duracao) && temPreco(est, c) ? c : null; }
   // Mensalidade base no curso ou, sem ela, algum preço confirmado que se aplique a este estudante.
   function temPreco(est, c) { return Number(c.valorMensalidade) > 0 || (D.registos("preco").some(function (r) { return r.cursoId === c.id && r.estado === "Confirmado" && window.MidasPrecos.artigoDe(r) === "Mensalidade"; }) && !D._situacaoBase(est).precoPorConfigurar); }
   function contas(est) {
@@ -369,11 +372,13 @@
   }
   D.resumoCobranca = function (est) {
     var k = contas(est);
-    if (!k) { var r = _resumoAntigo(est), m = D.saldoInicial(est.id) + D.dividaFaltas(est.id); r.vencido += m; r.total += m; return r; }
+    if (!k) { var x = D.contaCorrente(est); return { vencido: x.vencida, futuro: x.futuras, total: x.vencida + x.futuras, desconto: Number(est.desconto) || 0 }; }
     var desc = Number(est.desconto) || 0, v = k.vencido, f = k.futuro, a = Math.min(desc, v); v -= a; f -= Math.min(desc - a, f);
     return { vencido: v, futuro: f, total: v + f, desconto: desc };
   };
-  D.saldoDevedor = function (est, idx) { return comMensalidade(est) ? D.resumoCobranca(est).total : _saldoAntigo(est, idx) + (est ? D.saldoInicial(est.id) + D.dividaFaltas(est.id) : 0); };
+  D.saldoDevedor = function (est) { return est && est.id ? D.resumoCobranca(est).total : 0; };
+  // Dívida vencida: o mesmo valor na ficha, no extracto, em Devedores e na Situação.
+  D.dividaVencida = function (est) { return D.resumoCobranca(est).vencido; };
   // Os oito valores da Direcção, mais os que os explicam. Conta e regra: MidasCobranca.contaCorrente.
   // `porConfigurar`: o curso ainda não tem mensalidade; a base mostrada não é o valor da formação.
   function tipoDaLinha(t) {

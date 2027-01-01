@@ -303,6 +303,9 @@
 
   // Reposição de uma cópia: em lotes de 500. Se a base recusar um lote, tenta linha a linha,
   // para uma linha errada não levar as outras, e junta as recusadas em `recusadas`.
+  function canonico(o) {
+    return JSON.stringify(o, function (k, v) { if (!v || typeof v !== "object" || Array.isArray(v)) return v; var s = {}; Object.keys(v).sort().forEach(function (c) { s[c] = v[c]; }); return s; });
+  }
   function reporTabela(table, arr, recusadas) {
     var rows = arr.map(function (o) { return { id: o.id, dados: o }; }), lotes = [];
     for (var i = 0; i < rows.length; i += 500) lotes.push(rows.slice(i, i + 500));
@@ -311,7 +314,14 @@
       return p.then(function () { return enviar(l); }).then(function (res) {
         if (!res.error) return;
         return l.reduce(function (q, r) {
-          return q.then(function () { return enviar([r]); }).then(function (x) { if (x.error) recusadas.push({ tabela: table, id: r.id, motivo: x.error.message || "sem resposta" }); });
+          return q.then(function () { return enviar([r]); }).then(function (x) { 
+            if (!x.error) return;
+            // Uma linha igual à que a base já tem não é falha (um pagamento anulado, por exemplo, não se regrava).
+            return Promise.resolve(sb.from(table).select("dados").eq("id", r.id).maybeSingle()).catch(function () { return {}; }).then(function (y) {
+              if (y.data && canonico(y.data.dados) === canonico(r.dados)) return;
+              recusadas.push({ tabela: table, id: r.id, motivo: x.error.message || "sem resposta" });
+            });
+          });
         }, Promise.resolve());
       });
     }, Promise.resolve());
@@ -652,7 +662,7 @@
     // Por ordem: os pagamentos precisam dos estudantes; os fechos vêm depois dos pagamentos.
     var ordem = [["cursos", db.cursos], ["emolumentos", db.emolumentos], ["estudantes", db.estudantes],
       ["pagamentos", db.pagamentos], ["fechos", db.fechos], ["estagios", db.estagios],
-      ["leads", db.leads], ["mensagens", db.mensagens]].concat(_registosTabela ? [["registos", db.registos]] : []);
+      ["leads", db.leads], ["mensagens", db.mensagens]].concat(_registosTabela ? [["registos", (db.registos || []).filter(function (r) { return r.tipo !== "acesso"; })]] /* o histórico de acessos não se reescreve */ : []);
     var recusadas = [];
     ordem.reduce(function (p, x) { return p.then(function () { return reporTabela(x[0], x[1] || [], recusadas); }); }, Promise.resolve()).then(function () {
       D._recusadasNaReposicao = recusadas;

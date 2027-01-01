@@ -279,22 +279,22 @@
     var todos = estudantesOrdenados().filter(function (e) { return !q || D._normNome(e.nome + " " + (e.matricula || "") + " " + D.turmaDe(e)).indexOf(q) >= 0; });
     // Com milhares de estudantes só se desenham os primeiros; a pesquisa percorre todos.
     todos.slice(0, max).forEach(function (e) {
-      var s = D.situacao(e), p = s.plano;
+      var s = D.situacao(e), p = s.plano, vencida = D.dividaVencida(e);
       var estado = s.suspenso ? badge("Suspenso", "danger") : s.bloqueado ? badge("Bloqueado", "danger")
         : p.aguardarConfirmacao ? badge("A aguardar confirmação", "warn") : s.excepcao ? badge("Com excepção", "info")
-        : p.dividaMultas > 0 ? badge("Multas por pagar", "warn") : badge("Em dia", "ok");
+        : p.dividaMultas > 0 ? badge("Multas por pagar", "warn") : vencida > 0 ? badge("Com dívida", "warn") : badge("Em dia", "ok");
       var linha = [U.esc(e.nome) + '<br><small class="help">' + U.esc(e.matricula || "") + "</small>", U.esc(D.turmaDe(e)), estado, String(p.emAtraso)];
       if (mostraValores) {
-        linha.push(kz(p.dividaMensalidades), kz(p.dividaMultas), "<strong>" + kz(p.total) + "</strong>");
+        linha.push(kz(p.dividaMensalidades), kz(p.dividaMultas), kz(Math.max(0, vencida - p.total)), "<strong>" + kz(vencida) + "</strong>");
         var tel = e.whatsapp || e.contacto;
         var msg = "Olá, " + e.nome + ". Aqui é a Secretaria do Grupo Midas Angola. " + (p.emAtraso
           ? "Tem " + p.emAtraso + " mensalidade(s) em atraso, no total de " + kz(p.total) + " com multa. Regularize para voltar às aulas e às provas."
           : "Lembramos que a mensalidade vence no dia 10" + (p.proximoVencimento ? " (" + U.dataPT(p.proximoVencimento) + ")" : "") + ". Depois do prazo há multa de " + kz(D.cfgAcademico().valorMulta) + ".");
-        linha.push(tel ? '<a class="btn btn-light" target="_blank" rel="noopener" href="' + U.esc(U.whatsappURL(tel, msg)) + '">' + (p.emAtraso ? "Aviso de atraso" : "Lembrete") + "</a>" : "");
+        linha.push(tel ? '<a class="btn btn-light" target="_blank" rel="noopener" href="' + U.esc(U.whatsappURL(tel, msg)) + '">' + (p.emAtraso ? "Avisar" : "Lembrar") + "</a>" : "");
       }
       linhas.push(linha);
     });
-    var heads = ["Estudante", "Turma", "Situação", "Em atraso"].concat(mostraValores ? ["Mensalidades", "Multas", "Total", "WhatsApp"] : []);
+    var heads = ["Estudante", "Turma", "Situação", "Em atraso"].concat(mostraValores ? ["Mensalidades", "Multas", "Outros", "Vencido", "WhatsApp"] : []);
     return cartao("Situação dos estudantes",
       '<div class="toolbar"><div class="search-box"><input id="acadBusca" placeholder="Pesquisar por nome, número ou turma…" value="' + U.esc(st.busca) + '"></div></div>' +
       '<div id="acadSitTable">' + tabela(heads, linhas, "Sem estudantes.") +

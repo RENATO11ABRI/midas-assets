@@ -351,21 +351,21 @@
         return "<tr>" +
           "<td><strong>" + U.esc(e.matricula) + "</strong></td>" +
           "<td>" + U.esc(e.nome) + "<br><small>" + U.esc(e.contacto || "") + "</small></td>" +
-          "<td>" + U.esc(e.curso) + "<br><small>" + U.esc(e.periodo || "") + " · " + U.esc(e.tipoCurso || "") + "</small></td>" +
-          "<td>" + U.esc(e.regime || "—") + "</td>" +
+          "<td>" + U.esc(e.curso) + "<br><small>" + [e.periodo, e.tipoCurso, e.regime].filter(Boolean).map(U.esc).join(" · ") + "</small></td>" +
           "<td class='text-right num'>" + U.moeda(pago) + "</td>" +
           "<td>" + C.estadoBadge(e.estado) + "</td>" +
           "<td>" + U.dataPT(e.dataMatricula) + "</td>" +
           '<td><div class="row-actions">' +
             '<button class="btn btn-light btn-sm" data-est-view="' + e.id + '">Ver</button>' +
+            '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagar</button>' +
+            '<details class="mais" name="mais"><summary class="btn btn-light btn-sm">Mais</summary><div>' +
             '<button class="btn btn-light btn-sm" data-est-ficha="' + e.id + '">Ficha</button>' +
             '<button class="btn btn-light btn-sm" data-est-edit="' + e.id + '">Editar</button>' +
-            '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagamento</button>' +
-            '<button class="btn btn-danger btn-sm" data-est-del="' + e.id + '">Eliminar</button>' +
+            '<button class="btn btn-danger btn-sm" data-est-del="' + e.id + '">Eliminar</button></div></details>' +
           "</div></td></tr>";
       }).join("");
       host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-        "<th>N.º de estudante</th><th>Nome / Contacto</th><th>Curso</th><th>Regime</th>" +
+        "<th>N.º de estudante</th><th>Nome / Contacto</th><th>Curso</th>" +
         '<th class="text-right">Total pago</th><th>Estado</th><th>Data</th><th>Ações</th>' +
         "</tr></thead><tbody>" + rows + "</tbody></table></div>" + V._paginacao(res);
     });
@@ -439,7 +439,7 @@
         "<td>" + (recente ? "<span class='badge ok'>" + lemb + "</span>" : lemb) + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-est-view="' + e.id + '">Ver</button>' +
-          '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagamento</button>' +
+          '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagar</button>' +
           (temWa ? '<button class="btn btn-gold btn-sm" data-est-wa="' + e.id + '">WhatsApp</button>' : "") +
         "</div></td></tr>";
     }).join("");
@@ -2169,7 +2169,7 @@
         "<td>" + (up ? U.dataPT(up.data) : "—") + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-est-view="' + e.id + '">Ver</button>' +
-          '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagamento</button>' +
+          '<button class="btn btn-light btn-sm" data-est-pay="' + e.id + '">Pagar</button>' +
           '<button class="btn btn-light btn-sm" data-est-extrato="' + e.id + '">Extrato</button>' +
         "</div></td></tr>";
     }).join("");

@@ -111,3 +111,19 @@ html.demo-sem-conta #app, html.demo-sem-conta #loginScreen { display: none !impo
 .org img { height: 60px !important; }
 /* A etiqueta da via fica acima do título do documento, sem o tapar. */
 .via .via-label { position: static; display: table; margin: 0 0 8px auto; }
+
+/* Botões de cada linha: os dois mais usados à vista, os outros em «Mais». */
+table.data td .row-actions { gap: 6px; align-items: flex-start; }
+table.data td .row-actions .btn { white-space: nowrap; }
+.mais > summary { list-style: none; cursor: pointer; } .mais > summary::-webkit-details-marker { display: none; }
+.mais > div { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; } .mais > div .btn { width: 100%; }
+@media (min-width: 901px) { table.data td .row-actions { flex-wrap: nowrap; } table.data td > strong { white-space: nowrap; } }
+/* Ecrãs de 1280 px: menos margem, e a coluna dos botões fica sempre à vista quando a tabela desliza. */
+@media (min-width: 901px) {
+  table.data td:last-child:has(.btn) { position: sticky; right: 0; background: inherit; box-shadow: -8px 0 8px -8px rgba(5,53,101,.18); }
+  table.data tbody tr { background: var(--surface, #fff); }
+}
+@media (min-width: 901px) and (max-width: 1440px) {
+  table.data th, table.data td { padding-left: 10px; padding-right: 10px; }
+}
+@media (min-width: 901px) and (max-width: 1440px) { .content .page { padding-left: 24px; padding-right: 24px; max-width: none; } .content .page .card { padding-left: 16px; padding-right: 16px; } table.data { font-size: 13px; } }
