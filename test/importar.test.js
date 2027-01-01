@@ -65,3 +65,30 @@ test("os modelos oficiais são reconhecidos pelo próprio importador", function 
     assert.strictEqual(I.reconhecer(cat, t.cabecalho).ignoradas.length, 0, cat);
   });
 });
+
+test("há dez categorias e cada modelo traz uma linha de EXEMPLO que nunca é importada", function () {
+  assert.strictEqual(Object.keys(I.CATEGORIAS).length, 10);
+  Object.keys(I.CATEGORIAS).forEach(function (cat) {
+    const c = I.CATEGORIAS[cat];
+    const linhas = [["GRUPO MIDAS ANGOLA — MIDAS OS"], ["Modelo oficial de importação"], ["Instruções"], c.campos.map((f) => f.rot + (f.req ? " *" : "")), c.exemplo];
+    const t = I.tabelaDe(cat, linhas);
+    assert.deepStrictEqual(I.reconhecer(cat, t.cabecalho).emFalta, [], cat + ": encontra a linha dos títulos por baixo do cabeçalho institucional");
+    assert.strictEqual(t.linhas.length, 0, cat + ": a linha de exemplo fica de fora");
+  });
+});
+
+test("matrículas, dívidas, estágios, turmas e pessoal: validação e repetidos", function () {
+  const ex2 = Object.assign({}, ex, { turmas: [{ nome: "T1" }], colocacoes: [{ estudanteId: "e1", tipoEstagio: "Observação" }], pessoal: [{ nome: "Prof A", contacto: "923000111" }] });
+  const m = I.preparar("matriculas", I.lerTexto("N.º de estudante;Módulo;Estado da matrícula;Unidade\nMIDAS-2026-000001;2;Trancado;Viana\nMIDAS-2026-000001;3;Ativo;Viana\nNAO-HA;1;Ativo;Viana\nMIDAS-2026-000001;1;Fugiu;Lua\n"), ex2);
+  assert.deepStrictEqual([m.totais.validas, m.totais.duplicados, m.totais.erros], [1, 1, 2]);
+  const d = I.preparar("dividas", I.lerTexto("N.º de estudante;Descrição;Valor em dívida (Kz);Data de referência\nMIDAS-2026-000001;Mensalidades;25.000,00;31/12/2026\nMIDAS-2026-000001;Multas;-5;31/12/2026\n"), ex2);
+  assert.deepStrictEqual([d.totais.validas, d.totais.erros, d.totais.valor], [1, 1, 25000]);
+  const e = I.preparar("estagios", I.lerTexto("N.º de estudante;Tipo de estágio;Hospital;Data de início\nMIDAS-2026-000001;Observação;H1;12/01/2027\nMIDAS-2026-000001;Curricular;H1;12/01/2027\nMIDAS-2026-000001;Passeio;H1;12/01/2027\n"), ex2);
+  assert.deepStrictEqual([e.totais.validas, e.totais.duplicados, e.totais.erros], [1, 1, 1]);
+  const t = I.preparar("turmas", I.lerTexto("Nome da turma;Curso;Unidade;Início das aulas\nT1;Curso Médio de Enfermagem;Zango 2;04/01/2027\nT2;Curso Médio de Enfermagem;Zango 2;04/01/2027\nT3;Curso X;Zango 2;04/01/2027\n"), ex2);
+  assert.deepStrictEqual([t.totais.validas, t.totais.duplicados, t.totais.erros], [1, 1, 1]);
+  const p = I.preparar("professores", I.lerTexto("Nome completo;Telefone;Disciplinas\nProf A;923000111;Anatomia\nProf B;923000222;Ética\nProf C;;Ética\n"), ex2);
+  assert.deepStrictEqual([p.totais.validas, p.totais.duplicados, p.totais.erros], [1, 1, 1]);
+  const f = I.preparar("funcionarios", I.lerTexto("Nome completo;Função;Telefone\nAna B;Secretaria;923000333\nSem Função;;923000444\n"), ex2);
+  assert.deepStrictEqual([f.totais.validas, f.totais.erros], [1, 1]);
+});

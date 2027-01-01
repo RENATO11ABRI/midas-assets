@@ -718,7 +718,19 @@
   }
   window.MidasUsers = {
     isAdmin: function () { return _perfil.perfil === "admin"; },
-    list: function () { return chamarAdmin({ action: "list" }); },
+    // A lista vem da função de administração; a unidade de cada conta lê-se na tabela de perfis.
+    list: function () {
+      return chamarAdmin({ action: "list" }).then(function (r) {
+        return sb.from("perfis").select("id,unidade").then(function (p) {
+          var m = {}; (p.data || []).forEach(function (x) { m[x.id] = x.unidade || ""; });
+          ((r && r.users) || []).forEach(function (u) { u.unidade = m[u.id] || ""; });
+          return r;
+        });
+      });
+    },
+    setUnidade: function (userId, unidade) {
+      return sb.from("perfis").update({ unidade: unidade || null }).eq("id", userId).then(function (res) { if (res.error) throw new Error(res.error.message); });
+    },
     create: function (nome, login, password, perfil) {
       return chamarAdmin({ action: "create", nome: nome, login: login, password: password, perfil: perfil });
     },

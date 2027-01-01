@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 1 | Qualquer pessoa pode criar conta na base de dados e fica com perfil de Secretaria activo (sem unidade: não vê estudantes nem pagamentos, mas lê cursos, configurações, fechos e contactos do CRM) | Alta | Aberto | Aplicar a migração 005 (contas novas nascem desactivadas) e desligar «Allow new users to sign up» no painel do Supabase |
 | 2 | Não existe cópia de segurança fora do Supabase | Alta | Aberto | Repositório privado + segredos (só o dono): ver `COPIAS_DE_SEGURANCA.md` |
-| 3 | Nome e telefone de uma candidata real num ficheiro de testes público (`test/data.test.js`) | Média | Corrigido no ramo de integração; continua no `main` e no histórico | Publicar a correcção; decidir se se reescreve o histórico ou se o repositório passa a privado |
+| 3 | Nome e telefone de uma candidata real num ficheiro de testes público (`test/data.test.js`) | Média | Retirado da versão actual de todos os ramos (incluindo `main`); continua em 2 commits do histórico | Decidir entre reescrever o histórico e passar o repositório a privado (`LIMPEZA_DO_HISTORICO.md`) |
 | 4 | Repositório público com código, regras de permissões e ramos de outros projectos | Média | Aberto | Passar os projectos NOV-A e fotos para repositório privado |
 | 5 | Ramo NOV-A: programa, cronograma, preços e nomes de 5 professores em claro. Não tem notas, propinas, BI nem telefones de estudantes (os dados dos formandos não foram guardados no repositório) | Baixa | Verificado | Mover para privado por ser material interno |
 | 6 | Primeira cópia automática (03h15) ainda não observada | Média | Verificação agendada para 2 Jan, 03h40 | — |

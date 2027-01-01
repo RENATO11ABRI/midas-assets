@@ -608,6 +608,11 @@
 
     var host = document.getElementById("usersTable");
     host.addEventListener("change", function (e) {
+      if (e.target.classList && e.target.classList.contains("userUnidade") && window.MidasUsers.setUnidade) {
+        window.MidasUsers.setUnidade(e.target.getAttribute("data-id"), e.target.value)
+          .then(function () { C.toast("Unidade atualizada.", "ok"); }).catch(function (x) { C.toast(x.message, "err"); });
+        return;
+      }
       if (e.target.classList && e.target.classList.contains("userRole")) {
         var id = e.target.getAttribute("data-id");
         MU.setRole(id, e.target.value)

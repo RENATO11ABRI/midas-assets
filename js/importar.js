@@ -68,11 +68,52 @@
       C("contexto", "Aula ou estágio", ["contexto", "onde"], { req: true, opcoes: ["aula", "estagio"] }),
       C("estado", "Situação", ["estado", "presenca"], { req: true, opcoes: ["presente", "falta", "falta justificada"] })],
       exemplo: ["MIDAS-2026-000123", "12/11/2026", "Aula", "Falta"] },
-    pessoal: { rotulo: "Professores e funcionários", campos: [
-      C("nome", "Nome completo", ["nome", "funcionario", "professor"], { req: true }), C("funcao", "Função", ["cargo", "funcao", "categoria"], { req: true }),
-      C("unidade", "Unidade", ["polo", "local"]), C("contacto", "Telefone", ["contacto", "telemovel"], { tipo: "telefone" }), C("disciplinas", "Disciplinas", ["cadeiras"])],
-      exemplo: ["Nome Apelido Exemplo", "Professor", "Zango 2", "900000000", "Anatomia; Ética"] }
+    matriculas: { rotulo: "Matrículas (actualizar estudantes existentes)", campos: [
+      C("matricula", "N.º de estudante", ["matricula", "numero de estudante"], { req: true }), C("curso", "Curso", []), C("unidade", "Unidade", ["polo", "local", "centro"]),
+      C("periodo", "Horário", ["periodo", "turno"]), C("turma", "Turma", []), C("modulo", "Módulo", []),
+      C("inicioAulas", "Início das aulas", ["inicio", "data de inicio"], { tipo: "data" }),
+      C("estado", "Estado da matrícula", ["estado", "situacao"], { opcoes: ["ativo", "trancado", "desistente", "concluido"] })],
+      exemplo: ["EXEMPLO-000001", "Curso Médio de Enfermagem", "Zango 2", "Manhã I (08h–10h)", "Enfermagem · Manhã I · Zango 2", "2", "06/10/2026", "Ativo"] },
+    turmas: { rotulo: "Turmas", campos: [
+      C("nome", "Nome da turma", ["turma", "nome"], { req: true }), C("curso", "Curso", [], { req: true }), C("unidade", "Unidade", ["polo", "local", "centro"], { req: true }),
+      C("periodo", "Horário", ["periodo", "turno"]), C("modulo", "Módulo", []), C("inicioAulas", "Início das aulas", ["inicio", "data de inicio"], { tipo: "data", req: true }),
+      C("professor", "Professor", ["professores", "formador"])],
+      exemplo: ["EXEMPLO · Enfermagem · Manhã I · Zango 2", "Curso Médio de Enfermagem", "Zango 2", "Manhã I (08h–10h)", "1", "06/10/2026", "Nome do professor"] },
+    dividas: { rotulo: "Dívidas anteriores (saldo inicial)", campos: [
+      C("matricula", "N.º de estudante", ["matricula", "numero de estudante"], { req: true }), C("descricao", "Descrição", ["referente a", "motivo"], { req: true }),
+      C("valor", "Valor em dívida (Kz)", ["valor", "divida", "montante", "saldo"], { tipo: "numero", req: true }), C("data", "Data de referência", ["data"], { tipo: "data", req: true })],
+      exemplo: ["EXEMPLO-000001", "Mensalidades de 2026 por pagar", "25.000,00", "31/12/2026"] },
+    estagios: { rotulo: "Estágios (colocações)", campos: [
+      C("matricula", "N.º de estudante", ["matricula", "numero de estudante"], { req: true }),
+      C("tipoEstagio", "Tipo de estágio", ["tipo", "estagio"], { req: true, opcoes: ["observacao", "preliminar", "curricular"] }),
+      C("hospital", "Hospital", ["local de estagio", "unidade sanitaria", "instituicao"], { req: true }), C("dataInicio", "Data de início", ["inicio"], { tipo: "data", req: true }),
+      C("estadoEstagio", "Situação do estágio", ["situacao", "estado"], { opcoes: ["em curso", "concluido", "suspenso"] })],
+      exemplo: ["EXEMPLO-000001", "Observação", "Nome do hospital", "12/01/2027", "Em curso"] },
+    professores: { rotulo: "Professores", campos: [
+      C("nome", "Nome completo", ["nome", "professor", "formador"], { req: true }), C("unidade", "Unidade", ["polo", "local"]),
+      C("contacto", "Telefone", ["contacto", "telemovel"], { tipo: "telefone", req: true }), C("disciplinas", "Disciplinas", ["cadeiras", "disciplina"], { req: true })],
+      exemplo: ["Nome Apelido (EXEMPLO)", "Zango 2", "900000000", "Anatomia; Ética"] },
+    funcionarios: { rotulo: "Funcionários", campos: [
+      C("nome", "Nome completo", ["nome", "funcionario", "colaborador"], { req: true }), C("funcao", "Função", ["cargo", "funcao", "categoria"], { req: true }),
+      C("unidade", "Unidade", ["polo", "local"]), C("contacto", "Telefone", ["contacto", "telemovel"], { tipo: "telefone", req: true })],
+      exemplo: ["Nome Apelido (EXEMPLO)", "Secretaria", "Zango 2", "900000000"] }
   };
+  // Exemplos dos modelos: todos levam a palavra EXEMPLO e nunca são importados.
+  ["estudantes", "pagamentos", "notas", "faltas"].forEach(function (k) {
+    CATEGORIAS[k].exemplo = CATEGORIAS[k].exemplo.map(function (v) { return String(v).replace(/MIDAS-2026-000123/, "EXEMPLO-000001").replace("Nome Apelido Exemplo", "Nome Apelido (EXEMPLO)"); });
+  });
+
+  // Procura a linha dos títulos (os modelos .xlsx têm um cabeçalho institucional por cima) e ignora as linhas de exemplo.
+  function tabelaDe(cat, linhas) {
+    linhas = (linhas || []).map(function (l) { return l.map(function (c) { return c == null ? "" : c; }); }).filter(function (l) { return l.some(function (c) { return String(c).trim() !== ""; }); });
+    var iCab = 0, melhor = -1;
+    for (var i = 0; i < Math.min(12, linhas.length); i++) {
+      var r = reconhecer(cat, linhas[i].map(function (c) { return String(c).trim(); })), n = Object.keys(r.mapa).length;
+      if (n > melhor) { melhor = n; iCab = i; }
+    }
+    var dados = linhas.slice(iCab + 1).filter(function (l) { return !l.some(function (c) { return /EXEMPLO/.test(String(c)); }); });
+    return { cabecalho: (linhas[iCab] || []).map(function (c) { return String(c).trim(); }), linhas: dados };
+  }
 
   /* ---- Ler texto (colado do Excel, CSV com ; ou ,) ------------------------- */
   function lerTexto(texto) {
@@ -90,7 +131,7 @@
     }
     if (cel !== "" || lin.length) { lin.push(cel); linhas.push(lin); }
     linhas = linhas.filter(function (l) { return l.some(function (c) { return String(c).trim() !== ""; }); });
-    return { cabecalho: (linhas[0] || []).map(function (c) { return String(c).trim(); }), linhas: linhas.slice(1) };
+    return { cabecalho: (linhas[0] || []).map(function (c) { return String(c).trim(); }), linhas: linhas.slice(1), todas: linhas };
   }
 
   /* ---- Reconhecer colunas --------------------------------------------------- */
@@ -133,9 +174,9 @@
         else o[c.k] = bruto;
       });
       var dup = "";
+      if (o.curso) { if (cursos[norm(o.curso)]) o.curso = cursos[norm(o.curso)]; else erros.push("o curso «" + o.curso + "» não existe no catálogo"); }
+      if (o.unidade) { if (unidades[norm(o.unidade)]) o.unidade = unidades[norm(o.unidade)]; else erros.push("a unidade «" + o.unidade + "» não existe"); }
       if (cat === "estudantes") {
-        if (o.curso) { if (cursos[norm(o.curso)]) o.curso = cursos[norm(o.curso)]; else erros.push("o curso «" + o.curso + "» não existe no catálogo"); }
-        if (o.unidade) { if (unidades[norm(o.unidade)]) o.unidade = unidades[norm(o.unidade)]; else erros.push("a unidade «" + o.unidade + "» não existe"); }
         var ch = o.matricula ? "m" + norm(o.matricula) : (o.bi ? "b" + norm(o.bi) : "n" + norm(o.nome) + o.contacto);
         if (o.matricula && porMat[norm(o.matricula)]) dup = "já existe um estudante com o n.º " + o.matricula;
         else if (o.bi && porBI[norm(o.bi)]) dup = "já existe um estudante com este BI (" + porBI[norm(o.bi)].nome + ")";
@@ -152,14 +193,19 @@
         else if (vistos[cp]) dup = "repetido neste ficheiro (linha " + vistos[cp] + ")";
         vistos[cp] = vistos[cp] || n;
       }
-      if (cat === "notas" || cat === "faltas") {
-        var cn = cat === "notas" ? [norm(o.matricula), norm(o.disciplina), norm(o.modulo)].join("|") : [norm(o.matricula), o.data, o.contexto].join("|");
+      if (cat === "turmas" && (ex.turmas || []).some(function (x) { return norm(x.nome) === norm(o.nome); })) dup = "já existe uma turma com este nome";
+      if ((cat === "professores" || cat === "funcionarios") && (ex.pessoal || []).some(function (x) { return norm(x.nome) === norm(o.nome) && x.contacto === o.contacto; })) dup = "já existe esta pessoa";
+      if (cat === "estagios" && (ex.colocacoes || []).some(function (x) { return x.estudanteId === o.estudanteId && norm(x.tipoEstagio) === o.tipoEstagio; })) dup = "este estudante já tem este estágio registado";
+      if (["notas", "faltas", "matriculas", "turmas", "dividas", "estagios", "professores", "funcionarios"].indexOf(cat) >= 0 && !dup) {
+        var cn = cat === "notas" ? [norm(o.matricula), norm(o.disciplina), norm(o.modulo)].join("|") : cat === "faltas" ? [norm(o.matricula), o.data, o.contexto].join("|")
+          : cat === "matriculas" ? norm(o.matricula) : cat === "turmas" ? norm(o.nome) : cat === "dividas" ? [norm(o.matricula), norm(o.descricao)].join("|")
+          : cat === "estagios" ? [norm(o.matricula), o.tipoEstagio].join("|") : [norm(o.nome), o.contacto].join("|");
         if (vistos[cn]) dup = "repetido neste ficheiro (linha " + vistos[cn] + ")";
         vistos[cn] = vistos[cn] || n;
       }
       if (erros.length) r.erros.push({ n: n, motivo: erros.join("; ") + ".", linha: lin });
       else if (dup) r.duplicados.push({ n: n, motivo: dup + ".", linha: lin });
-      else { r.validas.push({ n: n, obj: o }); if (cat === "pagamentos") r.totais.valor += o.valor; }
+      else { r.validas.push({ n: n, obj: o }); if (cat === "pagamentos" || cat === "dividas") r.totais.valor += o.valor; }
     });
     return fechar(r);
   }
@@ -182,5 +228,5 @@
     return "\uFEFF" + l.join("\n") + "\n";
   }
 
-  return { CATEGORIAS: CATEGORIAS, lerTexto: lerTexto, reconhecer: reconhecer, preparar: preparar, modelo: modelo, relatorioErros: relatorioErros, numero: numero, data: data, telefone: telefone };
+  return { CATEGORIAS: CATEGORIAS, tabelaDe: tabelaDe, lerTexto: lerTexto, reconhecer: reconhecer, preparar: preparar, modelo: modelo, relatorioErros: relatorioErros, numero: numero, data: data, telefone: telefone };
 });

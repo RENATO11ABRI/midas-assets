@@ -1563,7 +1563,7 @@
   };
 
   // ---- Utilizadores (apenas administrador) ----
-  V.PERFIS = ["admin", "directora", "secretaria", "financeiro", "coordenador"];
+  V.PERFIS = ["admin", "directora", "secretaria", "financeiro", "coordenador", "coordenador_estagios", "professor", "delegado"];
   V.cfgUtilizadores = function () {
     return '<div class="card mb"><div class="card-head"><h3>Criar utilizador</h3></div>' +
       '<p class="help">Crie acessos para a equipa. Pode usar um <strong>nome de utilizador</strong> ' +
@@ -1592,6 +1592,7 @@
       return "<tr>" +
         "<td><strong>" + U.esc(u.nome || "—") + "</strong><br><small>" + U.esc(u.utilizador || "") + "</small></td>" +
         "<td>" + sel + "</td>" +
+        '<td><select class="userUnidade" data-id="' + u.id + '"><option value="">Todas / nenhuma</option>' + U.optionList(D.load().unidades || [], u.unidade || "") + "</select></td>" +
         "<td>" + (u.ativo ? '<span class="badge">Ativo</span>' : '<span class="badge gold">Inativo</span>') + "</td>" +
         '<td><div class="row-actions">' +
           '<button class="btn btn-light btn-sm" data-user-pass="' + u.id + '">Redefinir senha</button>' +
@@ -1601,7 +1602,7 @@
         "</div></td></tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-      "<th>Utilizador</th><th>Perfil</th><th>Estado</th><th>Ações</th>" +
+      "<th>Utilizador</th><th>Perfil</th><th>Unidade</th><th>Estado</th><th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
       '<p class="help mt">' + users.length + " utilizador(es).</p>";
   };
