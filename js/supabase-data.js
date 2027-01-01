@@ -886,6 +886,20 @@
       var l = D.pagamentoById(p.id); return l ? Object.assign(l, res.data[0].dados) : res.data[0].dados;
     });
   };
+  // O delegado não lê pagamentos: a base diz-lhe só quem pode assistir e quem tem as práticas livres.
+  // Devolve o mapa por estudante, null enquanto pergunta e false se não houver resposta.
+  var _acesso = {};
+  D.acessoAulas = function (data, aoChegar) {
+    if (_perfil.perfil !== "delegado") return undefined;
+    var x = _acesso[data];
+    if (x && Date.now() - x.em < 60000) return x.mapa;
+    x = _acesso[data] = { em: Date.now(), mapa: null };
+    Promise.resolve(sb.rpc("acesso_aulas", { p_data: data })).then(function (res) {
+      x.mapa = false;
+      if (!res.error) { x.mapa = {}; (res.data || []).forEach(function (l) { x.mapa[l.id] = l; }); }
+    }, function () { x.mapa = false; }).then(function () { if (aoChegar) aoChegar(); });
+    return null;
+  };
   D.verNumero = function () { return "atribuído ao gravar"; };
 
   /* ---- Autenticação (Supabase Auth) ---------------------------------- */

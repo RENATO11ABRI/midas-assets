@@ -618,3 +618,7 @@ test("fecho por unidade: fechar uma não fecha nem bloqueia as outras", function
   assert.strictEqual(D.caixaDiaFechado(ontem), true);
   db.pagamentos = antes.p; db.fechos = antes.f;
 });
+
+test("uma matrícula sem data aparece como «Sem data», não como um mês inventado", function () {
+  assert.strictEqual(U.mesAno("-01"), "Sem data"); assert.match(U.mesAno("2026-11-01"), /novembro/);
+});

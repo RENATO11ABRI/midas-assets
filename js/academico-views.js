@@ -375,7 +375,16 @@
     }
     var turma = p.contexto === "aula" ? p.ref : ((D.registoById(p.ref) || {}).turma || "");
     var t = D.turmasAcademicas().filter(function (x) { return x.nome === turma; })[0];
+    var dia = p.contexto === "pratica" ? String((D.registoById(p.ref) || {}).data || p.data).slice(0, 10) : p.data;
+    var acesso = D.acessoAulas ? D.acessoAulas(dia, function () { if (document.getElementById("acadPresData")) V.acadRefresh(); }) : undefined;
     (t ? t.estudantes : []).forEach(function (e) {
+      if (acesso !== undefined) {
+        // Sem resposta da base não se marca ninguém como presente às cegas.
+        var a = acesso && acesso[e.id];
+        out.push({ chave: e.id, refId: p.ref, estId: e.id, nome: e.nome, estado: jaMarcado(p.ref, e.id), bloqueado: !a || a.aulas_bloqueadas || (p.contexto === "pratica" && !a.praticas_livres),
+          motivo: acesso === null ? "A confirmar…" : !a ? "Por confirmar com a Secretaria" : a.aulas_bloqueadas ? "Não pode assistir: encaminhar à Secretaria" : "Práticas por libertar: encaminhar à Secretaria" });
+        return;
+      }
       var s = D.situacao(e);
       var bloq = s.bloqueios.aulas || (p.contexto === "pratica" && !D.praticasDe(e, (D.registoById(p.ref) || {}).data).livre);
       var motivo = s.bloqueios.aulas ? "Mensalidade em atraso" : "Práticas por pagar";
