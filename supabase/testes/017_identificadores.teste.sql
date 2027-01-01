@@ -71,11 +71,34 @@ select teste.v('… com o nome antigo de outra, não', $$select public.gravar_tu
 select teste.v('Turma vazia elimina-se', $$delete from public.registos where id = 't17_t9'$$, 'ok 1');
 select teste.sou(4);
 select teste.igual('A coordenação também grava a turma e as fichas', public.gravar_turma('{"id":"t17_t","nome":"T17 Turma C"}', '{t17_e,t17_f}')->>'estudantes', '2');
+-- Duas pessoas na mesma turma (p_antes: quem cada ecrã mostrava ao abrir)
+select teste.sou(2);
+select teste.v('Mais dois estudantes e outra turma', $$insert into public.estudantes(id, dados) values ('t17_h1', '{"nome":"TESTE H1","curso":"T17 Curso","unidade":"Viana"}'), ('t17_h2', '{"nome":"TESTE H2","curso":"T17 Curso","unidade":"Viana"}')$$, 'ok 2');
+select teste.v('Turma D, com H1 e H2', $$select public.gravar_turma('{"id":"t17_td","nome":"T17 Turma D","curso":"T17 Curso","unidade":"Viana","delegadoId":"t17_h1"}', '{t17_h1,t17_h2}', null)$$, 'ok 1');
+select teste.v('Ecrã 1 junta H1 à turma C', $$select public.gravar_turma('{"id":"t17_t"}', '{t17_e,t17_f,t17_h1}', '{t17_e,t17_f}')$$, 'ok 1');
+select teste.v('Ecrã 2, aberto antes, tira F', $$select public.gravar_turma('{"id":"t17_t"}', '{t17_e}', '{t17_e,t17_f}')$$, 'ok 1');
+select teste.igual('… valem as duas alterações, nas fichas e na lista', concat_ws('|', teste.r('t17_e')->>'turmaId', teste.r('t17_h1')->>'turmaId', teste.r('t17_f')->>'turma', teste.r('t17_t')->>'estudantes'), 't17_t|t17_t||["t17_e", "t17_h1"]');
+select teste.igual('… e a turma D perde H1 da lista e de delegado', concat_ws('|', teste.r('t17_td')->>'estudantes', teste.r('t17_td')->>'delegadoId'), '["t17_h2"]|');
+select teste.v('Repetir o pedido do ecrã 1', $$select public.gravar_turma('{"id":"t17_t"}', '{t17_e,t17_f,t17_h1}', '{t17_e,t17_f}')$$, 'ok 1');
+select teste.igual('… não traz de volta quem saiu', teste.r('t17_f')->>'turma' || (teste.r('t17_t')->>'estudantes'), '["t17_e", "t17_h1"]');
+select teste.v('Com p_antes não se leva um estudante de outra unidade', $$select public.gravar_turma('{"id":"t17_tx","nome":"T17 Turma X","curso":"T17 Curso","unidade":"Viana"}', '{t17_g}', '{t17_g}')$$, '42501 Há um estudante');
+select teste.v('Repor F na turma C', $$select public.gravar_turma('{"id":"t17_t"}', '{t17_e,t17_f}', '{t17_e,t17_h1}')$$, 'ok 1');
+-- Presenças de aula: o refId é o nome da turma
+reset role;
+alter table public.registos disable trigger a_liga_ids;
+insert into public.registos(id, dados) values ('t17_pa', '{"tipo":"presenca","contexto":"aula","refId":"T17 Turma C","estudanteId":"t17_e","data":"2026-12-01","estado":"falta"}');
+alter table public.registos enable trigger a_liga_ids;
+update public.registos set dados = dados where id = 't17_pa';   -- é o que a migração faz às que já existem
+select teste.igual('Presença já gravada fica ligada', concat_ws('|', teste.r('t17_pa')->>'turma', teste.r('t17_pa')->>'turmaId', teste.r('t17_pa')->>'estado'), 'T17 Turma C|t17_t|falta');
+set local role authenticated; select teste.sou(1);
+select teste.v('Presença nova, só com refId e nome antigo', $$insert into public.registos(id, dados) values ('t17_pn', '{"tipo":"presenca","contexto":"aula","refId":"T17 Turma B","estudanteId":"t17_e","data":"2026-12-02","estado":"presente"}')$$, 'ok 1');
+select teste.v('Mudar a turma com presenças', $$select public.renomear('turma', 't17_t', 'T17 Turma E')$$, 'ok 1');
+select teste.igual('… as duas acompanham, em turma e em refId', concat_ws('|', teste.r('t17_pa')->>'turma', teste.r('t17_pa')->>'refId', teste.r('t17_pn')->>'turma', teste.r('t17_pn')->>'refId'), 'T17 Turma E|T17 Turma E|T17 Turma E|T17 Turma E');
 -- Unidade
 select teste.sou(1);
 select teste.v('Fecho do dia de ontem na unidade', format($$insert into public.fechos(id, dados) values ('t17_fe', '{"data":"%s","unidade":"Viana","totalGeral":0}')$$, (teste.hoje()::date - 1)::text), 'ok 1');
 reset role; create temp table antes as select id, dados from public.pagamentos union all select id, dados from public.fechos; grant select on antes to authenticated; set local role authenticated;
-select teste.igual('Mudar o nome da unidade', (public.renomear('unidade', (select id from public.unidades where nome = 'Viana'), 'Viana Vila') - 'outros')::text, '{"nome": "Viana Vila", "anterior": "Viana", "registos": 3, "estudantes": 2}');
+select teste.igual('Mudar o nome da unidade', (public.renomear('unidade', (select id from public.unidades where nome = 'Viana'), 'Viana Vila') - 'outros')::text, '{"nome": "Viana Vila", "anterior": "Viana", "registos": 4, "estudantes": 4}');
 select teste.igual('… pagamentos e fechos iguais', (select count(*)::text from antes a where a.dados is distinct from teste.r(a.id)), '0');
 select teste.igual('… despesa e documento guardam o nome da época', concat_ws('|', teste.r('t17_de')->>'unidade', teste.r('t17_doc')->>'unidade'), 'Viana|Viana');
 select teste.igual('… preço confirmado e aviso acompanham', concat_ws('|', teste.r('t17_pc')->>'unidade', teste.r('t17_pc')->>'valor', teste.r('t17_av2')->>'alvo'), 'Viana Vila|11000|Viana Vila');
@@ -88,7 +111,7 @@ select teste.igual('… (confirmado)', (select (dados->'unidades')::text from pu
 select teste.v('Nome antigo não se reutiliza', $$select public.renomear('unidade', (select id from public.unidades where nome = 'Cazenga'), 'viana')$$, '23505 Já existe');
 select teste.v('Eliminar a unidade mudada', $$update public.configuracoes set dados = jsonb_set(dados, '{unidades}', (dados->'unidades') - 'Viana Vila') where id = 1$$, '23503 A unidade «Viana Vila»');
 select teste.sou(2);
-select teste.igual('A Secretaria continua a ver a sua unidade: estudantes, pagamento, despesa e fecho', concat_ws('|', (select count(*) from public.estudantes where id like 't17%'), (select count(*) from public.pagamentos where id like 't17%'), (select count(*) from public.registos where id = 't17_de'), (select count(*) from public.fechos where id = 't17_fe')), '2|1|1|1');
+select teste.igual('A Secretaria continua a ver a sua unidade: estudantes, pagamento, despesa e fecho', concat_ws('|', (select count(*) from public.estudantes where id like 't17%'), (select count(*) from public.pagamentos where id like 't17%'), (select count(*) from public.registos where id = 't17_de'), (select count(*) from public.fechos where id = 't17_fe')), '4|1|1|1');
 select teste.v('Caixa fechado antes da mudança continua fechado', format($$insert into public.pagamentos(id, dados) values ('t17_p2', '{"estudanteId":"t17_e","unidade":"Viana Vila","valorPago":1,"data":"%s"}')$$, (teste.hoje()::date - 1)::text), 'P0001 O caixa do dia');
 select teste.v('Pagamento de um ecrã ainda com o nome antigo', format($$insert into public.pagamentos(id, dados) values ('t17_p3', '{"estudanteId":"t17_e","unidade":"Viana","valorPago":5,"data":"%s"}')$$, teste.hoje()), 'ok 1');
 select teste.igual('… entra com o nome actual', teste.r('t17_p3')->>'unidade', 'Viana Vila');
@@ -100,7 +123,7 @@ select teste.igual('A outra Secretaria continua sem os ver', (select count(*)::t
 select teste.sou(1);
 select teste.v('Fecho do dia com nomes misturados: recusa total errado', format($$insert into public.fechos(id, dados) values ('t17_f2', '{"data":"%s","unidade":"Viana Vila","totalGeral":1}')$$, teste.hoje()), 'P0001');
 -- Curso, com turma própria e pagamentos antigos
-select teste.igual('Mudar o curso pela operação geral', public.renomear('curso', 't17_c', 'T17 Curso Novo')->>'estudantes', '3');
+select teste.igual('Mudar o curso pela operação geral', public.renomear('curso', 't17_c', 'T17 Curso Novo')->>'estudantes', '5');
 select teste.v('Curso com histórico no nome antigo não se elimina', $$delete from public.cursos where id = 't17_c'$$, '23503');
 -- Lote
 select teste.v('Lote com uma linha errada', $$select public.gravar_lote('[{"tabela":"estudantes","id":"t17_l1","dados":{"nome":"L1","curso":"T17 Outro","unidade":"Cazenga"}},{"tabela":"registos","id":"t17_l2","dados":{"tipo":"nota","estudanteId":"t17_l1"}},{"tabela":"estudantes","id":"t17_l3","dados":{"nome":"L3","bi":"mau"}}]')$$, '22023 Linha 3: Número do BI inválido');
