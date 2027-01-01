@@ -309,7 +309,7 @@
       var btn = this; btn.disabled = true;
       // Traz os pagamentos mais recentes do servidor ANTES de fechar, para o
       // fecho não omitir recibos registados por outra secretária.
-      var pronto = (window.MidasSync && window.MidasSync.rehidratar) ? window.MidasSync.rehidratar(false) : Promise.resolve();
+      var pronto = (window.MidasSync && window.MidasSync.rehidratar) ? window.MidasSync.rehidratar(false, true) : Promise.resolve();
       pronto.then(function () { btn.disabled = false; gravarFecho(); });
     };
     function gravarFecho() {
@@ -760,7 +760,7 @@
       C.confirm("Repor dados de fábrica? " + nota, function () {
         D.reset(); C.toast("Cache local reposta.", "ok");
         // Em modo Supabase, recarrega do servidor para os dados reaparecerem.
-        if (window.MidasSync && window.MidasSync.rehidratar) window.MidasSync.rehidratar(true).then(function () { App.navigate("dashboard"); });
+        if (window.MidasSync && window.MidasSync.rehidratar) window.MidasSync.rehidratar(true, true).then(function () { App.navigate("dashboard"); });
         else App.navigate("dashboard");
       }, { danger: true, yes: "Repor cache local" });
     };

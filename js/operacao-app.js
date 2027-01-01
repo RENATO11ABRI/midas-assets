@@ -77,7 +77,7 @@
     },
     decidirTransferencia: function (id, aceitar, nota) {
       if (sb()) return sb().rpc("decidir_transferencia", { p_id: id, p_aceitar: aceitar, p_nota: nota || "" }).then(certo)
-        .then(function () { return window.MidasSync ? window.MidasSync.rehidratar(false) : null; });
+        .then(function () { return window.MidasSync ? window.MidasSync.rehidratar(false, true) : null; });
       return tentar(function () {
         var t = loc().transferencias.filter(function (x) { return x.id === id; })[0];
         if (!t || !(P.direccao() || (P.e("secretaria") && P.unidade() === t.destino))) throw new Error("Só a unidade de destino ou a Direcção decidem esta transferência.");

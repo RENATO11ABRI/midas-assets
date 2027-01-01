@@ -5,16 +5,23 @@ const test = require("node:test");
 const assert = require("node:assert");
 
 const caixa = {}, ouvintes = {}, base = {}, pedidos = [];
+let versao = 1;
 global.window = { addEventListener: function (n, f) { ouvintes[n] = f; }, Auth: {}, MIDAS_CONFIG: { supabaseUrl: "https://teste.invalid", supabaseAnonKey: "teste" } };
 global.localStorage = global.window.localStorage = { getItem: function (k) { return k in caixa ? caixa[k] : null; }, setItem: function (k, v) { caixa[k] = String(v); }, removeItem: function (k) { delete caixa[k]; } };
 global.document = { addEventListener: function () {}, getElementById: function () { return null; }, visibilityState: "visible" };
 Object.defineProperty(global, "navigator", { value: { onLine: true }, configurable: true });
 // Base fictícia: cada pedido só é aplicado quando o teste chama responder().
 global.window.supabase = { createClient: function () {
+  function pedir(t, id, foto) { return new Promise(function (ok) {
+    pedidos.push({ id: id, responder: function (erro) { if (!erro) { base[t + id] = JSON.parse(foto); versao++; } ok(erro ? { error: { message: erro }, status: 503 } : { error: null, data: [{ dados: JSON.parse(foto) }] }); } });
+  }); }
   return { auth: { onAuthStateChange: function () {} }, from: function (t) {
-    return { upsert: function (linha) { const foto = JSON.stringify(linha.dados); return new Promise(function (ok) {
-      pedidos.push({ id: linha.id, responder: function (erro) { if (!erro) base[t + linha.id] = JSON.parse(foto); ok(erro ? { error: { message: erro }, status: 503 } : { error: null }); } });
-    }); } };
+    return {
+      upsert: function (linha) { return pedir(t, linha.id, JSON.stringify(linha.dados)); },
+      select: function () { return { eq: function (c, id) { return { maybeSingle: function () { const d = base[t + id]; return Promise.resolve({ error: null, data: d ? { dados: JSON.parse(JSON.stringify(d)), atualizado_em: "v" + versao } : null }); } }; } }; },
+      update: function (linha) { const foto = JSON.stringify(linha.dados); let id, vista; const q = { eq: function (c, v) { if (c === "id") id = v; else vista = v; return q; }, select: function () {
+        return vista !== "v" + versao ? Promise.resolve({ error: null, data: [] }) : pedir(t, id, foto); } }; return q; }
+    };
   } };
 } };
 const relogio = global.setInterval; global.setInterval = function () { const t = relogio.apply(null, arguments); t.unref(); return t; };
@@ -42,4 +49,16 @@ test("página fechada com uma gravação à espera: fica guardada para a próxim
   const a = D.saveLead({ nome: "D", nota: 1 }); D.saveLead(Object.assign({}, a, { nota: 2 }));
   ouvintes.pagehide();
   assert.strictEqual(JSON.parse(caixa.midas_outbox_v1)[0].obj.nota, 2);
+});
+
+test("o que outra pessoa mudou na mesma linha fica; o que não mexi não volta atrás", async function () {
+  pedidos.length = 0;
+  const a = D.saveLead({ nome: "E", curso: "Farmácia", historico: [{ tipo: "Criação" }] }); pedidos.pop().responder(); await esperar();
+  base["leads" + a.id].curso = "Enfermagem"; base["leads" + a.id].historico.unshift({ tipo: "Outra pessoa" }); versao++;
+  const meu = Object.assign({}, a, { nome: "Eva", historico: [{ tipo: "Eu" }].concat(a.historico) });
+  D.saveLead(meu); await esperar(); pedidos.pop().responder(); await esperar();
+  const d = base["leads" + a.id];
+  assert.deepStrictEqual([d.nome, d.curso, d.historico.map(function (x) { return x.tipo; })], ["Eva", "Enfermagem", ["Eu", "Outra pessoa", "Criação"]]);
+  assert.strictEqual(meu.curso, "Enfermagem");   // e o ecrã fica igual à base
+  D.saveLead(meu); await esperar(); assert.strictEqual(pedidos.length, 0);   // sem mudanças não há gravação
 });
