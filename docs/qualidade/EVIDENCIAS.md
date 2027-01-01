@@ -279,7 +279,7 @@ Comando, numa base nova com a 010: `node supabase/staging/local/testes-numeracao
 | NUM-19 | O ano é o de Luanda: 31 de Dezembro às 23h30 UTC já é ano novo | Passa |
 | NUM-20 | Nenhum número repetido em toda a base | Passa |
 
-## midas-staging, pela internet (v41)
+## midas-staging, pela internet (v55, com a 010 e a 011)
 
 Comandos no início de `supabase/staging/testes-internet.mjs`.
 
@@ -289,7 +289,9 @@ Comandos no início de `supabase/staging/testes-internet.mjs`.
 | INT-02 | Sem entrar e com a conta desactivada não se lê nada | Passa |
 | INT-03 | Cada Secretaria inscreve na sua unidade, é recusada na outra e não vê a outra | Passa |
 | INT-04 | Pagamento da Secretaria fica por confirmar; só a Direcção confirma; ninguém o apaga | Passa |
-| INT-05 | 30 recibos pedidos ao mesmo tempo por duas unidades: nenhum repetido | Passa |
+| INT-05 | 30 pagamentos ao mesmo tempo em duas unidades: talões seguidos, nenhum repetido; o contador antigo recusa | Passa |
+| INT-14 | O delegado sabe quem pode assistir, sem valores nem pagamentos; a Secretaria e quem não entrou são recusados | Passa |
+| INT-15 | A declaração recebe número anual; a outra unidade não a lê nem cria documentos deste estudante | Passa |
 | INT-06 | A aplicação usa a base de testes e nunca a oficial | Passa |
 | INT-07 | A Secretaria matricula pelo ecrã e o estudante fica gravado na internet | Passa |
 | INT-08 | Regista a inscrição de 17.500 Kz e sai o talão provisório | Passa |

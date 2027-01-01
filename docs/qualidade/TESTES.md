@@ -29,7 +29,7 @@ A REV-01 falhava em 4 de 12 importações na v48; na v49 passaram 10 seguidas e 
 **Migração 010 revista (um bloqueio por tabela):** 5.000 pagamentos num só envio, 10 envios de 500 com Viana a registar ao mesmo tempo, e o mesmo pagamento
 enviado 30 vezes. Nenhum número repetido, nenhum buraco, e o pagamento repetido ficou uma só vez. A v55 funciona com e sem a 010.
 
-**No `midas-staging`** a 010 está por aplicar: o Supabase pede uma confirmação ao Director, que expirou três vezes; o Director recebeu o texto para a correr no editor do Supabase. A 011 também está por aplicar lá. A função `verificar` já é a da v46.
+**No `midas-staging`** a 010 e a 011 estão aplicadas desde 1 Jan 2027, 15h35, no editor do Supabase, com autorização do Director. Cada ficheiro foi conferido pelo sha256 antes de correr. Depois disso, 15 de 15 testes pela internet com a v55: a INT-05 prova os talões seguidos e a recusa do contador antigo; a INT-14 e a INT-15, novas, provam a 011 com contas verdadeiras. A função `verificar` já é a da v46.
 
 **Sem internet**, um pagamento fica guardado sem número e recebe o da base quando a ligação volta, uma só vez (RED-01).
 
@@ -44,7 +44,7 @@ Nível 4 exige integração, persistência, funcionamento e permissões provados
 | Módulo | Nível que a Frente 02 confirma | Evidência | Falta |
 |---|---|---|---|
 | Segurança e permissões | 4 | ENT, SEC, DIR, ACA, EST, POR, PRC | — |
-| Base de dados (006–011) | 4 em réplica | SQL, NUM, NUE, VOL, DEL-03, aplicar/reverter/reaplicar | Aplicação na base oficial, com autorização; contabilista para a 010; 010 e 011 no `midas-staging` |
+| Base de dados (006–011) | 4 em réplica e no `midas-staging` | SQL, NUM, INT-05, INT-14, INT-15, NUE, VOL, DEL-03, aplicar/reverter/reaplicar | Aplicação na base oficial, com autorização; contabilista para a 010 |
 | Autenticação | 4 | ENT, POR, NAV-09, NAV-10 | Registo livre ainda ligado no painel oficial |
 | Matrículas | 4 | NAV-01, NAV-08, NAV-12, HUM-04 | — |
 | Conta do estudante (oito valores) | 4 | CON-01 a 07: 242.500 Kz e 0 Kz de diferença; a mesma dívida no portal e na Secretaria | — |

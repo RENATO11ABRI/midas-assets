@@ -12,7 +12,7 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | **Versão comum de trabalho** | **integração v55** (valor de `CACHE` em `sw.js`), commit `d10f15a`. Junta a migração 011. Quem não lê pagamentos já não vê dívidas erradas; as excepções respeitam o prazo; os avisos só se guardam com destinatário existente. A aptidão para a defesa deixou de pedir certificados e declaração pagos. Não muda preços nem regras de cobrança |
 | Última versão validada pela Frente 02 | integração v55, código `d10f15a`, inteira e com a 011: 300 verificações em base nova, nenhuma falha em aberto (`qualidade/TESTES.md`) |
 | Base oficial | Supabase `escola-gestao`: 31 cursos, 0 estudantes, 0 pagamentos (lido a 1 Jan 2027). Só tem as alterações 001 a 005 |
-| Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 009 aplicadas, 010 por aplicar. 13 de 13 testes pela internet com a v41 |
+| Base de testes na internet | Supabase `midas-staging`, plano gratuito, só dados fictícios; 001 a 011 aplicadas. 15 de 15 testes pela internet com a v55 |
 | Bases de testes locais | `supabase/staging/local/arrancar.sh` (Frente 02) e a réplica PostgreSQL + PostgREST (Frente 01) |
 | Demonstração privada | `https://midas-assets-git-claude-inte-761172-renato-de-almeidas-projects.vercel.app`, sempre com a última versão do ramo. Pede a conta Vercel do Director. Com `/?demo` no fim abre a demonstração por perfis, sem senha; sem isso pede uma conta fictícia do `midas-staging` |
 
@@ -26,8 +26,8 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | 007 | `007_fase5_operacao.sql` | Por aplicar | Aplicada | Validada |
 | 008 | `008_tabela_de_precos.sql` | Por aplicar | Aplicada | Validada |
 | 009 | `009_fecho_por_unidade.sql` | Por aplicar | Aplicada | Validada |
-| 010 | `010_numeracao_anual.sql`: numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Por aplicar | Validada (ficheiro de `919676c`) |
-| 011 | `011_delegado_e_documentos.sql`: o delegado sabe quem pode assistir, sem valores; documentos, colocações, excepções e notas por unidade na Secretaria | Por aplicar | Por aplicar | Validada (ficheiro de `6884a37`) |
+| 010 | `010_numeracao_anual.sql`: numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Aplicada | Validada (ficheiro de `919676c`) |
+| 011 | `011_delegado_e_documentos.sql`: o delegado sabe quem pode assistir, sem valores; documentos, colocações, excepções e notas por unidade na Secretaria | Por aplicar | Aplicada | Validada (ficheiro de `6884a37`) |
 
 Ordem: 006 → 007 → 008 → 009 → 010 → 011; reverte-se pela ordem contrária. A 010 só se aplica com os ecrãs da v45 ou posterior: desliga o contador antigo.
 Nenhuma se aplica na base oficial sem autorização expressa do Director.
@@ -133,7 +133,7 @@ O nível 4 só se atribui com a validação da Frente 02 (`qualidade/TESTES.md`,
 | Numeração anual: base, ecrãs e volume | 02 | v46; ecrãs na v55 | 20 de 20, 8 de 8 e 3 de 3 |
 | Importação, professores, disciplinas, horários, calendário e painel | 02 | v55 | 21 de 21 |
 | Operação entre sessões e duas pessoas no mesmo registo | 02 | v55 | 57 de 57 e 9 de 9 |
-| `midas-staging` pela internet | 02 | v55 | 13 de 13, ainda sem a 010 |
+| `midas-staging` pela internet | 02 | v55 | 15 de 15, com a 010 e a 011 |
 
 São conjuntos diferentes, com verificações que em parte se repetem: **não se somam**.
 
@@ -156,9 +156,9 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Versão de referência | integração v55 | integração v55 | integração v51 |
 | Último commit consultado | `d10f15a`; `70a6a7c` (F03) | `6884a37` | `9e93cc2` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
-| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 aprovada pelo Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001; DES-001 falta só a aprovação do Director | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
-| Dependências | Decisões do Director | Director: correr a 010 no `midas-staging` (texto entregue) | Director: escrever os dois segredos da cópia e decidir as 006 a 009. Frente 02: revalidar a 010 com o bloqueio por tabela |
-| Próxima actividade | Preparar o fecho da Fase 6 | 010 e 011 no `midas-staging` e testes pela internet com a v55 | Primeira cópia externa e correcções que a validação da 011 pedir |
+| Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; EST-001 validada; DES-001 aprovada pelo Director | QA-002 na v55; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, a migração 011, FIN-001 a FIN-004, POR-001, ACA-001, ACA-002, IMP-001, REL-001 e INT-001 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
+| Dependências | Decisões do Director | Nenhuma | Director: escrever os dois segredos da cópia e decidir as 006 a 009. Frente 02: revalidar a 010 com o bloqueio por tabela |
+| Próxima actividade | Preparar o fecho da Fase 6 | Validar a próxima versão que a Frente 01 publicar | Primeira cópia externa e correcções que a validação da 011 pedir |
 
 ## Como se trabalha
 
