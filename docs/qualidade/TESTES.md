@@ -148,48 +148,55 @@ N-34 a N-40 corrigidas e confirmadas na v57. A N-41 é dos manuais e está com a
 
 ## Nível 5
 
-Critério: passa no `midas-staging`, pela internet, com os perfis reais da função; nenhuma falha crítica ou média aberta; nenhuma decisão ou prova real em falta. **38 de 44** na v58; 37 na v57, a publicada, por causa da função 33.
+Critério: passa no `midas-staging`, pela internet, com os perfis reais da função; nenhuma falha crítica ou média aberta; nenhuma decisão ou prova real em falta. **18 de 44** na v58; 17 na v57, a publicada, por causa da função 33. Eram 38 e 37 até à auditoria de estabilização de 1 Jan 2027. As 13 primeiras falhas (N-48 a N-60) tiraram 18 funções do nível 5; os ensaios de duas sessões (N-66 a N-74) tiraram mais duas, a 18 e a 19.
 
 | N.º no painel | Função | Prova |
 |---|---|---|
-| 1 | Matrículas e fichas | D1-04, D1-05, NAV-01 |
-| 2 | Estudantes: pesquisa, ficha, histórico | NAV-06 a NAV-08, NAV-12 |
-| 4 | Registo de pagamentos | D1-06 a D1-09, D7-01 a D7-03, HUM-01 a HUM-05 |
 | 5 | Confirmação pela Direcção | D1-14, D7-04, NAV-05 |
 | 6 | Talão provisório e recibo definitivo | D7-15, NAV-02 |
 | 7 | Anulação com motivo | D2-11, REC-02 |
 | 8 | Recusa de pagamentos repetidos | D1-06 a D1-08, HUM-05, RED-01 |
-| 9 | Fecho de caixa por unidade | Os 15 fechos da semana, D7-13, D7-18, CXA-01 |
-| 10 | Tabela de preços, bolsas e descontos | PRE-01, PRE-02, BOL-01 a BOL-04 |
-| 11 | Permissões por perfil e por unidade | D3-09, D6-06, NAV-07, CTA-02, CTA-03, CTA-06 |
-| 12 | Entrada da equipa e gestão de contas | CTA-01 a CTA-07 |
-| 13 | Entrada do estudante com número e senha | D4-02, D4-03, NAV-09, NAV-10 |
-| 14 | Passagem de módulo | MOD-01, MOD-02 |
 | 15 | Transferência entre unidades | D5-08, NAV-11 |
 | 16 | Listas em PDF, Word e Excel, e resumo semanal | NAV-13, NAV-14 |
-| 17 | Turmas e delegado | D1-10 a D1-12, TUR-01 a TUR-05, DEL-01 a DEL-03 |
-| 18 | Notas e publicação | D4-01, D4-04, NOT-01 a NOT-04 |
-| 19 | Presenças de aula | D3-08 a D3-10, PRS-01, PRS-02 |
 | 20 | Programa de indicação | D6-02, IND-01, IND-02 |
 | 21 | Inventário | D6-04, D6-06, INV-01 a INV-03 |
-| 22 | Conta do estudante com os oito valores | D7-16, CON-01 a CON-07 |
-| 23 | Devedores e dívida vencida | D2-04, D2-14, D4-08, FOR-01 |
 | 24 | Devoluções e despesas | D6-01, D6-03, DSP-01 a DSP-03, DEV-01 a DEV-04 |
 | 25 | Reimpressão numerada e comprovativos | D1-09, NAV-03, NAV-04 |
-| 26 | Portal do estudante (consulta) | D4-05, D7-17, NAV-10B, CON-03, CON-04 |
-| 27 | Estágios e escalas | D5-01 a D5-06, EST-01 a EST-05, ESC-01 a ESC-04 |
-| 29 | Suspensão automática aos dois meses | D2-04, SUS-01 a SUS-06 |
 | 30 | Documentos e avisos | D4-06, D4-07, DOC-01 a DOC-04, AVI-01 a AVI-06 |
 | 32 | Cópia interna e reposição | REP-01, na internet, 27 segundos |
 | 33 | Fim de sessão aos 15 minutos e histórico de acessos | SEG-01 a SEG-07, SES-01, SES-02, SES-05, SAI-01 a SAI-04, na v58 |
-| 34 | Relatórios financeiros por período | Os 16 relatórios: REL (cinco nos três formatos, onze em Excel) |
 | 35 | Alertas para a Direcção | ALE-01 a ALE-03, D2-01 |
 | 38 | Numeração anual por documento | D1-04, D7-15, NAV-02. O Director mandou activar antes da revisão do contabilista |
 | 40 | Professores e funcionários | OPE-01, IMP-18, IMP-19 |
-| 41 | Horários | OPE-03, OPE-04 |
 | 42 | Calendário académico | OPE-05 a OPE-07 |
-| 43 | Disciplinas (cadastro próprio) | OPE-02 |
 | 44 | Identidade visual com o logótipo original | Aprovada pelo Director; seis perfis no telemóvel (TEL), NOI-01 |
+
+**Validação pendente, 20.** Voltam ao nível 5 quando a falha estiver corrigida e o ensaio repetido:
+
+| N.º | Função | Falha | Provas a repetir |
+|---|---|---|---|
+| 1 | Matrículas e fichas | N-53, N-54, N-55 | D1-04, D1-05, NAV-01 |
+| 2 | Estudantes: pesquisa, ficha, histórico | N-48, N-53, N-54 | NAV-06 a NAV-08, NAV-12 |
+| 4 | Registo de pagamentos | N-51, N-52, N-60 | D1-06 a D1-09, D7-01 a D7-03, HUM-01 a HUM-05 |
+| 9 | Fecho de caixa por unidade | N-51: uma data antiga prende a unidade | Os 15 fechos da semana, D7-13, D7-18, CXA-01 |
+| 10 | Tabela de preços, bolsas e descontos | N-52 | PRE-01, PRE-02, BOL-01 a BOL-04 |
+| 11 | Permissões por perfil e por unidade | N-50: a unidade sai da lista com estudantes | D3-09, D6-06, NAV-07, CTA-02, CTA-03, CTA-06 |
+| 12 | Entrada da equipa e gestão de contas | N-59 | CTA-01 a CTA-07 |
+| 13 | Entrada do estudante com número e senha | N-59: o portal aceita oito caracteres quaisquer | D4-02, D4-03, NAV-09, NAV-10 |
+| 14 | Passagem de módulo | N-48: as disciplinas ficam com o nome antigo do curso | MOD-01, MOD-02 |
+| 17 | Turmas e delegado | N-48: as turmas ficam com o nome antigo | D1-10 a D1-12, TUR-01 a TUR-05, DEL-01 a DEL-03 |
+| 18 | Notas e publicação | N-67, N-70, N-71: duas linhas para a mesma nota; texto apagado ao voltar à janela | D4-01, D4-04, NOT-01 a NOT-04, N-67b, N-68, N-70a, N-71 |
+| 19 | Presenças de aula | N-66, N-67, N-70, N-74: presenças repetidas ou apagadas | D3-08 a D3-10, PRS-01, PRS-02, N-66, N-67a, N-70b, N-70c |
+| 22 | Conta do estudante com os oito valores | N-48: a dívida desaparece | D7-16, CON-01 a CON-07 |
+| 23 | Devedores e dívida vencida | N-48: a dívida desaparece | D2-04, D2-14, D4-08, FOR-01 |
+| 26 | Portal do estudante (consulta) | N-48: a conta do estudante lê o curso pelo nome | D4-05, D7-17, NAV-10B, CON-03, CON-04 |
+| 27 | Estágios e escalas | N-56, N-57 | D5-01 a D5-06, EST-01 a EST-05, ESC-01 a ESC-04 |
+| 29 | Suspensão automática aos dois meses | N-48: sem curso não há mensalidades nem suspensão | D2-04, SUS-01 a SUS-06 |
+| 34 | Relatórios financeiros por período | N-48, N-52: os totais dependem da dívida e dos preços | Os 16 relatórios: REL (cinco nos três formatos, onze em Excel) |
+| 41 | Horários | N-48: o horário liga-se à turma e ao curso pelo nome | OPE-03, OPE-04 |
+| 43 | Disciplinas (cadastro próprio) | N-48: as disciplinas ficam com o nome antigo | OPE-02 |
+
+As funções 3 (N-48, N-49), 31 e 39 (N-58), já no nível 4, também esperam pela correcção.
 
 **Ficam no nível 4, 6:**
 
@@ -215,3 +222,54 @@ Ramo `fase6/portal-v59` (PR 95), no `midas-staging`, pela internet, com a migra�
 - Aviso de dia já fechado: certo para a Directora e para o Director-Geral.
 
 **N-47 (pequena, aberta na v57 e na v58, corrigida na v59):** os dados de entrada do estudante anterior ficavam no ecrã ao procurar outro, sem o nome. Na v59 o cartão mostra o nome e sai ao procurar outro. Confirmado pela internet, com a função verdadeira (PBI-11).
+
+## Auditoria de estabilização (N-48 a N-60)
+
+`testes-estabilidade.mjs`, na réplica local, com o código c0184f5 (v59 antes das correcções) e 500 estudantes fictícios num curso. Cada verificação passa quando o sistema faz o que deve. **As 13 falhas confirmam-se**: 12 por ensaio e a N-60 na tabela de emolumentos da base oficial (só leitura).
+
+| N.º | O que aconteceu |
+|---|---|
+| N-48 | Com tudo ligado, os 500 estudantes mudam de nome de curso e a dívida fica igual. Com o computador desligado a meio, 450 ficam sem curso e a dívida vencida desce de 47.115.000 para 4.790.000 Kz. As turmas ficam com o nome antigo e um pagamento anulado dá erro |
+| N-49 | O curso com estudantes é eliminado, no ecrã e na base |
+| N-50 | A unidade com estudantes sai da lista sem aviso; a base também aceita |
+| N-51 | A Secretaria grava um pagamento de 10/03/2020 e a unidade inteira fica sem poder matricular nem receber |
+| N-52 | O preço do Estágio Preliminar passa de 35.000 para 1 Kz sem motivo nem data; aceita-se um pagamento de 1 Kz por esse estágio. A Secretaria não consegue mudar a tabela |
+| N-53 | O mesmo BI grava-se duas vezes na mesma unidade, noutra Secretaria e em simultâneo |
+| N-54 | «123» é aceite como BI, na matrícula, ao editar e na base |
+| N-55 | Matrícula com a data de 05/02/2028 aceite, no ecrã e na base |
+| N-56 | «MIDAS 2026» e «Académico e Estágios» registam estágios em sítios diferentes |
+| N-57 | No menu antigo, coloca-se em estágio quem não pagou; a base aceita pelos dois |
+| N-58 | A importação antiga gravou «Estágio Curricular» de 1 Kz e «Artigo Inventado» de 777 Kz |
+| N-59 | A Direcção consegue pôr 123456, aaaaaaaa, 12345678 e password1 a um funcionário |
+| N-60 | Faltam na base oficial: Estágio de Observação, Actualização de Módulo, Exame de Recurso, Segunda Chamada, Falta ao Estágio e Multa |
+
+## Volume: 500 estudantes e 10.000 pagamentos (N-61 e N-62)
+
+`testes-volume.mjs`, na réplica local, com o código c0184f5, antes das correcções.
+
+- **N-61, crítica, também na v57 publicada:** com mais de 1.000 linhas numa tabela, cada computador carrega linhas repetidas e deixa outras de fora, sem aviso. Com 11.618 pagamentos na base, o ecrã da Directora tinha 11.618 linhas mas só 10.676 diferentes. O recebido aparecia com 172.783.046 Kz, contra 171.691.548 Kz na base. Causa: `fetchAll` pagina só por `criado_em`, e as linhas gravadas no mesmo lote têm a mesma hora.
+- **N-62, média:** mudar o nome do curso com 10.000 pagamentos fecha o separador do navegador, porque grava um a um.
+
+Até a N-61 estar corrigida, as 18 funções do nível 5 só valem com menos de 1.000 linhas por tabela, que foi o tamanho dos ensaios anteriores.
+
+## v59: repetição depois das correcções (1 Jan 2027)
+
+Código ad80cf9 e, para a N-72 e a N-73, 1db97e2, com as migrações 016 e 017. Só dados fictícios. **Nada aqui devolve funções ao nível 5**: faltam os ensaios com pagamentos pela internet e a correcção da N-74.
+
+| Ensaio | Réplica | Internet (`midas-staging`) |
+|---|---|---|
+| `testes-estabilidade.mjs` | 30 de 32, duas vezes | 31 de 32, uma vez; a N-52d não conta |
+| `testes-interrupcoes.mjs` | 1.ª passagem 17 de 19, 2.ª 19 de 20; as falhas eram do guião e passaram depois de corrigido | Sem pagamentos, duas vezes |
+| `testes-duas-sessoes.mjs` | 14 de 14 e 15 de 15, antes da N-70c | 14 de 15 e 13 de 14 |
+| `testes-volume.mjs`, 500 e 10.000 | 12 de 12, duas vezes | Por fazer |
+| `testes-volume.mjs`, 30.000 pagamentos na base | 12 de 12, uma vez | Por fazer |
+| `testes-volume.mjs`, 70.000 pagamentos na base | Incompleto | Por fazer |
+
+- **47.115.000 Kz** de dívida vencida, iguais antes, depois da mudança de nome do curso e depois de cada uma de dez alterações sem efeito financeiro, estudante a estudante, com 10.000 pagamentos.
+- **Abertas, limites declarados:** N-52d (a base aceita 90.000 Kz por um artigo de 35.000 Kz num pedido directo) e N-57b (a base aceita uma colocação sem pagamento, só da Direcção).
+- **Internet, a repetir depois da meia-noite:** o caixa de 1 Jan do `midas-staging` já estava fechado. Por isso a N-65 não se pôde ensaiar e a N-52d parece ter passado sem ter sido posta à prova.
+- **N-73, média:** um lote de turmas dizia «Revertido» com a turma ainda na base. Corrigida no 1db97e2; INT-7d passa.
+- **N-74, média, aberta:** com internet lenta, as marcas de presença apagam-se quando chega a resposta sobre quem pode assistir. N-70b falhou uma vez em duas pela internet; N-70c reproduz sempre que a resposta demora 3 segundos.
+- **70.000 pagamentos:** contas e relatórios sem diferença. O relatório de pagamentos demora 5,5 s, acima do limite de 5 s, e o carregamento em dois computadores 16,6 s. Cortado pelo tempo limite do ensaio: faltaram a VOL-10 e metade da VOL-11.
+
+O «antes», no código publicado (v57) sobre a mesma base: falham N-65, N-66a, N-66c, N-66d, N-67, N-69b, N-70 e N-71. A N-68 não se reproduziu. N-66b e N-69 não têm «antes» válido, porque o guião chama funções que a v57 não tem.
