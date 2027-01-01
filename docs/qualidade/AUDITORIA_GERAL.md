@@ -124,6 +124,8 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-42 | P3 | Com um pagamento sem número, a Caixa dizia «há diferenças» com 0 Kz de diferença e sem a causa | Diz «0 Kz de diferença, com recibos por rever» e quantos pagamentos estão sem número. v58, confirmada pela Frente 02; por publicar |  |  |
 | N-43 | P3 | A Directora via «Eliminar» num fecho de caixa, que só o Director-Geral pode fazer | O botão só aparece ao Director-Geral. v58, confirmada pela Frente 02; por publicar |  |  |
 | N-44 | P2 | A saída do sistema não ficava no histórico de acessos | O botão «Terminar sessão» e o fim por inactividade esperam que a base receba o registo, no máximo 3 segundos (`js/perfis.js`). Provado com a base lenta e sem resposta. v58, confirmada pela Frente 02; por publicar |  |  |
+| N-45 | P3 | No primeiro acesso ao portal, o botão continua activo enquanto o pedido corre: mais de dez pedidos em cerca de 15 segundos (1 Jan 2027, base oficial, ficha fictícia) | Aberta, para a versão seguinte à 58: desactivar o botão até haver resposta |  |  |
+| N-46 | P3 | A confirmação do BI no primeiro acesso não tem limite de tentativas; já exige a senha provisória | Aberta: a Frente 03 prepara o limite na base e ensaia em réplica; aplicar só com autorização |  |  |
 
 ## Melhoria P4
 
