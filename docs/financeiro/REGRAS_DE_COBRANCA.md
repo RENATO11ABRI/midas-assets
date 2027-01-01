@@ -57,7 +57,7 @@ As faltas no estágio (250 Kz cada) passaram a contar na dívida do estudante ta
 - A base recusa o fecho com pagamentos por confirmar ou com diferença de 1 Kz que seja (`009_fecho_por_unidade.sql`, por aplicar).
 
 ## Cursos fora dos 18 meses
-**Por confirmar pela Direcção:** se há multas e bloqueios nos cursos que não são de 18 meses. As decisões de 31 Dez não o dizem. Até haver resposta, o sistema não os aplica nesses cursos.
+**Decisão da Direcção (1 Jan 2027, 15h00):** a multa de 2.000 Kz aplica-se só nos cursos de 18 meses. Nos cursos de 6 meses, a mensalidade em atraso fica em dívida, sem multa e sem bloqueio.
 A conta, os Devedores e a Situação dão a mesma dívida nesses cursos:
 - pagamento único sem linhas: deve-se desde a matrícula;
 - com mensalidade: cada mês vence na sua data, sem multa;
