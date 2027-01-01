@@ -27,8 +27,9 @@ Ler antes de começar ou retomar qualquer trabalho. Se outro documento disser co
 | 008 | `008_tabela_de_precos.sql` | Por aplicar | Aplicada | Validada |
 | 009 | `009_fecho_por_unidade.sql` | Por aplicar | Aplicada | Validada |
 | 010 | `010_numeracao_anual.sql`: numeração anual por documento (`NUMERACAO.md`) | Por aplicar | Por aplicar | Validada (ficheiro de `919676c`) |
+| 011 | `011_delegado_e_documentos.sql`: o delegado sabe quem pode assistir, sem valores; documentos, colocações, excepções e notas por unidade na Secretaria | Por aplicar | Por aplicar | Por validar; ensaiada em réplica pela Frente 03 (34 verificações e paridade com o ecrã em `supabase/testes/011_paridade.mjs`) |
 
-Ordem: 006 → 007 → 008 → 009 → 010; reverte-se pela ordem contrária. A 010 só se aplica com os ecrãs da v45 ou posterior: desliga o contador antigo.
+Ordem: 006 → 007 → 008 → 009 → 010 → 011; reverte-se pela ordem contrária. A 010 só se aplica com os ecrãs da v45 ou posterior: desliga o contador antigo.
 Nenhuma se aplica na base oficial sem autorização expressa do Director.
 
 ## Decisões da Direcção
@@ -143,14 +144,14 @@ A sincronização só está concluída com as três linhas preenchidas **pela pr
 | Campo | Frente 01 | Frente 02 | Frente 03 |
 |---|---|---|---|
 | Papel | Coordenação e integração | Testes e qualidade | Base de dados e financeiro |
-| Data e hora (Luanda) | 1 Jan 2027, 14h40 | 1 Jan 2027, 14h20 | 1 Jan 2027, 13h54 |
+| Data e hora (Luanda) | 1 Jan 2027, 14h40 | 1 Jan 2027, 14h20 | 1 Jan 2027, 15h10 |
 | Fase | 6 | 6 | 6 |
-| Versão de referência | integração v51 | integração v49, em curso | integração v45 |
-| Último commit consultado | `5aa7efa`; `6f99f45` (F02), `8dbcbda` (F03) | `ac59e1a` | `919676c` |
+| Versão de referência | integração v51 | integração v49, em curso | integração v51 |
+| Último commit consultado | `5aa7efa`; `6f99f45` (F02), `8dbcbda` (F03) | `ac59e1a` | `9e93cc2` |
 | Tarefas assumidas | INT-001, INT-002, QA-001, REL-001, FIN-004, POR-001, ACA-001, ACA-002, EST-001, DES-001, IMP-001 | QA-002, INF-001, INF-002; validar INT-001, QA-001, BD-001 a BD-004, FIN-001, FIN-002, POR-001, ACA-001, EST-001, DES-001 | BD-001 a BD-005, FIN-001 a FIN-003 |
 | Tarefas concluídas | INT-001, INT-002, QA-001, ACA-001, ACA-002, IMP-001, POR-001; entregues por validar: o fim da FIN-004, EST-001 e DES-001 | QA-002 na v47, com REC-03 em aberto; INF-001 verificada; INF-002 concluída; validadas BD-001, BD-003 a BD-005, FIN-001 a FIN-003, POR-001, ACA-001, ACA-002, IMP-001 e DES-001; FIN-004 menos a REC-03 | BD-001, BD-004, FIN-001, FIN-002, FIN-003 (cálculo) e a base da BD-005 entregues; BD-003 com o programa no `midas-copias`, sem nenhuma cópia feita ainda |
 | Dependências | Validação da Frente 02 na v48; decisões do Director | Frente 01: corrigir a REC-03. Director: aceitar no Supabase a aplicação da 010 no `midas-staging` | Director: desligar o registo livre (ainda ligado às 13h52) e escrever os dois segredos da cópia. Frente 02: revalidar a 010 com o bloqueio por tabela |
-| Próxima actividade | Corrigir o que a Frente 02 encontrar na v48 | Repetir a REC-03 depois de corrigida; 010 no `midas-staging` e testes pela internet; práticas mês a mês | Primeira cópia externa e confirmação do registo livre |
+| Próxima actividade | Corrigir o que a Frente 02 encontrar na v48 | Repetir a REC-03 depois de corrigida; 010 no `midas-staging` e testes pela internet; práticas mês a mês | Primeira cópia externa, confirmação do registo livre e correcções que a validação da 011 pedir |
 
 ## Como se trabalha
 
