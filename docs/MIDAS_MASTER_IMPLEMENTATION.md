@@ -8,6 +8,11 @@ Distinção usada na coluna Estado: "escrito" (código ou SQL existe), "aplicado
 "testado" (há evidência), "publicado" (está no site em uso). Nada desta fase está publicado no site em uso,
 salvo onde se diz.
 
+> **Actualização de 1 Jan 2027 (tarde).** Depois de escrita a tabela abaixo foram aplicadas na base as migrações 001 a 004.
+> Onde a tabela disser "por aplicar" para cópias de segurança, funções internas, perfis e unidades, confirmação de
+> pagamentos, histórico e tabela `registos`, ler "aplicado e validado": ver `COPIAS_DE_SEGURANCA.md`,
+> `VALIDACAO_PERMISSOES.md` e `RAMOS.md`. Continua por fazer tudo o que depende de ecrãs novos, de contas reais ou do dono.
+
 ## 1. Os 26 problemas do relatório de 1 Jan 2027
 
 | ID | Problema | Prior. | Estado | Solução | Teste | Evidência |

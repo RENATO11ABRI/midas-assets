@@ -1,5 +1,5 @@
 -- 001 — Cópias de segurança internas (instantâneos diários dentro da própria base).
--- ESTADO: POR APLICAR (a aplicação pediu confirmação ao Director e ficou sem resposta).
+-- ESTADO: APLICADO a 1 Jan 2027; cópia n.º 1 criada e recuperação testada (6 tabelas idênticas).
 -- Protegem contra apagar ou estragar dados por engano. NÃO substituem uma cópia
 -- fora da base (ver docs/PLANO_DE_BACKUP_E_RECUPERACAO.md).
 create schema if not exists copias;

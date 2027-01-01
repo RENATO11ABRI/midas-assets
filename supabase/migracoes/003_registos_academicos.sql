@@ -3,7 +3,7 @@
 -- (hospitais, colocações, escalas, presenças, aulas práticas, notas,
 --  documentos, avisos, excepções, calendário de provas)
 --
--- ESTADO: POR APLICAR (depois da 002). 
+-- ESTADO: APLICADO a 1 Jan 2027.
 -- Enquanto não for aplicado, a aplicação guarda estes registos só no navegador.
 --
 -- Uma só tabela, `registos`; o tipo de cada registo está em dados->>'tipo'.

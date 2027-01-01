@@ -1,7 +1,7 @@
 # Ponto de continuidade
 
 Para outra sessão retomar sem repetir trabalho nem contrariar decisões.
-Actualizado: 1 Jan 2027, 11h20 (Luanda).
+Actualizado: 1 Jan 2027, tarde (Luanda).
 
 ## Onde está cada coisa
 - Repositório: `RENATO11ABRI/midas-assets`.
@@ -14,21 +14,18 @@ Actualizado: 1 Jan 2027, 11h20 (Luanda).
   sem pedir autorização e o que precisa dela.
 - Acompanhamento: `docs/MIDAS_MASTER_IMPLEMENTATION.md`.
 
-## Estado exacto no momento da paragem
-1. As três migrações estão escritas em `supabase/migracoes/` e NENHUMA foi aplicada. A ferramenta de
-   migrações pediu confirmação ao Director e ficou sem resposta. Ordem: 001, 002, 003.
-2. Depois de aplicar a 001: correr `select copias.criar('manual')`, depois `select copias.testar_recuperacao(<id>, 'cursos')`
-   e comparar com `select count(*) from public.cursos`. Só então activar o agendamento (pg_cron) que está
-   comentado no fim do ficheiro.
-3. Depois de aplicar a 002: testar com contas de teste fictícias (Secretaria de duas unidades, professor,
-   delegado, conta desactivada) que cada uma só vê o que deve, e que `proximo_contador` recusa quem não tem sessão.
-   Confirmar que a tarefa "Manter a base de dados acordada" continua a receber resposta 200.
-4. Dados já corrigidos na base (sem migração): unidades, formas de pagamento, horários, Declaração inactiva,
-   cursos sem "Polo Sede".
-5. No ramo: motor de cobrança (`js/cobranca.js`), regras (`js/regras.js`), dados (`js/academico-data.js`),
-   ecrãs (`js/academico-views.js`), portal (`portal.html`, `js/portal.js`, `js/portal-modelo.js`). 77 testes.
-6. Teste no navegador: copiar o site para uma pasta, esvaziar `supabaseUrl` em `js/config.js`, servir com
-   `python3 -m http.server` e usar o Playwright com o Chrome instalado.
+## Estado exacto no momento da paragem (1 Jan 2027, tarde)
+1. Migrações APLICADAS na base, por esta ordem: `copias_de_seguranca_internas`, `copias_agendamento_diario`,
+   `seguranca_p0`, `registos_academicos`, `lista_turma_e_recibos` (ficheiros 001 a 004 em `supabase/migracoes/`).
+2. Cópia n.º 1 criada e recuperação testada (`docs/COPIAS_DE_SEGURANCA.md`). Cópia diária agendada; falta ver a primeira execução.
+3. Permissões validadas com contas fictícias (`docs/VALIDACAO_PERMISSOES.md`).
+4. 46 ramos analisados, nenhum apagado (`docs/RAMOS.md`).
+5. O `main` publicado NÃO foi alterado hoje além da tarefa que mantém a base acordada. O trabalho novo continua em `claude/estagios-portal`.
+6. Por fazer a seguir: ligar `lista_turma()` aos ecrãs de notas e presenças; entrada real do estudante (função no servidor);
+   contas de professor e delegado; entrada da equipa por telefone; sessão de 15 minutos; importador de Excel;
+   talão provisório → recibo definitivo; anulação com motivo; fecho de caixa obrigatório; resumo de segunda-feira.
+7. Só o dono consegue: mudar o ramo principal para `main`; criar o repositório privado e os segredos da cópia externa;
+   ligar a protecção de palavras-passe no painel do Supabase.
 
 ## O que a plataforma não deixou fazer
 - Mudar o ramo principal do repositório para `main` (definição do repositório). Faz-se à mão no GitHub.

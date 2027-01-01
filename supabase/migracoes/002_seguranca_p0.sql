@@ -1,6 +1,6 @@
 -- 002 — Segurança (P0): funções internas, contas desactivadas, perfis novos,
 -- isolamento por perfil e por unidade, confirmação de pagamentos, auditoria.
--- ESTADO: POR APLICAR. Escrito a 1 Jan 2027; ainda não correu na base.
+-- ESTADO: APLICADO a 1 Jan 2027.
 -- Na data em que foi escrito só existe uma conta (admin), por isso apertar as
 -- permissões não corta o acesso a ninguém.
 
@@ -158,15 +158,19 @@ create trigger guarda_confirmacao before insert or update on public.pagamentos
 alter table public.auditoria add column if not exists antes jsonb;
 create or replace function public.fn_auditoria()
 returns trigger language plpgsql security definer set search_path = public as $$
-declare v_nome text;
+declare v_nome text; v_depois jsonb; v_antes jsonb;
 begin
   select nome into v_nome from public.perfis where id = auth.uid();
+  v_depois := to_jsonb(case when tg_op = 'DELETE' then old else new end);
+  v_antes := case when tg_op = 'INSERT' then null else to_jsonb(old) end;
+  -- As configurações guardam os logótipos em texto muito grande: não se copiam para o histórico.
+  if tg_table_name = 'configuracoes' then
+    v_depois := v_depois #- '{dados,settings,logoPrincipal}' #- '{dados,settings,logoImpressao}';
+    v_antes := v_antes #- '{dados,settings,logoPrincipal}' #- '{dados,settings,logoImpressao}';
+  end if;
   insert into public.auditoria(tabela, registo_id, accao, utilizador, utilizador_nome, dados, antes)
-  values (tg_table_name,
-          (case when tg_op = 'DELETE' then old.id else new.id end)::text,
-          tg_op, auth.uid(), v_nome,
-          to_jsonb(case when tg_op = 'DELETE' then old else new end),
-          case when tg_op = 'INSERT' then null else to_jsonb(old) end);
+  values (tg_table_name, (case when tg_op = 'DELETE' then old.id else new.id end)::text,
+          tg_op, auth.uid(), v_nome, v_depois, v_antes);
   return case when tg_op = 'DELETE' then old else new end;
 end $$;
 revoke all on function public.fn_auditoria() from public, anon, authenticated;
