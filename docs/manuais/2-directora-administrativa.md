@@ -1,5 +1,6 @@
 title: Manual da Directora Administrativa
 sub: Confirmar, fechar o caixa e acompanhar as unidades
+versao: v58
 resumo: O trabalho diário da Direcção no sistema, do primeiro pagamento por confirmar ao fecho do caixa das unidades.
 
 # O que faz e o que não faz
@@ -59,6 +60,7 @@ Cada unidade fecha o seu caixa todos os dias. Só a Direcção guarda o fecho.
 
 | Se o sistema recusar | Razão | Faça |
 | Há pagamentos por confirmar | O dia ainda não está completo | Confirme-os ou anule os que estiverem errados |
+| «O dia já tem fecho» | Esse dia já foi guardado | Se precisar de o refazer, peça ao Director-Geral que elimine o fecho |
 | Sem ligação | O fecho é conferido pela base | Espere pela Internet e repita |
 | A Secretaria diz «Caixa por fechar» | Falta fechar um dia anterior | Feche esse dia, com a data dele |
 
@@ -194,6 +196,6 @@ Em **Operação** estão as disciplinas, os professores, os horários e o calend
 - Não use **Desligar confirmação obrigatória**.
 - Não use **Repor dados de fábrica** nem **Importar backup**, em Configurações.
 - Não use o ecrã **Aptidão para Defesa** para cobrar. O Director ainda não aprovou esses emolumentos.
-- Não elimine fechos de caixa. Se um fecho estiver errado, fale com o Director-Geral.
+- Um fecho guardado só o Director-Geral pode eliminar. Se estiver errado, diga-lhe a data, a unidade e o motivo.
 
 {{_contactos}}

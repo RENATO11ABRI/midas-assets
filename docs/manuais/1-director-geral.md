@@ -1,5 +1,6 @@
 title: Manual do Director-Geral
 sub: Comandar o sistema, as contas e o dinheiro
+versao: v58
 resumo: Como ver o estado do Centro em poucos minutos, criar e retirar acessos, definir preços e controlar cada kwanza que entra e sai.
 
 # O que só o Director-Geral faz
@@ -9,6 +10,7 @@ O Director-Geral tem acesso a todos os ecrãs. Este manual trata do que é próp
 | Tarefa | Director-Geral | Directora Administrativa |
 | Criar contas, mudar perfis e redefinir palavras-passe da equipa | Sim | Não |
 | Consultar a auditoria (quem mudou o quê) | Sim | Não |
+| Eliminar um fecho de caixa guardado | Sim | Não |
 | Definir preços, bolsas e descontos | Sim | Sim |
 | Confirmar pagamentos e fechar o caixa | Sim | Sim |
 | Autorizar devoluções e pagar bónus de indicação | Sim | Sim |
@@ -115,7 +117,8 @@ Em **Finanças e Stock › Caixa**, escolha as datas e a unidade. A lista de mov
 | Se vir | Significa | Faça |
 | «Conferência geral: 0 Kz de diferença» | As contas batem | Nada |
 | Um valor em «Por confirmar» | Há pagamentos que a Direcção ainda não viu | Confirme com o extracto do banco à frente |
-| Uma diferença acima de 0 Kz | Há um erro por explicar | Não feche o caixa até saber a razão |
+| «0 Kz de diferença, com recibos por rever» | O dinheiro bate, mas há pagamentos sem número ou recibos repetidos. O ecrã diz quantos | Veja quais são e peça ao apoio técnico que os corrija |
+| «Há diferenças» | Há um erro por explicar | Não feche o caixa até saber a razão |
 
 ## Autorizar uma devolução
 
@@ -163,7 +166,7 @@ O relatório sai em PDF, Word, Excel ou CSV. Os mais úteis para si são «Recei
 | Configurações › Dados › **Repor dados de fábrica** | Limpa a cópia deste computador. Não resolve avarias. |
 | Configurações › Dados › **Importar backup** | Mistura um ficheiro antigo com os dados actuais. |
 | Utilizadores › **Eliminar** | Use «Desativar». |
-| Fecho de Caixa › **Eliminar** | Reabre um dia já conferido. Só com motivo escrito. |
+| Fecho de Caixa › **Eliminar** | Reabre um dia já conferido. Só você tem este botão. Use-o apenas com motivo escrito, e feche o dia outra vez logo a seguir. |
 | Confirmar pagamentos › **Desligar confirmação obrigatória** | Tira o controlo sobre o dinheiro que entra. |
 
 {{_contactos}}
