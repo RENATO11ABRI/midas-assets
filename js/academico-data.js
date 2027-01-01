@@ -366,6 +366,16 @@
     });
     return l.join(" ");
   };
+  // Para quem confirma: o que este pagamento já gravado tem de diferente da tabela. "" quando bate certo.
+  D.avisoValor = function (p) {
+    var est = p && D.estudanteById(p.estudanteId); if (!est || p.importado) return "";
+    var itens = (p.itens && p.itens.length ? p.itens : [{ emolumento: p.emolumento, categoria: p.categoria, valorPago: p.valorPago }]).map(function (it) {
+      var t = (it.categoria || "") + " " + (it.emolumento || ""), a = tipoDaLinha(t) === "inscricao" ? "Inscrição" : D.artigoDoEmolumento(t);
+      // Nestes artigos conta a soma, e este pagamento já lá está.
+      return a === "Inscrição" || UMA_VEZ.indexOf(a) >= 0 ? Object.assign({}, it, { valorPago: 0 }) : it;
+    });
+    return D.erroValorArtigo(est, itens).replace(" Corrija o valor.", "") || D.faltaNoArtigo(est, itens);
+  };
   // Total do curso: inscrição e matrícula mais as mensalidades. O campo escrito à mão só serve os cursos sem plano.
   D.totalCurso = function (c) {
     if (!c) return 0;

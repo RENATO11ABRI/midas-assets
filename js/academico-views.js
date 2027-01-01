@@ -260,10 +260,10 @@
 
   ABA.confirmar = function () {
     var cfg = D.cfgAcademico();
-    var pend = D.pagamentosPorConfirmar();
+    var pend = D.pagamentosPorConfirmar(), aviso1 = function (p) { return D.avisoValor ? D.avisoValor(p) : ""; };
     var linhas = pend.map(function (p) {
       return [U.esc(D.numeroDoc(p) || "—"), U.esc(p.estudanteNome || nomeEst(p.estudanteId)), U.esc(p.emolumento || p.categoria || ""),
-        kz(p.valorPago), U.dataPT(p.data), U.esc(p.unidade || ""), U.esc(p.funcionario || ""),
+        kz(p.valorPago) + (aviso1(p) ? '<div class="help" style="color:var(--danger)">' + U.esc(aviso1(p)) + "</div>" : ""), U.dataPT(p.data), U.esc(p.unidade || ""), U.esc(p.funcionario || ""),
         pode("confirmar") ? btn("Confirmar", "confirmarPag", p.id, "btn-primary") : badge("A aguardar a Direcção", "warn")];
     });
     var aviso = cfg.confirmacaoObrigatoria
