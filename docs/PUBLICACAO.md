@@ -17,7 +17,7 @@ Preparado pela Frente 01 a 1 Jan 2027, sobre a v55. **Nada disto está autorizad
 2. Cópia externa do próprio dia, feita e reposta.
 3. Migração 011 na base oficial. Sem ela, delegado, professor e coordenadores não sabem quem pode assistir, e a Secretaria lê documentos de outras unidades.
 4. Instalar `midas-acesso` (cria e repõe a entrada do estudante) e actualizar `admin-users` e `verificar`. Sem isso, o portal do estudante não se activa.
-5. Decidir a 010. A v55 funciona com e sem ela; depois de emitir recibos é mais difícil mudar a numeração. Parecer do contabilista primeiro.
+5. Decidir a 010. Aplica-se só depois de publicada a v55, porque desliga o contador que o site antigo usa. A v55 funciona com e sem ela; depois de emitir recibos é mais difícil mudar a numeração. Parecer do contabilista primeiro.
 6. Contas da equipa criadas uma a uma, com o perfil e a unidade certos. Hoje há uma só conta.
 
 ## Publicar
