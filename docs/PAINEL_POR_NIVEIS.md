@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v50 (`1e8ed6b`).
+Actualizado a 1 Jan 2027, pela Frente 01, sobre a integração v51 (`5aa7efa`).
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última validação completa: v47. O nível 3 apoia-se na réplica da Frente 01 (`qualidade/VERIFICACOES_AUDITORIA.md`).
@@ -26,7 +26,7 @@ O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última val
 | 16 | Listas em PDF, Word e Excel, e resumo semanal | 4 | Aplicação autorizada |
 | 17 | Turmas e delegado | 4 | Aplicação autorizada |
 | 18 | Notas e publicação | 4 | Aplicação autorizada |
-| 19 | Presenças de aula | 4 | Aplicação autorizada |
+| 19 | Presenças de aula | 3 | Função `acesso_aulas` na base (migração 011, Frente 03) e validação: o delegado não sabia quem está suspenso |
 | 20 | Programa de indicação | 4 | Aplicação autorizada |
 | 21 | Inventário | 4 | Aplicação autorizada |
 | 22 | Conta do estudante com os oito valores | 4 | Aplicação autorizada; multa nos cursos de 6 meses por decidir |
@@ -57,8 +57,8 @@ O nível 4 é só o que a Frente 02 validou (`qualidade/TESTES.md`); última val
 
 | Nível | Funcionalidades |
 |---|---|
-| 4 — validadas entre sessões e perfis | 33 |
-| 3 — ligadas à base de testes | 11 |
+| 4 — validadas entre sessões e perfis | 32 |
+| 3 — ligadas à base de testes | 12 |
 | 2 — só na demonstração | 0 |
 | 1 — código incompleto | 0 |
 | 0 — por desenvolver | 0 |
