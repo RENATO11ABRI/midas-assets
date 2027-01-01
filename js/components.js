@@ -43,7 +43,10 @@
     if (body) { body.addEventListener("input", marcar); body.addEventListener("change", marcar); }
     host.querySelector(".modal-close").onclick = close;
     // Clicar fora (backdrop) já não apaga um formulário meio-preenchido sem aviso.
+    // O segundo toque de um duplo clique no botão que abriu a janela cai aqui: não a fecha.
+    var abertoEm = Date.now();
     host.querySelector(".modal-backdrop").onclick = function () {
+      if (Date.now() - abertoEm < 600) return;
       if (host.getAttribute("data-dirty") === "1" &&
           !window.confirm("Tem alterações por guardar neste formulário. Fechar mesmo assim?")) return;
       close();
