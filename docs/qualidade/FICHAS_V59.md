@@ -341,3 +341,16 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência posterior | Réplica da Frente 01: turma em uso, depois livre, e rede cortada; o lote só diz «Revertido» quando nada ficou |
 | Teste de regressão | INT-7d, no ensaio de interrupções da Frente 02 |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-74
+
+| Campo | |
+|---|---|
+| Gravidade | Média |
+| Responsável | Frente 01 |
+| Causa | Com internet lenta, a resposta sobre quem pode assistir chegava depois de o delegado já ter marcado presenças e redesenhava a lista, apagando as marcas |
+| Correcção | As marcas voltam ao seu lugar depois de a resposta entrar; se o estudante afinal não pode assistir, a marca de presente sai com aviso |
+| Evidência anterior | Frente 02, no 1db97e2 (N-70c): 2 marcas antes, 0 depois, 0 gravadas. Por ensaiar na v57 |
+| Evidência posterior | Réplica da Frente 01, com 2,5 s de atraso: 2 marcas antes, 2 depois, 2 gravadas |
+| Teste de regressão | N-70c, no ensaio de duas sessões da Frente 02 |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |

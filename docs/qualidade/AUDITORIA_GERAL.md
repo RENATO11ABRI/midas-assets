@@ -153,6 +153,7 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-71 | P2 | Dois funcionários mudam o mesmo campo da ficha: fica o último, sem aviso (Frente 02; existe na v57 e na v58) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02: quem grava depois é avisado do valor anterior |  |  |
 | N-72 | P3 | Sem espaço no navegador e sem internet, um aviso dizia que os dados estavam no servidor (Frente 02; existe na v57) | Corrigida na v59; falta a confirmação da Frente 02 |  |  |
 | N-73 | P2 | Retirar um lote com uma linha em uso marcava-o «Revertido» e deixava-a sem forma de sair (Frente 02) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02 |  |  |
+| N-74 | P2 | Com internet lenta, as presenças marcadas e não guardadas apagavam-se quando chegava a resposta da base (Frente 02) | Corrigida na v59, com ensaio próprio; falta a confirmação da Frente 02 |  |  |
 
 ## Melhoria P4
 

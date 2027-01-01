@@ -392,7 +392,7 @@
     var turma = p.contexto === "aula" ? p.ref : ((D.registoById(p.ref) || {}).turma || "");
     var t = D.turmasAcademicas().filter(function (x) { return x.nome === turma; })[0];
     var dia = p.contexto === "pratica" ? String((D.registoById(p.ref) || {}).data || p.data).slice(0, 10) : p.data;
-    var acesso = D.acessoAulas ? D.acessoAulas(dia, turma, function () { if (document.getElementById("acadPresData")) V.acadRefresh(); }) : undefined;
+    var acesso = D.acessoAulas ? D.acessoAulas(dia, turma, function () { if (document.getElementById("acadPresData")) refrescarComMarcas(); }) : undefined;
     (t ? t.estudantes : []).forEach(function (e) {
       if (acesso !== undefined) {
         // Sem resposta da base não se marca ninguém como presente às cegas.
@@ -521,6 +521,16 @@
       '<div id="acadRoot">' + nav + '<div id="acadBody">' + (st.tab ? ABA[st.tab]() : C.empty("", "Sem acesso.")) + "</div></div>";
   };
   if (D.desenharEmLote) D.desenharEmLote(V, ["academico"]);
+  // Uma resposta que chega tarde redesenha a lista: o que já se marcou e não se guardou volta ao seu lugar.
+  function refrescarComMarcas() {
+    var marcas = [].filter.call(document.querySelectorAll('#acadRoot input[name^="pr_"]:checked'), function (i) { return !i.defaultChecked; }).map(function (i) { return [i.name, i.value]; }), foram = 0;
+    V.acadRefresh();
+    marcas.forEach(function (m) {
+      var novo = [].filter.call(document.querySelectorAll('#acadRoot input[name^="pr_"]'), function (i) { return i.name === m[0] && i.value === m[1]; })[0];
+      if (novo && !novo.disabled) novo.checked = true; else foram++;
+    });
+    if (foram) C.toast(foram + " marca(s) saíram da lista porque o estudante não pode assistir. Confirme antes de guardar.", "err", 10000);
+  }
   V.acadRefresh = function () {
     var root = document.getElementById("acadRoot");
     if (!root) return;
