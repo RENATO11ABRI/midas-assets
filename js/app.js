@@ -952,7 +952,7 @@
   /* ---- Global delegated click handler ----------------------------------- */
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-go],[data-est-view],[data-est-ficha],[data-est-edit],[data-est-pay],[data-est-del]," +
-      "[data-curso-edit],[data-curso-del],[data-pag-view],[data-pag-del],[data-lista-add],[data-lista-del]," +
+      "[data-curso-edit],[data-curso-del],[data-pag-view],[data-pag-del],[data-unidade-nome],[data-lista-add],[data-lista-del]," +
       "[data-em-edit],[data-em-toggle],[data-em-del],[data-lixo-restore]," +
       "[data-fecho-print],[data-fecho-pdf],[data-fecho-del],[data-estagio-edit],[data-estagio-del]," +
       "[data-apt-view],[data-est-pag],[data-pag-pag],[data-rec-pag],[data-turma],[data-est-extrato]," +
@@ -1132,6 +1132,8 @@
       C.toast("Adicionado.", "ok"); reloadCfgListas();
       return;
     }
+    var un = t.getAttribute("data-unidade-nome");
+    if (un != null && un !== "") { mudarNomeUnidade(D.db().unidades[Number(un)]); return; }
     var delKey = t.getAttribute("data-lista-del");
     if (delKey) {
       var idx = parseInt(t.getAttribute("data-idx"), 10);
@@ -1147,6 +1149,24 @@
       return;
     }
   });
+  function mudarNomeUnidade(u) {
+    C.modal({
+      title: "Mudar o nome da unidade",
+      body: '<div class="field"><label for="unNome">Nome novo de «' + U.esc(u) + '»</label><input id="unNome" maxlength="60" value="' + U.esc(u) + '"></div>' +
+        '<p class="help">Estudantes, turmas e contas passam para o nome novo de uma só vez. Os recibos e fechos já emitidos guardam o nome da época e continuam a contar para esta unidade.</p>' +
+        '<p id="unErro" class="help" role="alert" style="color:var(--danger)"></p>',
+      footer: '<button class="btn btn-light" id="unNao">Cancelar</button><button class="btn btn-primary" id="unSim">Mudar nome</button>',
+      onOpen: function () {
+        document.getElementById("unNao").onclick = C.closeModal;
+        document.getElementById("unSim").onclick = function () {
+          var b = this; b.disabled = true;
+          D.renomearUnidade(u, document.getElementById("unNome").value).then(function (r) {
+            C.closeModal(); C.toast("Unidade guardada. " + (r.estudantes || 0) + " estudante(s) passaram para o nome novo.", "ok"); reloadCfgListas();
+          }).catch(function (e) { b.disabled = false; var el = document.getElementById("unErro"); if (el) el.textContent = e.message; });
+        };
+      }
+    });
+  }
   function reloadCfgListas() {
     var content = document.getElementById("cfgContent");
     if (content) content.innerHTML = V.cfgListas();

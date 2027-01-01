@@ -31,7 +31,7 @@
     _forcado: null, // usado pela demonstração
     dados: function () { return P._forcado || (window.MidasUsers ? (D.auth() || {}) : { perfil: "admin", nome: (D.auth() || {}).nome || "Direcção" }); },
     atual: function () { return P.dados().perfil || "secretaria"; },
-    unidade: function () { return P.dados().unidade || ""; },
+    unidade: function () { var u = P.dados().unidade || ""; return u && D.unidadeActual ? D.unidadeActual(u) : u; },
     nome: function () { var d = P.dados(); return d.nome || d.user || ROTULOS[P.atual()] || ""; },
     rotulo: function (p) { return ROTULOS[p || P.atual()] || p || ""; },
     direccao: function () { return ["admin", "directora"].indexOf(P.atual()) >= 0; },

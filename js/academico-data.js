@@ -66,6 +66,76 @@
     D.save();
   };
 
+  /* ---- Nomes que mudam, ligações que ficam ------------------------------
+     O identificador da turma e da disciplina é permanente; o nome é só um rótulo. Mudar o nome leva consigo
+     tudo o que o usa. Os documentos emitidos e os acessos são história e ficam como foram. */
+  function historia(r) { return r.tipo === "documento" || r.tipo === "acesso"; }
+  // Notas, provas e aulas de uma disciplina: o mesmo nome pode existir noutro curso ou módulo.
+  function daDisciplina(d) {
+    var nome = D._normNome(d.nome), turmas = {}, cursoDe = {};
+    D.registos("turma").forEach(function (t) { turmas[t.nome] = t; });
+    D.estudantes().forEach(function (e) { cursoDe[e.id] = e.curso; });
+    var unica = !D.registos("disciplina").some(function (x) { return x.id !== d.id && D._normNome(x.nome) === nome; });
+    return lista().filter(function (r) {
+      if (["nota", "provas", "horario"].indexOf(r.tipo) < 0) return false;
+      if (r.disciplinaId) return r.disciplinaId === d.id;
+      if (D._normNome(r.disciplina) !== nome) return false;
+      if (unica) return true;
+      if (r.tipo === "nota") return cursoDe[r.estudanteId] === d.curso && String(r.modulo) === String(d.modulo);
+      var t = turmas[r.turma];
+      return !!t && t.curso === d.curso && String(t.modulo || "1") === String(d.modulo);
+    });
+  }
+  function daTurma(t) {
+    return lista().filter(function (r) { return r.id !== t.id && !historia(r) && (r.turmaId ? r.turmaId === t.id : r.turma === t.nome || (r.alvoTipo === "turma" && r.alvo === t.nome)); });
+  }
+  // O que está ligado a uma turma ou disciplina: com isto, não se elimina.
+  D.referenciasRegisto = function (id) {
+    var r = D.registoById(id), o = { estudantes: 0, registos: 0 };
+    if (r && r.tipo === "turma") {
+      o.estudantes = D.estudantes().filter(function (e) { return e.turma === r.nome; }).length;
+      o.registos = daTurma(r).filter(function (x) { return ["nota", "presenca", "provas"].indexOf(x.tipo) >= 0; }).length;
+    } else if (r && r.tipo === "disciplina") o.registos = daDisciplina(r).length;
+    o.total = o.estudantes + o.registos;
+    return o;
+  };
+  D.renomearRegisto = function (id, novo) {
+    var r = D.registoById(id), nome = String(novo || "").trim().replace(/\s+/g, " "), n = { estudantes: 0, registos: 0 };
+    if (!r || ["turma", "disciplina"].indexOf(r.tipo) < 0) return Promise.reject(new Error("Registo não encontrado."));
+    if (!nome) return Promise.reject(new Error("Escreva o nome novo."));
+    if (r.nome === nome) return Promise.resolve(n);
+    if (D.registos(r.tipo).some(function (x) { return x.id !== id && D._normNome(x.nome) === D._normNome(nome) && (r.tipo === "turma" || (x.curso === r.curso && String(x.modulo) === String(r.modulo))); }))
+      return Promise.reject(new Error("Já existe " + (r.tipo === "turma" ? "uma turma" : "uma disciplina") + " com este nome."));
+    var velho = r.nome;
+    if (r.tipo === "turma") {
+      daTurma(r).forEach(function (x) { if (x.turma === velho) x.turma = nome; if (x.alvoTipo === "turma" && x.alvo === velho) x.alvo = nome; n.registos++; });
+      D.estudantes().forEach(function (e) { if (e.turma === velho) { e.turma = nome; n.estudantes++; } });
+    } else daDisciplina(r).forEach(function (x) { x.disciplina = nome; n.registos++; });
+    r.nomesAnteriores = (r.nomesAnteriores || []).filter(function (x) { return x !== nome && x !== velho; }).concat(velho);
+    r.nome = nome;
+    D.save();
+    return Promise.resolve(n);
+  };
+  /* A turma e as fichas dos seus estudantes gravam-se juntas: ou tudo, ou nada. */
+  D.fichasDaTurma = function (t) {
+    var ids = t.estudantes || [], antes = t.id && D.registoById(t.id), velho = antes ? antes.nome : t.nome, l = [];
+    D.estudantes().forEach(function (e) {
+      var dentro = ids.indexOf(e.id) >= 0, m = null;
+      if (dentro) { m = { turma: t.nome, inicioAulas: t.inicioAulas, modulo: t.modulo, delegado: e.id === t.delegadoId }; if (t.geracao) m.geracao = t.geracao; }
+      else if (e.turma && (e.turma === velho || e.turma === t.nome)) m = { turma: "", delegado: false };
+      if (m) l.push({ id: e.id, muda: m });
+    });
+    return l;
+  };
+  D.gravarTurma = function (t) {
+    var fichas = D.fichasDaTurma(t), antes = t.id && D.registoById(t.id);
+    return (antes && antes.nome !== t.nome ? D.renomearRegisto(t.id, t.nome) : Promise.resolve()).then(function () {
+      if (antes && antes.nomesAnteriores) t.nomesAnteriores = antes.nomesAnteriores;
+      fichas.forEach(function (f) { Object.assign(D.estudanteById(f.id), f.muda); });
+      return D.saveRegisto(t);
+    });
+  };
+
   /* ---- Configuração académica (editável nas Configurações) -------------- */
   var CFG_PADRAO = {
     valorMensalidade: 12500, valorMulta: 2000, nMensalidades: 18, limiteSuspensao: 2,
