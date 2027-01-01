@@ -39,3 +39,17 @@ Os 7.500 Kz **fazem parte** dos 17.500 Kz da inscrição. O sistema conta 17.500
 | Total do curso no catálogo | Está 235.000 Kz. Com 17.500 de inscrição e 18 × 12.500, a soma é 242.500 Kz | Corrigido no código: o ecrã soma a inscrição e as mensalidades. O valor guardado na base oficial continua 235.000 e não foi alterado |
 | Técnico de Fisioterapia na base oficial | A mensalidade guardada ainda é 0 | A Direcção escreve 12.500 em Finanças › Preços, ou autoriza a correcção. Até lá o sistema não cobra |
 | Meses de práticas por módulo | Ficou «eu defino por módulo e curso», sem números | Por definir |
+
+## Base oficial: o que está guardado e o que falta corrigir
+Lido na base `escola-gestao` a 1 Jan 2027. Nada foi alterado. Não há estudantes nem pagamentos.
+
+| Registo | Guardado | Acertado |
+|---|---|---|
+| Total de Enfermagem, Farmácia e Análises Clínicas | 235.000 Kz | 242.500 Kz |
+| Técnico de Fisioterapia: mensalidade e total | 0 e 0 | 12.500 e 242.500 Kz |
+| Estágio Curricular | 60.000 Kz | 70.000 Kz |
+| Inscrição, Preliminar, Túnica, Aula Prática, Fascículo, Cartão (segunda via) | 0 | 17.500, 35.000, 20.000, 10.000, 18.000 e 2.500 Kz |
+
+Correcção pronta em `supabase/correccoes/precos_oficiais.sql`: 12 valores em 11 registos, ensaiada em réplica (aplicar, repetir, reverter, valor inesperado, base com pagamentos). **Por aplicar: falta a autorização do Director.**
+
+**Por decidir:** a base oficial e `js/data.js` guardam Certificado de Fim do Curso a 59.998 Kz, activo. A 31 Dez (C 14:47) o Director decidiu que o certificado não tem emolumento no sistema. Vêm de Junho de 2026, sem confirmação na tabela acertada: Termo de Frequência 49.997, Mesa do Júri 19.999, Sala da Defesa 10.998, Emolumentos da Defesa 150.000 e Exame Prático 16.000. A Declaração (10.000) está inactiva na base oficial.
