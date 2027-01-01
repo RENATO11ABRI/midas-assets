@@ -534,11 +534,6 @@
       if (curso.id) {
         for (var i = 0; i < db.cursos.length; i++) {
           if (db.cursos[i].id === curso.id) {
-            // Guarda os preços anteriores: uma subida de preço não pode reabrir meses já pagos.
-            var antes = Number(db.cursos[i].valorMensalidade) || 0;
-            var hist = (db.cursos[i].mensalidadesAnteriores || []).slice();
-            if (antes > 0 && antes !== Number(curso.valorMensalidade) && hist.indexOf(antes) < 0) hist.push(antes);
-            curso.mensalidadesAnteriores = hist;
             db.cursos[i] = curso; this.save(); return curso; }
         }
       }
@@ -677,7 +672,7 @@
       if (!est || !est.id || !this.estudanteById(est.id)) return Promise.reject(new Error("Escolha um estudante já matriculado."));
       var linhasP = (extra.itens && extra.itens.length) ? extra.itens : [{ categoria: extra.categoria, emolumento: extra.emolumento, valorPago: extra.valorPago }];
       if (linhasP.some(function (l) { return !(Number(l.valorPago) > 0); })) return Promise.reject(new Error("Cada linha do pagamento tem de ter um valor maior do que zero."));
-      var erroM = this._validarMensalidade(est, linhasP, extra.mesReferencia);
+      var mensal = this._validarMensalidade(est, linhasP, extra.mesReferencia, data), erroM = mensal.erro;
       if (erroM) return Promise.reject(new Error(erroM));
       var cursoE = est.curso ? this.cursoByNome(est.curso) : null;
       var mensalidadeActual = cursoE ? Number(cursoE.valorMensalidade) || 0 : 0;
@@ -704,6 +699,7 @@
           itens: itens || undefined,
           mesReferencia: extra.mesReferencia || "",
           valorMensalidade: mensalidadeActual || undefined,
+          mesesPagos: mensal.meses || undefined,
           modulo: est.modulo || "",
           valorPago: valorTotal,
           formaPagamento: extra.formaPagamento || "",
@@ -716,28 +712,39 @@
         return self.gravarNovoPagamento ? self.gravarNovoPagamento(pag) : self.savePagamento(pag);
       });
     },
-    // Mensalidade: só inteira, e cada mês só se paga uma vez.
-    _validarMensalidade: function (est, linhas, mes) {
+    // Mensalidade: só inteira, e cada mês só se paga uma vez. Devolve { erro, meses }.
+    // Nos cursos com plano de mensalidades, o preço de cada mês vem da tabela (D.erroMensalidade);
+    // nos outros, vale a mensalidade do curso.
+    _validarMensalidade: function (est, linhas, mes, quando) {
       var self = this;
-      var eh = function (l) { return /propina|mensalidade/.test(self._normNome((l.categoria || "") + " " + (l.emolumento || ""))); };
-      var total = linhas.filter(eh).reduce(function (s, l) { return s + (Number(l.valorPago) || 0); }, 0);
-      if (!total) return "";
-      var c = est.curso ? this.cursoByNome(est.curso) : null, unit = c ? Number(c.valorMensalidade) || 0 : 0;
-      if (!unit) return "";
-      if (Math.abs(total / unit - Math.round(total / unit)) > 1e-9) return "A mensalidade só se paga inteira: " + unit + " Kz por mês (ou múltiplos).";
-      var n = Math.round(total / unit), max = this._mesesDuracao(c.duracao) || 18;
+      var eh = function (l) { var t = self._normNome((l.categoria || "") + " " + (l.emolumento || "")); return /propina|mensalidade/.test(t) && !/multa/.test(t); };
+      var somaM = function (ls) { return ls.filter(eh).reduce(function (s, l) { return s + (Number(l.valorPago) || 0); }, 0); };
+      var total = somaM(linhas);
+      if (!total) return { erro: "", meses: 0 };
+      var c = est.curso ? this.cursoByNome(est.curso) : null, unit = c ? Number(c.valorMensalidade) || 0 : 0, n = 0;
+      var plano = this.mensalidadesAPagar ? this.mensalidadesAPagar(est, quando || "") : null;
+      if (plano) {
+        var e = this.erroMensalidade(est, total, quando || "");
+        if (e) return { erro: e, meses: 0 };
+        for (var s = 0; s < total && n < plano.length; n++) s += plano[n].valor;
+      } else {
+        if (!unit) return { erro: "", meses: 0 };
+        if (Math.abs(total / unit - Math.round(total / unit)) > 1e-9) return { erro: "A mensalidade só se paga inteira: " + unit + " Kz por mês (ou múltiplos).", meses: 0 };
+        n = Math.round(total / unit);
+      }
       var idxMes = function (m) { var x = String(m || "").match(/^(\d{4})-(\d{2})/); return x ? +x[1] * 12 + (+x[2] - 1) : null; };
-      var ini = idxMes(mes), jaPagos = 0, choque = "";
+      var ini = idxMes(mes), jaPagos = 0, choque = "", max = (c && this._mesesDuracao(c.duracao)) || 18;
       this.pagamentosDeEstudante(est.id).forEach(function (p) {
-        var ls = (p.itens && p.itens.length) ? p.itens : [p], t = ls.filter(eh).reduce(function (s, l) { return s + (Number(l.valorPago) || 0); }, 0);
+        if (p.anulado) return;
+        var t = somaM((p.itens && p.itens.length) ? p.itens : [p]);
         if (!t) return;
-        var k = Math.max(1, Math.round(t / (Number(p.valorMensalidade) || unit))); jaPagos += k;
+        var k = Number(p.mesesPagos) || Math.max(1, Math.round(t / (Number(p.valorMensalidade) || unit || t))); jaPagos += k;
         var a = idxMes(p.mesReferencia);
         if (ini != null && a != null && ini < a + k && a < ini + n) choque = p.recibo;
       });
-      if (choque) return "Este mês já está pago (recibo " + choque + ").";
-      if (jaPagos + n > max) return "O valor ultrapassa as " + max + " mensalidades do curso (já pagas: " + jaPagos + ").";
-      return "";
+      if (choque) return { erro: "Este mês já está pago (recibo " + choque + ").", meses: 0 };
+      if (!plano && jaPagos + n > max) return { erro: "O valor ultrapassa as " + max + " mensalidades do curso (já pagas: " + jaPagos + ").", meses: 0 };
+      return { erro: "", meses: n };
     },
     // Os anulados continuam na lista de pagamentos, com valor 0 e o valor original guardado
     // (D.anularPagamento está em financas-app.js).

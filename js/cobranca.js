@@ -57,7 +57,11 @@
        feriados     ["YYYY-MM-DD", ...] — contam como fim de semana para o prazo
        pagamentos   [{ data, meses, confirmado }] — cada um paga `meses` mensalidades inteiras
        multasPagas  valor de multas já pago e confirmado
-       limiteSuspensao  mensalidades em atraso que suspendem (2 por omissão) */
+       limiteSuspensao  mensalidades em atraso que suspendem (2 por omissão)
+       precoDe      (opcional) função (n, vencimento, quando) → { valor, porConfigurar }: preço de
+                    cada mês segundo a tabela de preços (js/precos.js). Com ela, cada pagamento traz
+                    `valor` (Kz) e `quando` em vez de `meses`, e cobre meses inteiros ao preço
+                    conhecido no momento em que foi feito. */
   function plano(opts) {
     opts = opts || {};
     var inicio = parse(opts.inicioAulas);
@@ -79,19 +83,36 @@
       var d = new Date(inicio.getFullYear(), inicio.getMonth() + 1 + i, 1);
       var venc = vencimento(d.getFullYear(), d.getMonth());
       if (trancado && venc > trancado) break; // trancada: não se geram mais mensalidades
+      var pr = opts.precoDe ? opts.precoDe(i + 1, venc, "") : null;
       itens.push({
         n: i + 1, ano: d.getFullYear(), mes: d.getMonth(), vencimento: venc,
-        limite: limite(d.getFullYear(), d.getMonth(), feriados), valor: valor,
-        estado: "", pagoEm: "", multas: 0, valorMulta: 0
+        limite: limite(d.getFullYear(), d.getMonth(), feriados), valor: pr ? pr.valor : valor,
+        estado: !pr ? "" : pr.porConfigurar ? "Preço por configurar" : pr.valor > 0 ? "" : "Isento", pagoEm: "", multas: 0, valorMulta: 0
       });
     }
 
     // Aplica os pagamentos às mensalidades mais antigas primeiro, por ordem de data.
-    var pags = (opts.pagamentos || []).filter(function (p) { return p && Number(p.meses) > 0; })
+    var pags = (opts.pagamentos || []).filter(function (p) { return p && (opts.precoDe ? Number(p.valor) > 0 : Number(p.meses) > 0); })
       .slice().sort(function (a, b) { return String(a.data || "") < String(b.data || "") ? -1 : 1; });
     var idx = 0;
     pags.forEach(function (p) {
       var dataP = String(p.data || hoje).slice(0, 10);
+      if (opts.precoDe) {
+        var resto = Number(p.valor);
+        for (; idx < itens.length; idx++) {
+          var m = itens[idx];
+          if (m.estado) continue; // isento ou sem preço: não recebe pagamentos
+          var c = opts.precoDe(m.n, m.vencimento, p.quando || p.data);
+          var custo = c && c.valor > 0 ? c.valor : m.valor;
+          if (resto < custo) break; // só mensalidades inteiras
+          resto -= custo;
+          m.valor = custo; // fica o preço a que foi paga
+          m.pagoEm = dataP;
+          m.estado = p.confirmado ? "Paga" : "A aguardar confirmação";
+          m.multas = contarMultas(m.ano, m.mes, dataP, feriados);
+        }
+        return;
+      }
       for (var k = 0; k < Number(p.meses) && idx < itens.length; k++, idx++) {
         var it = itens[idx];
         it.pagoEm = dataP;

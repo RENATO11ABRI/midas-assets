@@ -129,16 +129,12 @@ grant execute on function public.pedir_transferencia(text, text, text), public.d
 
 -- Um estudante transferido traz a conta atrás: a Secretaria de destino lê (não altera) os pagamentos
 -- feitos na unidade antiga. Sem isto, o sistema mostrava-lhe uma dívida que não existe.
-create or replace function public.estudante_da_minha_unidade(p_estudante text)
-returns boolean language sql stable security definer set search_path = public as $$
-  select public.meu_perfil() = 'secretaria' and exists (
-    select 1 from public.estudantes e where e.id = p_estudante and e.dados->>'unidade' = public.minha_unidade())
-$$;
-revoke all on function public.estudante_da_minha_unidade(text) from public, anon;
-grant execute on function public.estudante_da_minha_unidade(text) to authenticated;
+-- A lista de estudantes da unidade calcula-se uma vez por consulta (e não por linha), e passa pelas
+-- permissões da própria tabela de estudantes.
 drop policy if exists p_pag_read_transferido on public.pagamentos;
 create policy p_pag_read_transferido on public.pagamentos for select to authenticated
-  using (public.estudante_da_minha_unidade(estudante_id));
+  using ((select public.meu_perfil()) = 'secretaria' and dados->>'estudanteId' in (
+    select e.id from public.estudantes e where e.dados->>'unidade' = (select public.minha_unidade())));
 
 -- 4) RESUMO SEMANAL ---------------------------------------------------------------
 -- Um por semana, guardado como ficou. Só a Direcção cria e lê; ninguém altera.

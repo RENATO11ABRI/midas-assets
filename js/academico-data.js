@@ -14,7 +14,7 @@
 
   var TIPOS = ["hospital", "colocacao", "escala", "presenca", "pratica", "nota",
     "documento", "aviso", "excepcao", "provas",
-    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "saldo_inicial"];
+    "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "saldo_inicial", "preco"];
 
   function lista() { var db = D.load(); if (!Array.isArray(db.registos)) db.registos = []; return db.registos; }
 
@@ -54,6 +54,7 @@
     tiposDocumento: ["Certificado", "Declaração", "Carteira profissional", "Cartão"],
     estadosDocumento: ["Pedido", "Em preparação", "Pronto para levantar", "Entregue"],
     confirmacaoObrigatoria: true,
+    mesesPorModulo: 0, // 0 = por definir pela Direcção; só é preciso para preços por módulo
     precos: {}
   };
   D.cfgAcademico = function () {
@@ -138,37 +139,89 @@
     return total ? Math.max(0, total - D.pagoPor(estId, ["divida anterior", "saldo anterior"]).confirmado) : 0;
   };
   D.situacao = function (est, hoje) { var s = D._situacaoBase(est, hoje), ini = D.saldoInicial(est.id); s.saldoInicial = ini; s.divida += ini; return s; };
-  D._situacaoBase = function (est, hoje) {
+  /* ---- Preço de cada mês (tabela de preços em js/precos.js) ------------- */
+  // Geração escrita na ficha; nas entradas até Setembro de 2026 vale o ano de entrada (decisão de 31 Dez 2026).
+  D.geracaoDe = function (est) {
+    if (!est) return "";
+    if (est.geracao) return String(est.geracao);
+    var d = String(est.inicioAulas || est.dataMatricula || "").slice(0, 10);
+    return d && d < "2026-10-01" ? "Midas" + d.slice(2, 4) : "";
+  };
+  // Função (n, vencimento, quando) → preço desse mês para este estudante.
+  D.precosDe = function (est, regras) {
+    var cfg = D.cfgAcademico(), curso = est && est.curso ? D.cursoByNome(est.curso) : null;
+    var c = curso || { id: "", valorMensalidade: cfg.valorMensalidade }; // curso fora do catálogo: valor geral
+    var rs = (regras || D.registos("preco")).filter(function (r) { return r.cursoId === c.id; });
+    var e = { id: est.id, unidade: est.unidade, geracao: D.geracaoDe(est) };
+    return function (n, vencimento, quando) {
+      return window.MidasPrecos.precoDoMes({ curso: c, estudante: e, regras: rs, n: n, vencimento: vencimento, quando: quando, mesesPorModulo: cfg.mesesPorModulo });
+    };
+  };
+  function planoDe(est, hoje, precoDe, pags, multasPagas) {
     var cfg = D.cfgAcademico();
+    return Cob.plano({
+      inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje, nMeses: cfg.nMensalidades, precoDe: precoDe,
+      multa: cfg.valorMulta, feriados: cfg.feriados, trancadoEm: est.trancadoEm, pagamentos: pags,
+      multasPagas: multasPagas, limiteSuspensao: cfg.limiteSuspensao
+    });
+  }
+  function recebido(est) {
+    var r = { pags: [], multas: 0 };
+    D.pagamentosDeEstudante(est.id).forEach(function (p) {
+      if (p.anulado) return;
+      var conf = D.pagamentoConfirmado(p), v = 0;
+      linhas(p).forEach(function (l) {
+        if (tem(l.texto, ["multa"])) { if (conf) r.multas += l.valor; }
+        else if (tem(l.texto, ["propina", "mensalidade"])) v += l.valor;
+      });
+      if (v > 0) r.pags.push({ data: String(p.data || "").slice(0, 10), quando: p.data || "", valor: v, confirmado: conf });
+    });
+    return r;
+  }
+  // Meses ainda por pagar, pela ordem em que se pagam, ao preço conhecido em `quando`.
+  // Devolve null quando o curso não segue o plano de mensalidades (cursos curtos).
+  D.mensalidadesAPagar = function (est, quando) {
     var curso = est && est.curso ? D.cursoByNome(est.curso) : null;
-    // Curso do catálogo sem mensalidade definida: "Preço por configurar" — não se cobra nem se inventa valor.
-    var preco = window.MidasFinancas ? window.MidasFinancas.precoDoCurso(curso, cfg.valorMensalidade)
-      : { valor: (curso && Number(curso.valorMensalidade)) || cfg.valorMensalidade, porConfigurar: false };
-    var valor = preco.valor;
-    if (preco.porConfigurar) {
+    if (!curso || D._mesesDuracao(curso.duracao) !== Number(D.cfgAcademico().nMensalidades)) return null;
+    var precoDe = D.precosDe(est), r = recebido(est);
+    var itens = planoDe(est, null, precoDe, r.pags, r.multas).itens;
+    if (!itens.length) return null;
+    return itens.filter(function (i) { return i.estado === "Em atraso" || i.estado === "A vencer"; }).map(function (i) {
+      return { n: i.n, vencimento: i.vencimento, valor: precoDe(i.n, i.vencimento, quando).valor || i.valor };
+    });
+  };
+  // Frase do erro se `valor` não paga meses inteiros (ou passa do que falta); "" se está certo.
+  D.erroMensalidade = function (est, valor, quando) {
+    var l = D.mensalidadesAPagar(est, quando);
+    if (!l || !(valor > 0)) return "";
+    if (!l.length) return "Este estudante não tem mensalidades por pagar.";
+    var soma = 0;
+    for (var i = 0; i < l.length; i++) { soma += l[i].valor; if (soma === valor) return ""; if (soma > valor) break; }
+    if (soma < valor) return "O valor ultrapassa as mensalidades que faltam ao estudante (" + soma + " Kz).";
+    return "A mensalidade só se paga inteira. A próxima (" + l[0].n + ".ª) é de " + l[0].valor + " Kz" + (l[1] ? "; duas são " + (l[0].valor + l[1].valor) + " Kz." : ".");
+  };
+  // O formulário do curso não traz o histórico nem a vigência: conserva-os e regista a mudança de preço.
+  var _saveCursoBase = D.saveCurso;
+  D.saveCurso = function (c) {
+    var a = c && c.id ? D.cursoById(c.id) : null;
+    if (a && a !== c) {
+      Object.keys(a).forEach(function (k) { if (c[k] === undefined) c[k] = a[k]; });
+      if ((Number(a.valorMensalidade) || 0) !== (Number(c.valorMensalidade) || 0) && (c.historicoPrecos || []).length === (a.historicoPrecos || []).length) {
+        c.historicoPrecos = (a.historicoPrecos || []).concat([{ em: D.now(), por: (D.auth && D.auth() && (D.auth().nome || D.auth().user)) || "", antes: { valorMensalidade: a.valorMensalidade, vigenteDesde: a.vigenteDesde || "" } }]);
+        c.vigenteDesde = D.now().slice(0, 10);
+      }
+    }
+    return _saveCursoBase.call(D, c);
+  };
+
+  D._situacaoBase = function (est, hoje) {
+    var precoDe = D.precosDe(est), r = recebido(est);
+    var plano = planoDe(est, hoje, precoDe, r.pags, r.multas);
+    // Nenhum mês com preço: «Preço por configurar» — não se cobra nem se inventa valor.
+    if (plano.itens.length ? plano.itens.every(function (i) { return i.estado === "Preço por configurar"; }) : precoDe(1, "9999-12-31", "").porConfigurar) {
       var vazio = Cob.plano({ inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje, nMeses: 0, valor: 1 });
       return { plano: vazio, bloqueios: R.bloqueios(0, true), excepcao: null, bloqueado: false, suspenso: false, divida: 0, precoPorConfigurar: true };
     }
-    var pags = [];
-    var multasPagas = 0;
-    D.pagamentosDeEstudante(est.id).forEach(function (p) {
-      if (p.anulado) return;
-      linhas(p).forEach(function (l) {
-        if (tem(l.texto, ["multa"])) { if (D.pagamentoConfirmado(p)) multasPagas += l.valor; return; }
-        if (!tem(l.texto, ["propina", "mensalidade"])) return;
-        // O mês conta pelo preço a que foi pago, não pelo preço de hoje.
-        var unidades = [Number(p.valorMensalidade) || 0, valor].concat((curso && curso.mensalidadesAnteriores) || []).filter(function (u) { return u > 0; });
-        var exacta = unidades.filter(function (u) { return Math.abs(l.valor / u - Math.round(l.valor / u)) < 1e-9; })[0];
-        var meses = exacta ? Math.round(l.valor / exacta) : Math.floor(l.valor / valor);
-        if (meses > 0) pags.push({ data: String(p.data || "").slice(0, 10), meses: meses, confirmado: D.pagamentoConfirmado(p) });
-      });
-    });
-    var plano = Cob.plano({
-      inicioAulas: est.inicioAulas || est.dataMatricula, hoje: hoje,
-      nMeses: cfg.nMensalidades, valor: valor, multa: cfg.valorMulta, feriados: cfg.feriados,
-      trancadoEm: est.trancadoEm, pagamentos: pags, multasPagas: multasPagas,
-      limiteSuspensao: cfg.limiteSuspensao
-    });
     var excepcao = D.registos("excepcao").filter(function (x) {
       return x.estudanteId === est.id && x.activa !== false && x.autorizadoPor && x.nota;
     })[0] || null;

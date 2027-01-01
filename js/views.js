@@ -827,6 +827,7 @@
           var cu = document.getElementById("payCurso");
           if (ct && !ct.value) ct.value = e.contacto || "";
           if (cu && e.curso) cu.value = e.curso;
+          preencherMensalidade(true);
         }, "payEst");
         // ---- Emolumentos (vários por recibo) ----
         var itensHost = document.getElementById("payItens");
@@ -838,6 +839,10 @@
         }
         // Propina pré-preenchida com a mensalidade do curso selecionado.
         function mensalidadeCurso() {
+          // Estudante conhecido: o preço é o da próxima mensalidade dele (tabela de preços).
+          var hid = document.getElementById("payEst"), es = hid && hid.value ? D.estudanteById(hid.value) : null;
+          var prox = es && D.mensalidadesAPagar ? D.mensalidadesAPagar(es, "") : null;
+          if (prox) return prox.length ? prox[0].valor : 0;
           var cu = document.getElementById("payCurso");
           var c = cu && cu.value ? D.cursoByNome(cu.value) : null;
           return c && Number(c.valorMensalidade) > 0 ? Number(c.valorMensalidade) : 0;
@@ -873,16 +878,17 @@
         addRow(D.emolumentoPadrao("Propina"));
         // Ao escolher/mudar o curso, repreenche as linhas de propina ainda vazias.
         var payCursoSel = document.getElementById("payCurso");
-        if (payCursoSel) payCursoSel.addEventListener("change", function () {
+        if (payCursoSel) payCursoSel.addEventListener("change", function () { preencherMensalidade(false); });
+        function preencherMensalidade(substituir) {
           var m = mensalidadeCurso();
           if (m <= 0) return;
           [].slice.call(itensHost.querySelectorAll(".pay-item-row")).forEach(function (row) {
             var emo = D.emolumentoById(row.querySelector(".pay-emol").value);
             var valE = row.querySelector(".pay-val");
-            if (ehPropina(emo) && !(U.numInput(valE.value) > 0)) valE.value = m;
+            if (ehPropina(emo) && (substituir || !(U.numInput(valE.value) > 0))) valE.value = m;
           });
           recalcTotal();
-        });
+        }
 
         document.getElementById("savePag").onclick = function () {
           if (V.caixaBloqueadoModal()) return;   // exige fecho do caixa do dia anterior

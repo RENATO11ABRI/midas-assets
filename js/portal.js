@@ -136,7 +136,12 @@
       if (r.status === 404) throw new Error("A entrada dos estudantes ainda não está ligada. Fale com a Secretaria.");
       if (!r.ok || !r.j) throw new Error("Não foi possível abrir a sua ficha. Fale com a Secretaria.");
       estado.trocarSenha = !!r.j.trocarSenha;
-      return modeloDoServidor(r.j);
+      // Sem a tabela de preços não se mostram valores: antes um aviso do que uma dívida errada.
+      return pedir("/rest/v1/rpc/portal_precos", {}, sessao.token).then(function (p) {
+        if (!p.ok || !Array.isArray(p.j)) throw new Error("Não foi possível confirmar os preços do seu curso. Fale com a Secretaria.");
+        r.j.registos = (r.j.registos || []).concat(p.j);
+        return modeloDoServidor(r.j);
+      });
     });
   }
   function trocarSenha(nova, bi) {
