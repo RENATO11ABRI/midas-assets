@@ -101,6 +101,7 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-19 | P3 | Nos ficheiros exportados, contagens saíam como dinheiro («46,00») | Colunas de contagem em número inteiro (`js/exportar.js`, `js/operacao-app.js`) | `test/exportar.test.js`; 135 ficheiros comparados | Resolvida |
 | N-20 | P3 | Sem resposta da base saíam dois avisos contrários, e imprimia-se o talão sem número (Frente 02, OBS-02) | Um só aviso; só se imprime com número (`js/views.js`, `js/operacao-app.js`) | Corte simulado na réplica; falta repetir o teste da Frente 02 | Corrigida, por testar |
 | N-21 | P3 | Quem escolhia o modo noite mudava o ecrã dos outros utilizadores | Preferência de cada computador (`js/app.js`) | Revisão do código; sem teste próprio | Corrigida, por testar |
+| N-22 | P1 | Duas gravações seguidas da mesma linha podiam chegar trocadas à base, que ficava com a mais antiga; reverter uma importação de matrículas dizia «feito» sem repor módulo e estado (Frente 02, REV-01) | Cada gravação espera pela anterior da mesma linha, também na fila sem ligação (`js/supabase-data.js`); o lote guarda logo os dados anteriores e a reversão recusa se não os tiver (`js/importar-app.js`) | Respostas fora de ordem, na réplica: 5 situações falhavam na v48 e passam na v49; `test/ordem-gravacoes.test.js` | Resolvida; por confirmar pela Frente 02 |
 
 ## Melhoria P4
 
