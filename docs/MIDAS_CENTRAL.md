@@ -139,7 +139,7 @@ São conjuntos diferentes, com verificações que em parte se repetem: **não se
 
 ## Próximas prioridades
 
-1. Frente 02: 010 e 011 no `midas-staging` e testes pela internet. A v55 está validada.
+1. Frente 02: sem pendentes. A v55 está validada e a 010 e a 011 estão no `midas-staging`, com 15 de 15 testes pela internet.
 2. Frente 01: corrigir o que a validação encontrar.
 3. Frente 03: depois da primeira cópia externa, aplicar na base oficial as 006 a 009 e a correcção dos 14 registos de preços, ambas autorizadas.
 4. Director: segredos da cópia externa e decisões em aberto.
