@@ -204,4 +204,4 @@ Critério: passa no `midas-staging`, pela internet, com os perfis reais da funç
 
 Limites: o alerta «transferência por decidir» só tem teste automático.
 
-**Por observar, não passado:** primeira cópia automática (2 Jan, 03h40), impressora, telemóvel físico, Safari e Edge, WhatsApp verdadeiro e entrada com uma conta verdadeira em `midas26.com`.
+**Por observar, não passado:** primeira cópia automática (2 Jan, 03h40), impressora, telemóvel físico, Safari e Edge e WhatsApp verdadeiro. A entrada com a conta verdadeira da Direcção ficou confirmada a 1 Jan 2027, às 17h36, no histórico de acessos da base oficial.
