@@ -160,7 +160,7 @@
     var op = { kind: "upsert", table: table, obj: obj };
     if (!navigator.onLine) { enfileirar(op); return; }
     var row = { id: obj.id, dados: obj, atualizado_em: new Date().toISOString() };
-    sb.from(table).upsert(row)
+    var p = sb.from(table).upsert(row)
       .then(function (res) {
         if (!res.error) return;
         // QUALQUER erro (auth OU servidor) → enfileira, para o registo NUNCA se
@@ -171,7 +171,10 @@
         else fail("Não foi possível guardar online — guardado para nova tentativa.", res.error);
       })
       .catch(function () { enfileirar(op); }); // falha de rede -> fila
+    // O pagamento de um estudante novo espera que a ficha dele chegue à base.
+    if (table === "estudantes") { _fichaACaminho[obj.id] = p; p.then(function () { delete _fichaACaminho[obj.id]; }); }
   }
+  var _fichaACaminho = {};
 
   // Edição de uma ficha: envia só os campos alterados, para não apagar o que outra
   // pessoa mudou entretanto. _orig guarda a ficha tal como veio da base.
@@ -494,12 +497,15 @@
   D.gravarNovoPagamento = function (pag) {
     var r = quiet(base.savePagamento, [pag]);
     var op = { kind: "upsert", table: "pagamentos", obj: r, novo: true };
-    return sb.from("pagamentos").insert({ id: r.id, dados: r }).then(function (res) {
+    return Promise.resolve(_fichaACaminho[r.estudanteId]).then(function () {
+      return sb.from("pagamentos").insert({ id: r.id, dados: r });
+    }).then(function (res) {
       if (!res.error) return r;
       if (ehErroAuth(res.error)) { enfileirar(op); renovarSessao(); return r; }
       if (!res.status || res.status >= 500) { enfileirar(op); toast("Sem resposta da base: o pagamento " + r.recibo + " ficou guardado e será enviado.", "err"); return r; }
-      var db = D.db(); db.pagamentos = db.pagamentos.filter(function (x) { return x.id !== r.id; });
       var m = res.error.message || "";
+      if (/Estudante inexistente/.test(m) && outboxLer().some(function (o) { return o.table === "estudantes" && ((o.obj && o.obj.id) || o.id) === r.estudanteId; })) { enfileirar(op); return r; }
+      var db = D.db(); db.pagamentos = db.pagamentos.filter(function (x) { return x.id !== r.id; });
       throw new Error(/idx_pag_mensalidade_unica/.test(m) ? "Esta mensalidade já foi registada por outra pessoa." : "A base recusou o pagamento: " + m);
     });
   };

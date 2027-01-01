@@ -1946,9 +1946,9 @@
       .sort(function (a, b) { return (a.dataInicio || "") < (b.dataInicio || "") ? 1 : -1; })[0];
   };
   V.renderAptidao = function () {
-    var q = (document.getElementById("aptSearch").value || "").toLowerCase();
-    var fc = document.getElementById("aptCurso").value;
-    var fe = document.getElementById("aptEstado").value;
+    var q = ((document.getElementById("aptSearch") || {}).value || "").toLowerCase();
+    var fc = ((document.getElementById("aptCurso") || {}).value || "");
+    var fe = ((document.getElementById("aptEstado") || {}).value || "");
     var avals = D.estudantes().filter(function (e) {
       if (fc && e.curso !== fc) return false;
       if (q && (e.nome + " " + e.matricula).toLowerCase().indexOf(q) < 0) return false;
