@@ -205,3 +205,13 @@ Critério: passa no `midas-staging`, pela internet, com os perfis reais da funç
 Limites: o alerta «transferência por decidir» só tem teste automático.
 
 **Por observar, não passado:** primeira cópia automática (2 Jan, 03h40), impressora, telemóvel físico, Safari e Edge e WhatsApp verdadeiro. A entrada com a conta verdadeira da Direcção ficou confirmada a 1 Jan 2027, às 17h36, no histórico de acessos da base oficial.
+
+## v59: primeiro acesso ao portal (N-45 e N-46)
+
+Ramo `fase6/portal-v59` (PR 95), no `midas-staging`, pela internet, com a migração 015. **12 de 12** (`testes-portal-bi.mjs`).
+
+- N-45: 15 toques fazem um só pedido; campo vazio e falta de internet têm mensagem própria.
+- N-46: ao 10.º BI errado a conta fica presa, também com 20 pedidos ao mesmo tempo. A resposta chega como 429 / PT429 e o ecrã manda ir à Secretaria. O estudante não se consegue soltar; a Direcção repõe a senha e ele entra.
+- Aviso de dia já fechado: certo para a Directora e para o Director-Geral.
+
+**Nova, N-47 (pequena, já na v57):** em Operação › Entrada no portal, os dados do estudante anterior continuam no ecrã ao procurar outro, até carregar em «Já entreguei». Só mostram o número, sem o nome: a Secretaria pode entregar a senha à pessoa errada.
