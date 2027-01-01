@@ -31,7 +31,7 @@ const UN = ["Zango 2", "Viana", "Cazenga"];
 await gravar("configuracoes", [{ id: 1, dados: { unidades: UN, settings: { instituicao: "Grupo Midas Angola (TESTE)", academico: { confirmacaoObrigatoria: true } } } }]);
 const est = (i, un, o = {}) => { const num = "TESTE-2027-00000" + i; return { id: "est_" + num.toLowerCase(), dados: { id: "est_" + num.toLowerCase(), matricula: num, nome: "TESTE Estudante " + i, bi: "00000000" + i + "LA00" + i, contacto: "90000000" + i, curso: "Enfermagem TESTE", periodo: "Manhã", unidade: un, turma: "Turma TESTE " + un, modulo: "1", estado: "ativo", inicioAulas: "2026-10-05", ...o } }; };
 await gravar("estudantes", [est(1, "Zango 2"), est(2, "Zango 2"), est(3, "Viana"), est(4, "Cazenga"), est(5, "Zango 2"), est(6, "Zango 2", { bi: "" })]);
-const pag = (id, e, un, o = {}) => ({ id, dados: { id, recibo: "T-" + id, estudanteId: e, estudanteNome: "TESTE", valorPago: 12500, emolumento: "Mensalidade", unidade: un, data: "2027-01-05T10:00:00", formaPagamento: "Depósito", confirmado: false, ...o } });
+const pag = (id, e, un, o = {}) => ({ id, dados: { id, recibo: "T-" + id, estudanteId: e, estudanteNome: "TESTE", valorPago: 12500, emolumento: "Mensalidade", unidade: un, data: "2026-12-28T10:00:00", formaPagamento: "Depósito", confirmado: false, ...o } });
 const e1 = "est_teste-2027-000001", e3 = "est_teste-2027-000003", e5 = "est_teste-2027-000005", e6 = "est_teste-2027-000006", x = Date.now().toString(36);
 await gravar("pagamentos", [pag("pz" + x, e1, "Zango 2"), pag("pv" + x, e3, "Viana"), pag("px" + x, e1, "Zango 2"), pag("pt" + x, e5, "Zango 2", { confirmado: true })]);
 const T = {};
@@ -53,7 +53,7 @@ r = await por("estudantes", Z, { ...est(8, "Zango 2"), id: "ez" + x }); ok("SEC-
 r = await por("estudantes", Z, { ...est(9, "Viana"), id: "ev" + x }); ok("SEC-05", "Secretaria não inscreve noutra unidade", r.s >= 400, r);
 r = await mudar("estudantes", Z, "id=eq." + e3, { dados: est(3, "Zango 2").dados }); ok("SEC-06", "Secretaria não puxa um estudante de outra unidade", recusado(r), r);
 r = await por("pagamentos", Z, pag("pn" + x, e1, "Zango 2")); ok("SEC-07", "Secretaria regista pagamento por confirmar", r.s === 201, r);
-r = await por("pagamentos", Z, pag("pc" + x, e1, "Zango 2", { confirmado: true })); ok("SEC-08", "Secretaria não regista um pagamento já confirmado", r.s >= 400, r);
+r = await por("pagamentos", Z, pag("pc" + x, e1, "Zango 2", { confirmado: true })); ok("SEC-08", "Um pagamento da Secretaria nunca nasce confirmado, mesmo que o peça", r.s >= 400 || r.j[0]?.dados.confirmado === false, r);
 r = await mudar("pagamentos", Z, "id=eq.pz" + x, { dados: pag("pz" + x, e1, "Zango 2", { confirmado: true }).dados }); ok("SEC-09", "Secretaria não confirma pagamentos", recusado(r), r);
 r = await mudar("pagamentos", Z, "id=eq.px" + x, { dados: pag("px" + x, e1, "Zango 2", { valorPago: 1 }).dados }); ok("SEC-10", "Secretaria não altera o valor de um pagamento", recusado(r), r);
 r = await apagar("pagamentos", Z, "id=eq.px" + x); ok("SEC-11", "Secretaria não apaga pagamentos", recusado(r), r);
@@ -153,6 +153,32 @@ const rs = await Promise.all([DG, DA].map((t) => http("POST", "/rest/v1/resumos_
 ok("RES-01", "Duas pessoas da Direcção ao mesmo tempo criam um só resumo", rs.filter((q) => q.s === 201).length === 1, rs);
 ok("RES-02", "A Secretaria não lê o resumo", recusado(await ler("resumos_semanais", Z)));
 ok("RES-03", "O resumo guardado não se altera", recusado(await mudar("resumos_semanais", DG, "semana=eq.2026-12-28", { dados: {} })));
+
+// --- Tabela de preços (só se a migração 008 estiver aplicada) ---
+if ((await rpc("portal_precos", AL)).s !== 404) {
+  const C1 = "crs_teste1", C2 = "crs_teste2";
+  await gravar("cursos", [{ id: C1, dados: { id: C1, nome: "Enfermagem TESTE" } }, { id: C2, dados: { id: C2, nome: "Farmácia TESTE" } }]);
+  const pr = (id, o = {}) => ({ id: id + x, dados: { id: id + x, tipo: "preco", artigo: "Mensalidade", cursoId: C1, valor: 11111, vigenteDe: "2027-02-01", estado: "Por confirmar", geracao: x, ...o } });
+  for (const [q, t] of [["Secretaria", Z], ["Coordenador", CP], ["Professor", PR], ["Estudante", AL]]) ok("PRC-01 " + q, q + " não cria preços", (await por("registos", t, pr("pr0" + q))).s >= 400);
+  r = await por("registos", DA, pr("pr1")); ok("PRC-02", "Directora cria um preço por confirmar", r.s === 201, r);
+  ok("PRC-03", "O estudante não vê um preço por confirmar", !JSON.stringify((await rpc("portal_precos", AL)).j).includes("pr1" + x));
+  r = await mudar("registos", Z, "id=eq.pr1" + x, pr("pr1", { estado: "Confirmado" })); ok("PRC-04", "Secretaria não confirma preços", recusado(r), r);
+  r = await mudar("registos", DG, "id=eq.pr1" + x, { dados: pr("pr1", { estado: "Confirmado", confirmadoPor: "Outra pessoa" }).dados }); ok("PRC-05", "Director confirma e o nome gravado é o verdadeiro", r.j[0]?.dados.confirmadoPor === "TESTE Director-Geral", r);
+  r = await mudar("registos", DG, "id=eq.pr1" + x, { dados: pr("pr1", { estado: "Confirmado", valor: 1 }).dados }); ok("PRC-06", "Um preço confirmado não muda de valor", r.s >= 400, r);
+  r = await apagar("registos", DG, "id=eq.pr1" + x); ok("PRC-07", "Um preço confirmado não se apaga", r.s >= 400, r);
+  const q = "dados->>tipo=eq.preco&select=id,dados";
+  for (const [k, t] of [["Coordenador Pedagógico", CP], ["Coordenador de Estágios", CE], ["Professor", PR], ["Delegado", DE]]) ok("PRC-08 " + k, k + " não vê preços", n(await ler("registos", t, q)) === 0);
+  ok("PRC-09", "Secretaria vê os preços", n(await ler("registos", Z, q)) >= 1);
+  await por("registos", DG, pr("pr2", { cursoId: C2, estado: "Confirmado" })); await por("registos", DG, pr("pr3", { estudanteId: e1, valor: 9000, motivo: "Bolsa de teste", estado: "Confirmado" })); await por("registos", DG, pr("pr4", { estudanteId: e5, valor: 8000, motivo: "Bolsa de outro", estado: "Confirmado" }));
+  const meus = (await rpc("portal_precos", AL)).j, ids = meus.map((l) => l.id);
+  ok("PRC-10", "O estudante recebe os preços do seu curso e a sua excepção", ids.includes("pr1" + x) && ids.includes("pr3" + x), ids);
+  ok("PRC-11", "O estudante não recebe outro curso nem a excepção de outro estudante", !ids.includes("pr2" + x) && !ids.includes("pr4" + x), ids);
+  ok("PRC-12", "O portal não mostra motivos nem nomes", !/Bolsa|motivo|confirmadoPor/.test(JSON.stringify(meus)), meus);
+  const dois = await Promise.all([DG, DA].map((t, i) => por("registos", t, pr("pr5" + i, { vigenteDe: "2027-05-01" })))); ok("PRC-13", "Dois preços iguais ao mesmo tempo: só entra um", dois.filter((d) => d.s === 201).length === 1, dois.map((d) => d.s));
+  const rev = (t, desde) => mudar("registos", t, "id=eq.pr1" + x, { dados: pr("pr1", { estado: "Confirmado", revogadoEm: "x", revogadoDesde: desde, motivoRevogacao: "Teste de revogação" }).dados });
+  ok("PRC-14", "Secretaria não revoga", recusado(await rev(Z, "2027-12-01"))); ok("PRC-15", "Não se revoga para trás", (await rev(DG, "2026-01-01")).s >= 400);
+  r = await rev(DA, "2027-12-01"); ok("PRC-16", "Directora revoga com o seu nome", r.j[0]?.dados.revogadoPor === "TESTE Directora Administrativa", r);
+}
 
 const falhas = res.filter((l) => !l.ok);
 for (const l of falhas) console.log("FALHA", l.id, l.nome, "→", l.obtido);
