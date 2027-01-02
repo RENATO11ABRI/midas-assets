@@ -42,10 +42,14 @@
     var resumo = itens ? (itens.length === 1 ? itens[0].emolumento : itens.map(function (it) { return it.emolumento; }).join(" + ")) : (extra.emolumento || "Outros");
     var novo = { estudanteId: est.id, valorPago: valor, emolumento: resumo, mesReferencia: extra.mesReferencia || "", formaPagamento: extra.formaPagamento || "",
       data: extra.data || D.now(), chaveOperacao: extra.chaveOperacao || "", referencia: extra.referencia || "" };
+    if (valor > 0 && !String(novo.formaPagamento).trim()) return Promise.reject(new Error("Indique a forma de pagamento."));
     var erroV = D.erroValorArtigo && est && est.id ? D.erroValorArtigo(est, itens || [{ emolumentoId: extra.emolumentoId, emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }]) : "";
     if (erroV) return Promise.reject(new Error(erroV));
-    var parte = D.faltaNoArtigo && !extra.emPartes && est && est.id ? D.faltaNoArtigo(est, itens || [{ emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }]) : "";
-    if (parte) return Promise.reject(new Error(parte + " Confirme se é um pagamento em partes."));
+    if (est && est.id && D.autorizarPartes) {
+      var ap = D.autorizarPartes(est, itens || [{ emolumentoId: extra.emolumentoId, emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }], extra.motivoParcial);
+      if (ap.erro) return Promise.reject(new Error(ap.erro));
+      extra = Object.assign({}, extra, { parcial: ap.parcial, parcialMotivo: ap.parcialMotivo, autorizacaoParcialId: ap.autorizacaoParcialId });
+    }
     var rep = extra.permitirRepetido ? null : F.repetido(D.pagamentos(), novo);
     if (rep) return Promise.reject(new Error("Este pagamento já foi registado (n.º " + D.numeroDoc(rep) + "). Não foi lançado de novo."));
     return _criar.call(D, est, extra);
@@ -171,7 +175,11 @@
       { k: "estudanteId", label: "Quem indicou", type: "select", req: true, options: estOps }, { k: "indicado", label: "Nome de quem foi indicado", req: true },
       { k: "data", label: "Data da inscrição indicada", type: "date", req: true }, { k: "unidade", label: "Unidade", type: "select", req: true, options: selUnidade },
       { k: "valorBonus", label: "Bónus (Kz)", type: "number", req: true, help: "Valor definido pela Direcção. Só a Direcção o pode mudar." }],
-      validar: function (o) { return P.direccao() || o.valorBonus === bonusOficial() ? "" : "O bónus é de " + kz(bonusOficial()) + ". Só a Direcção o pode mudar."; } },
+      validar: function (o) {
+        if (!P.direccao() && o.valorBonus !== bonusOficial()) return "O bónus é de " + kz(bonusOficial()) + ". Só a Direcção o pode mudar.";
+        var ja = D.registos("indicacao").filter(function (r) { return r.id !== o.id && norm(r.indicado).trim() === norm(o.indicado).trim(); })[0], q = ja && D.estudanteById(ja.estudanteId);
+        return ja && !P.direccao() ? "Já existe uma indicação de «" + ja.indicado + "»" + (q ? ", por " + q.nome : "") + ". Se for outra pessoa com o mesmo nome, peça à Direcção." : "";
+      } },
     stock_item: { titulo: "Artigo de stock", defaults: function () { return { unidade: P.unidade() || "", minimo: 0 }; }, campos: [
       { k: "nome", label: "Artigo", req: true }, { k: "unidade", label: "Unidade", type: "select", req: true, options: selUnidade },
       { k: "minimo", label: "Quantidade mínima (alerta)", type: "number" }] },
@@ -264,14 +272,14 @@
         cartao("Últimos movimentos", tabela(["Data", "Artigo", "Unidade", "Movimento", "Qtd.", "Motivo", "Registou"], ult, "Sem movimentos.") + U.avisoCorte(40, meusMovs.length, "O stock conta todos."));
     },
     precos: function () {
-      var l = D.cursosOrdenados().map(function (c) {
+      var l = D.cursosParaEscolher().map(function (c) {
         var pc = F.precoDoCurso(c).porConfigurar;
         return [U.esc(c.nome) + '<div class="help">' + U.esc(c.duracao || "") + "</div>", '<span class="num">' + (Number(c.valorInscricao) > 0 ? kz(c.valorInscricao) : "—") + "</span>",
           pc ? badge("Preço por configurar", "err") : '<span class="num">' + kz(c.valorMensalidade) + "</span>",
           '<span class="num">' + (Number(c.precoPraticas) > 0 ? kz(c.precoPraticas) : "—") + "</span>", '<span class="num">' + (Number(c.precoEstagio) > 0 ? kz(c.precoEstagio) : "—") + "</span>",
           U.esc(c.vigenteDesde ? (U.dataPT ? U.dataPT(c.vigenteDesde) : c.vigenteDesde) : "—") + '<div class="help">' + (c.historicoPrecos || []).length + " alterações</div>", P.direccao() ? btn("Definir", "preco", c.id) : ""];
       });
-      var n = D.cursos().filter(function (c) { return F.precoDoCurso(c).porConfigurar; }).length;
+      var n = D.cursosParaEscolher().filter(function (c) { return F.precoDoCurso(c).porConfigurar; }).length;
       return (n ? '<p class="fin-alerta">' + n + " cursos estão com «Preço por configurar». Enquanto assim estiverem, o sistema não gera mensalidades nem aceita o seu pagamento.</p>" : "") +
         cartao("Preços por curso (configuração central)", tabela(["Curso", "Inscrição", "Mensalidade base", "Práticas", "Estágio", "Em vigor desde", ""], l, "Sem cursos.")) +
         (V.tabelaPrecosHTML ? V.tabelaPrecosHTML() : "");

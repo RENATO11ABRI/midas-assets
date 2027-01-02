@@ -2,6 +2,8 @@
 -- Correr: psql -Xq -v ON_ERROR_STOP=1 -d <replica> -f supabase/testes/018_precos_e_colocacoes.teste.sql
 \set QUIET on
 begin;
+-- Esta bateria usa pagamentos incompletos e sem forma de propósito. Com a 021 aplicada, essa regra (que tem bateria própria) fica desligada só aqui dentro.
+do $$ begin if exists (select 1 from pg_trigger where tgname = 'x_integral') then alter table public.pagamentos disable trigger x_integral; end if; end $$;
 create schema teste; grant usage on schema teste to authenticated;
 create function teste.sou(n int) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-00000001801' || n, 'role', 'authenticated')::text, true) $$;
 create function teste.v(nome text, q text, esperado text) returns void language plpgsql as $$ declare r text; n int; begin

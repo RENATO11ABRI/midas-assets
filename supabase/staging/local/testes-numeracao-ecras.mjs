@@ -1,5 +1,5 @@
 // Os sete documentos recebem o número da base ao serem feitos pelos ecrãs (migração 010), na base de testes LOCAL.
-// Uso: node supabase/staging/local/testes-numeracao-ecras.mjs   (depois de arrancar.sh, testes-base.mjs e testes-modulos.mjs)
+// Uso: node supabase/staging/local/testes-numeracao-ecras.mjs   (depois de arrancar.sh, testes-base.mjs e testes-numeracao.mjs ou testes-modulos.mjs; uma vez por dia em cada base, porque fecha o caixa de Viana)
 import fs from "node:fs"; import { createRequire } from "node:module";
 const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = "http://localhost:8790";
 const { chromium } = createRequire(DIR + "/")("playwright-core"), contas = Object.fromEntries(JSON.parse(fs.readFileSync(DIR + "/contas.json", "utf8")).contas.map((c) => [c.login, c]));
@@ -24,6 +24,15 @@ async function entrar(l) {
 const [v, d] = await Promise.all([entrar("sec-viana"), entrar("directora")]), NOME = "TESTE Numeros " + Date.now().toString(36).slice(-5);
 const SEIS = String(Date.now()).slice(-6); let est, pag, TAL, REC;
 
+// Com um dia anterior por fechar, o ecrã não deixa registar nada (regra do caixa). Os outros guiões deixam pagamentos de dias anteriores em Viana: fecha-os antes de começar.
+let fechados = 0;
+for (let c; fechados < 40 && (c = await d.evaluate(() => MidasData.caixaPorFechar("Viana"))); fechados++) {
+  await d.evaluate(async (dia) => { for (const p of MidasData.pagamentos().filter((x) => x.unidade === "Viana" && String(x.data).slice(0, 10) === dia && x.confirmado === false && !x.anulado)) await MidasData.confirmarPagamento(p.id); App.navigate("fecho"); }, c.dia);
+  await d.waitForSelector("#fcGuardar"); await d.fill("#fcData", c.dia); await d.selectOption("#fcUnidade", "Viana"); await esp(d, 400); await d.click("#fcGuardar"); await esp(d, 1500); await novo(d);
+}
+if (fechados) { console.log("preparação: caixas anteriores de Viana fechados:", fechados); await novo(v); }
+if ((await base(`fechos?select=id&dados->>data=eq.${HOJE}&dados->>unidade=eq.Viana`)).length) { console.log("Viana já tem o caixa de hoje fechado, por isso não recebe pagamentos. Não é uma falha: corra arrancar.sh outra vez."); await br.close(); process.exit(2); }
+
 await passo("NUE-01", "Matrícula pelo formulário: recebe o MIDAS e o MAT seguintes", async () => {
   const a = await conta("MIDAS"), b = await conta("MAT");
   await v.evaluate(() => App.navigate("matricula")); await v.waitForSelector("#matGerar");
@@ -37,8 +46,9 @@ await passo("NUE-01", "Matrícula pelo formulário: recebe o MIDAS e o MAT segui
 await passo("NUE-02", "Pagamento pelo formulário: o talão mostra o TAL seguinte e ainda não há recibo", async () => {
   const a = await conta("TAL"), r = await conta("REC");
   await v.evaluate(() => C.closeModal()); await v.evaluate((i) => V.novoPagamento(i), est.id); await v.waitForSelector("#savePag");
-  await v.selectOption(".pay-emol", { index: 1 }); await v.fill(".pay-val", "17500"); await v.fill("#payMesRef", HOJE.slice(0, 7));
-  await v.click("#savePag"); await v.waitForSelector("#receiptDoc"); await esp(v, 600);
+  const ops = await v.$$eval(".pay-emol option", (l) => l.map((o) => [o.value, o.textContent])); await v.selectOption(".pay-emol", ops.find((o) => /inscri/i.test(o[1]))[0]);   // a base recusa um valor diferente do preço do artigo
+  await v.fill(".pay-val", "17500"); await v.fill("#payMesRef", HOJE.slice(0, 7)); await v.evaluate(() => { const f = document.querySelector("#payForma, [name=formaPagamento]"); if (f && !f.value) { f.value = [...f.options].find((o) => o.value).value; f.dispatchEvent(new Event("change", { bubbles: true })); } });
+  await v.click("#savePag"); await v.waitForSelector("#receiptDoc").catch(async () => { throw Error("o ecrã não gravou: " + JSON.stringify([ops, await avisos(v), (await v.innerText("body")).slice(-300)])); }); await esp(v, 600);
   TAL = num("TAL", a + 1); const t = await v.locator("#receiptDoc").innerText();
   pag = (await base(`pagamentos?select=id,dados&dados->>estudanteId=eq.${est.id}`))[0];
   return (t.includes(TAL) && pag.dados.talao === TAL && !pag.dados.recibo && (await conta("REC")) === r) || [TAL, pag.dados.talao, pag.dados.recibo, t.slice(0, 200)];
@@ -66,6 +76,7 @@ await passo("NUE-05", "Declaração pelo formulário recebe o DEC seguinte; um c
 });
 await passo("NUE-06", "As colocações em estágio feitas pelo formulário têm número EST, todos diferentes", async () => {
   const l = (await base("registos?select=dados&dados->>tipo=eq.colocacao")).map((x) => x.dados.numero);
+  if (!l.length) return "sem colocações na base: corra antes testes-modulos.mjs ou testes-numeracao.mjs";
   return (l.length > 0 && l.every((n) => /^EST-\d{4}-\d{6}$/.test(n)) && new Set(l).size === l.length) || l;
 });
 await passo("NUE-07", "Fecho de caixa de Viana pelo ecrã recebe o CX seguinte", async () => {

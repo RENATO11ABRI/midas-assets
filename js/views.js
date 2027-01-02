@@ -231,7 +231,8 @@
         soDir(V._f("valorInscricao", "Valor da inscrição (Kz)", "number", e.valorInscricao)) +
         soDir(V._f("valorMatricula", "Valor da matrícula (Kz)", "number", e.valorMatricula)) +
         V._f("valorPago", "Valor pago (Kz)", "number", e.valorPago) +
-        V._fselect("formaPagamento", "Forma de pagamento", db.formasPagamento, e.formaPagamento) +
+        V._fselect("formaPagamento", "Forma de pagamento (obrigatória se houver valor pago)", db.formasPagamento, e.formaPagamento) +
+        V._motivoParcial() +
         '<div class="field"><label>Tipo de pagamento (emolumento)</label>' +
           '<select name="emolumentoId" id="matEmol">' + V.emolumentoOptions(e.emolumentoId || D.emolumentoPadrao("Inscrição")) + "</select></div>" +
         V._funcionarioSelect("funcionario", "Funcionário que recebeu", e.funcionario) +
@@ -336,7 +337,7 @@
         '<div class="toolbar">' +
           '<div class="search-box"><input id="estSearch" placeholder="Pesquisar por nome, contacto, matrícula..."></div>' +
           '<div class="field"><label>Curso</label><select id="estFiltroCurso"><option value="">Todos</option>' +
-            U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+            U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
           '<div class="field"><label>Estado</label><select id="estFiltroEstado"><option value="">Todos</option>' +
             U.optionList(["ativo", "pendente", "desistente", "concluído"]) + "</select></div>" +
         "</div>" +
@@ -372,7 +373,7 @@
             '<details class="mais" name="mais"><summary class="btn btn-light btn-sm">Mais</summary><div>' +
             '<button class="btn btn-light btn-sm" data-est-ficha="' + e.id + '">Ficha</button>' +
             '<button class="btn btn-light btn-sm" data-est-edit="' + e.id + '">Editar</button>' +
-            '<button class="btn btn-danger btn-sm" data-est-del="' + e.id + '">Eliminar</button></div></details>' +
+            (!window.MidasPerfil || window.MidasPerfil.direccao() ? '<button class="btn btn-danger btn-sm" data-est-del="' + e.id + '">Eliminar</button>' : "") + "</div></details>" +
           "</div></td></tr>";
       }).join("");
       host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
@@ -403,7 +404,7 @@
       '<div id="devStats" class="grid stats mb"></div>' +
       '<div class="card mb"><div class="toolbar">' +
         '<div class="search-box"><input id="devSearch" placeholder="Pesquisar estudante (nome, matrícula, contacto)…"></div>' +
-        '<div class="field"><label>Curso</label><select id="devCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+        '<div class="field"><label>Curso</label><select id="devCurso"><option value="">Todos</option>' + U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
         '<label class="check-row" style="align-self:flex-end"><input type="checkbox" id="devVencidas"> Mostrar também quem só tem prestações futuras</label>' +
         '<button class="btn btn-light" id="devCsv">Exportar CSV</button>' +
       "</div></div><div id=\"devTable\"></div>";
@@ -474,7 +475,7 @@
     var msg = "Olá, " + e.nome + ". Aqui é a Secretaria do " + s.instituicao +
       ".\n\n" + linhaVenc +
       "\n\nPedimos que regularize o pagamento para manter a sua situação académica em dia.\n\n" +
-      s.instituicao + " — " + s.sistema + ".";
+      s.instituicao + " — " + C._sistema(s) + ".";
     var url = U.whatsappURL(num, msg);
     if (!url) { C.toast("Contacto inválido.", "err"); return; }
     window.open(url, "_blank");
@@ -505,7 +506,7 @@
       body:
         '<div id="fichaDoc">' +
         '<div class="print-only" style="text-align:center;margin-bottom:14px"><h2 style="color:#053565;margin:0">' +
-          U.esc(D.db().settings.razaoSocial || D.db().settings.instituicao) + "</h2><div>Ficha do Estudante — " + U.esc(D.db().settings.anoLetivo) + "</div></div>" +
+          U.esc(D.db().settings.razaoSocial || D.db().settings.instituicao) + "</h2><div>Ficha do Estudante — " + U.esc(U.hoje().slice(0, 4)) + "</div></div>" +
         '<h3 style="color:var(--blue-600,#053565)">' + U.esc(e.nome) + " · " + U.esc(e.matricula) + " " + C.estadoBadge(e.estado) + "</h3>" +
         (cursoEmFalta ? '<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--danger-bg);color:var(--danger);font-weight:600">⚠️ Curso removido ou não encontrado — não é possível calcular o saldo em falta.</div>' : "") +
         '<div class="dl mb">' +
@@ -687,7 +688,7 @@
         '<div class="toolbar">' +
           '<div class="search-box"><input id="pagSearch" placeholder="Pesquisar por estudante, recibo, curso..."></div>' +
           '<div class="field"><label>Curso</label><select id="pagFiltroCurso"><option value="">Todos</option>' +
-            U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+            U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
           '<div class="field"><label>Tipo de pagamento</label><select id="pagFiltroEmol"><option value="">Todos</option>' +
             U.optionList(V.emolumentoNomesUnicos()) + "</select></div>" +
           '<div class="field"><label>Unidade</label><select id="pagFiltroUnidade"><option value="">Todas</option>' +
@@ -796,7 +797,7 @@
     var db = D.db();
     var sel = estId ? D.estudanteById(estId) : null;
     var cursoOpts = '<option value="">— Curso (opcional) —</option>' +
-      D.cursosOrdenados().map(function (c) {
+      D.cursosParaEscolher(sel && sel.curso).map(function (c) {
         return '<option value="' + U.esc(c.nome) + '"' + (sel && sel.curso === c.nome ? " selected" : "") + ">" + U.esc(c.nome) + "</option>";
       }).join("");
     C.modal({
@@ -815,6 +816,7 @@
           '<div id="payItens"></div>' +
           '<div class="pay-item-add"><button type="button" class="btn btn-light btn-sm" id="payAddItem">+ Adicionar emolumento</button>' +
             '<span class="pay-total">Total: <strong id="payTotal">' + U.moeda(0) + "</strong></span></div></div>" +
+        V._motivoParcial() +
         '<div class="field"><label>Mês de referência</label><input type="month" name="mesReferencia" id="payMesRef">' +
           '<span class="help" id="payMesRefHelp" hidden>Obrigatório para propinas.</span></div>' +
         '<div class="field"><label>Forma de pagamento</label><select name="formaPagamento">' +
@@ -922,9 +924,9 @@
             return;
           }
           var btn = document.getElementById("savePag");
-          // Pagamento em partes: quem recebe confirma o que fica a faltar.
-          var parte = payE && D.erroValorArtigo && !D.erroValorArtigo(payE, itens) ? D.faltaNoArtigo(payE, itens) : "";
-          if (parte && btn.dataset.parteOk !== parte) { btn.dataset.parteOk = parte; btn.textContent = "Confirmar pagamento em partes"; C.toast(parte + " Se for um pagamento em partes, carregue outra vez.", "err"); return; }
+          // Pagamento em partes: só com autorização da Direcção.
+          var ap = payE && !D.erroValorArtigo(payE, itens) ? D.autorizarPartes(payE, itens, fd.get("motivoParcial")) : {};
+          if (ap.erro) { V.pedirMotivoParcial(document.getElementById("formPag"), ap); C.toast(ap.erro, "err"); return; }
           // Data antiga: a Direcção confirma antes de gravar, para um ano trocado não passar.
           var dataP = fd.get("data") || "", atras = dataP ? Math.round((Date.parse(U.hoje()) - Date.parse(dataP)) / 86400000) : 0;
           if (atras > 7 && btn.dataset.dataOk !== dataP && (!window.MidasPerfil || window.MidasPerfil.direccao())) {
@@ -938,7 +940,7 @@
           var registar = function (est, novo) {
             if (btn) { btn.disabled = true; btn.textContent = "A registar…"; }
             V._criarPagamento(est, {
-              itens: itens, emPartes: !!btn && !!btn.dataset.parteOk,
+              itens: itens, motivoParcial: fd.get("motivoParcial"),
               mesReferencia: fd.get("mesReferencia"),
               formaPagamento: fd.get("formaPagamento"), funcionario: fd.get("funcionario"),
               data: fd.get("data") ? fd.get("data") + "T" + new Date().toTimeString().slice(0, 8) : U.agoraISO(),
@@ -1010,6 +1012,15 @@
   };
 
   // Delega na camada de dados (lógica de dinheiro centralizada e testável).
+  // Campo do motivo: aparece só à Direcção, quando o valor não chega para o artigo todo.
+  V._motivoParcial = function () {
+    return '<div class="field full" data-motivo-parcial hidden><label>Motivo do pagamento em partes <span class="req">*</span></label>' +
+      '<input name="motivoParcial" maxlength="200"><span class="help">Fica no pagamento, com o seu nome, o valor recebido e o saldo por pagar.</span></div>';
+  };
+  V.pedirMotivoParcial = function (form, ap) {
+    var c = form.querySelector("[data-motivo-parcial]");
+    if (c && ap.direccao) { c.hidden = false; c.querySelector("input").focus(); }
+  };
   V._criarPagamento = function (est, extra) { return D.criarPagamento(est, extra); };
 
   /* =======================================================================
@@ -1440,8 +1451,8 @@
       '<div class="field" style="align-self:end"><button type="button" class="btn btn-light btn-sm" id="logoRemover">Remover logótipo</button></div>' +
       '<div class="fieldset-title">Ano lectivo e moeda</div>' +
       '<div class="field"><label>Ano lectivo activo</label><select name="anoLectivo">' +
-        U.optionList(["2024/2025", "2025/2026", "2026/2027", "2027/2028"], s.anoLectivo) + "</select></div>" +
-      f("anoLetivo", "Ano nos documentos (ex.: 2026)", s.anoLetivo) +
+        U.optionList([-2, -1, 0, 1].map(function (n) { var y = Number(U.hoje().slice(0, 4)) + n; return y + "/" + (y + 1); }), s.anoLectivo) +
+        '</select><span class="help">O ano dos documentos é o da data de emissão e muda sozinho.</span></div>' +
       '<div class="field"><label>Moeda</label><input value="Kwanza (Kz)" readonly disabled title="O sistema usa apenas o Kwanza angolano (Kz)"><input type="hidden" name="moeda" value="Kz"></div>' +
       '<div class="field"><label>Casas decimais</label><select name="casasDecimais">' +
         U.optionList(["0", "1", "2"], String(s.casasDecimais == null ? 2 : s.casasDecimais)) + "</select></div>" +
@@ -1514,7 +1525,7 @@
     var e = id ? D.emolumentoById(id) : {};
     var artigo = id && D.artigoDoEmolumento ? D.artigoDoEmolumento(e.nome + " " + (e.categoria || "")) : "";
     var cursoOpts = '<option value="">Todos / Não aplicável</option>' +
-      D.cursosOrdenados().map(function (c) { return '<option value="' + U.esc(c.nome) + '"' + (e.curso === c.nome ? " selected" : "") + ">" + U.esc(c.nome) + "</option>"; }).join("");
+      D.cursosParaEscolher(e.curso).map(function (c) { return '<option value="' + U.esc(c.nome) + '"' + (e.curso === c.nome ? " selected" : "") + ">" + U.esc(c.nome) + "</option>"; }).join("");
     C.modal({
       title: id ? "Editar Emolumento" : "Novo Emolumento",
       body: '<form id="formEmol"><div class="form-grid">' +
@@ -1687,7 +1698,7 @@
       '<div class="grid stats mb" style="grid-template-columns:repeat(3,1fr)">' +
         V._stat("Estudantes", db.estudantes.length, "") +
         V._stat("Pagamentos", db.pagamentos.length, "") +
-        V._stat("Cursos", db.cursos.length, "") +
+        V._stat("Cursos activos", db.cursos.filter(function (c) { return c.estado !== "inativo"; }).length, "") +
       "</div>" +
       '<div class="flex">' +
         '<button class="btn btn-primary" id="bkExport">Exportar backup (JSON)</button>' +
@@ -1880,7 +1891,7 @@
       '<p class="help">São os mesmos estágios de «Académico e Estágios». Colocar um estudante e mudar o estado faz-se lá, onde o sistema confere os pagamentos.</p>' +
       '<div class="toolbar">' +
         '<div class="search-box"><input id="estagioSearch" placeholder="Pesquisar por estudante, matrícula, local, supervisor..."></div>' +
-        '<div class="field"><label>Curso</label><select id="estagioFiltroCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+        '<div class="field"><label>Curso</label><select id="estagioFiltroCurso"><option value="">Todos</option>' + U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
         '<div class="field"><label>Tipo</label><select id="estagioFiltroTipo"><option value="">Todos</option>' + U.optionList(V.ESTAGIO_TIPOS) + "</select></div>" +
         '<div class="field"><label>Estado</label><select id="estagioFiltroEstado"><option value="">Todos</option>' + U.optionList(V.ESTAGIO_ESTADOS) + "</select></div>" +
       '</div><div id="estagioTable"></div></div>';
@@ -1963,7 +1974,7 @@
       (podeConfig ? '<button class="btn btn-light" id="aptConfig">Configurar critérios</button>' : "") + "</div>" +
       '<p class="help"><strong>Critérios exigidos:</strong> ' + U.esc(ativos || "—") + ".</p>" +
       '<div class="toolbar"><div class="search-box"><input id="aptSearch" placeholder="Pesquisar estudante..."></div>' +
-        '<div class="field"><label>Curso</label><select id="aptCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+        '<div class="field"><label>Curso</label><select id="aptCurso"><option value="">Todos</option>' + U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
         '<div class="field"><label>Situação</label><select id="aptEstado"><option value="">Todos</option>' + U.optionList(["Apto", "Não apto"]) + "</select></div>" +
       '</div><div id="aptStats" class="grid stats mb"></div><div id="aptTable"></div></div>';
   };
@@ -2143,7 +2154,7 @@
         '<p class="help" style="margin-top:8px">Selecione um estudante para abrir a ficha.</p></div>' +
       '<div class="card mb"><div class="toolbar">' +
         '<div class="search-box"><input id="tuSearch" placeholder="Pesquisar estudante (nome, matrícula, contacto)…"></div>' +
-        '<div class="field"><label>Curso</label><select id="tuCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+        '<div class="field"><label>Curso</label><select id="tuCurso"><option value="">Todos</option>' + U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
         '<div class="field"><label>Período</label><select id="tuPeriodo"><option value="">Todos</option>' + U.optionList(V.TURMA_PERIODOS) + "</select></div>" +
       "</div></div><div id=\"tuLista\"></div>";
   };

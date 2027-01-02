@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pré-matrícula — MIDAS2026 | Grupo Midas Angola</title>
-  <meta name="description" content="Faça a sua pré-inscrição no MIDAS2026. Entraremos em contacto consigo." />
-  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <title>Pré-matrícula | Grupo Midas Angola</title>
+  <meta name="description" content="Faça a sua pré-matrícula no Grupo Midas Angola. Entraremos em contacto consigo." />
+  <link rel="icon" type="image/png" href="assets/simbolo-192.png" />
   <meta name="theme-color" content="#053565" />
   <style>
     :root { --green:#0f5132; --gold:#d69e2e; --ink:#0b1220; --muted:#5b6675; --line:#e6e9ef; }
@@ -36,8 +36,8 @@
 </head>
 <body>
   <header class="hero">
-    <img src="assets/logo.svg" alt="Grupo Midas Angola" />
-    <h1>Pré-matrícula · MIDAS2026</h1>
+    <img src="assets/simbolo-192.png" alt="Grupo Midas Angola" />
+    <h1>Pré-matrícula</h1>
     <p>Do Zero ao Emprego — deixe os seus dados e nós entramos em contacto.</p>
   </header>
 
@@ -59,15 +59,20 @@
         </div>
 
         <label>Curso de interesse</label>
-        <input name="curso" list="cursos" placeholder="Ex.: Curso Médio de Enfermagem" />
-        <datalist id="cursos"></datalist>
+        <select name="curso">
+          <option value="">—</option>
+          <option value="Curso Médio de Enfermagem">Enfermagem</option>
+          <option value="Curso Médio de Análises Clínicas">Análises Clínicas</option>
+          <option value="Curso Médio de Farmácia">Farmácia</option>
+          <option value="Técnico de Fisioterapia">Fisioterapia</option>
+        </select>
 
         <div class="row">
           <div>
             <label>Período preferido</label>
             <select name="periodo">
               <option value="">—</option>
-              <option>Manhã</option><option>Tarde</option><option>Noite</option><option>Fim de semana</option>
+              <option>Manhã</option><option>Tarde</option><option>Sábado</option>
             </select>
           </div>
           <div>
@@ -75,14 +80,14 @@
             <select name="unidade">
               <option value="">—</option>
               <option>Viana</option>
-              <option>Zango</option>
+              <option>Zango 2</option>
               <option>Cazenga</option>
             </select>
           </div>
         </div>
 
         <label>Mensagem (opcional)</label>
-        <textarea name="mensagem" rows="3" placeholder="Alguma questão?"></textarea>
+        <textarea name="mensagem" rows="3" maxlength="1000" placeholder="Alguma questão?"></textarea>
 
         <!-- honeypot anti-spam (não preencher) -->
         <input class="hp" tabindex="-1" autocomplete="off" name="website" />
@@ -91,16 +96,18 @@
         <div class="msg" id="msg"></div>
       </form>
     </div>
-    <p class="foot">© 2026 Grupo Midas Angola</p>
+    <p class="foot">© <span id="ano">2027</span> Grupo Midas Angola · Secretaria-Geral: <a href="tel:+244930863482">930 863 482</a> · WhatsApp: <a href="https://wa.me/244927507021" target="_blank" rel="noopener">927 507 021</a></p>
   </main>
 
   <script src="js/config.js"></script>
   <script>
+    document.getElementById("ano").textContent = Math.max(2027, new Date().getFullYear());
     (function () {
       var cfg = window.MIDAS_CONFIG || {};
       var form = document.getElementById("form");
       var btn = document.getElementById("btn");
       var msg = document.getElementById("msg");
+      var chave = Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + "x";
       function show(t, cls) { msg.textContent = t; msg.className = "msg " + cls; }
 
       form.addEventListener("submit", function (e) {
@@ -109,6 +116,10 @@
         var fd = new FormData(form);
         var body = {};
         fd.forEach(function (v, k) { body[k] = v; });
+        body.chave = chave;
+        var tel = function (v) { return String(v || "").replace(/[\s-]/g, ""); };
+        if (!/^(\+?244)?9\d{8}$/.test(tel(body.contacto))) { show("O telefone tem de ter 9 dígitos e começar por 9.", "err"); return; }
+        if (tel(body.whatsapp) && !/^\+?\d{9,15}$/.test(tel(body.whatsapp))) { show("Confirme o número de WhatsApp: só algarismos.", "err"); return; }
         btn.disabled = true; btn.textContent = "A enviar…";
         fetch(cfg.supabaseUrl + "/functions/v1/lead-submit", {
           method: "POST",

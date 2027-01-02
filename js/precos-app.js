@@ -81,7 +81,7 @@
 
   /* ---- Ecrã ---- */
   function dt(s) { return s ? U.dataPT(s) : "—"; }
-  function cursos() { return D.cursosOrdenados().map(function (c) { return [c.id, c.nome]; }); }
+  function cursos() { return D.cursosParaEscolher().map(function (c) { return [c.id, c.nome]; }); }
   function nomeCurso(id) { var c = D.cursoById(id); return c ? c.nome : id ? "—" : "Todos os cursos"; }
   function artigos() { return [M.MENSALIDADE].concat(D.ARTIGOS_PRECO()); }
   function quanto(r) { return Number(r.desconto) ? (Number(r.desconto) === 100 ? "Isento" : "−" + r.desconto + "%") : Number(r.valor) ? X.kz(r.valor) : "Isento"; }

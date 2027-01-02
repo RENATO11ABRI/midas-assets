@@ -500,3 +500,136 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência posterior | Nenhuma |
 | Teste de regressão | Por criar: consumo de um dia de trabalho com 500 estudantes e 10.000 pagamentos |
 | Estado final | Aberta. O código é igual na v57, na v58 e na v59. Tem de ficar resolvida antes dos estudantes reais |
+
+As fichas seguintes vêm do teste do Director à v59 publicada, a 2 Jan 2027. Existem na v59. As correcções estão na próxima versão, por publicar.
+
+## N-86
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o dinheiro entrava no recibo sem dizer por onde veio, e o fecho de caixa por forma de pagamento não o atribuía |
+| Responsável | Frente 01 |
+| Causa | Na Nova Matrícula a forma de pagamento era facultativa e a operação de pagamento não a exigia |
+| Correcção | O ecrã recusa antes de gravar a ficha; a operação de pagamento recusa em qualquer ecrã. A base ainda não o exige |
+| Evidência anterior | Teste do Director à v59: 17.500 Kz sem forma, com recibo |
+| Evidência posterior | Laboratório: recusa sem gravar nada; com a forma, uma ficha e um pagamento |
+| Teste de regressão | `t_dir60` 86a a 86c, no laboratório da Frente 01 |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-87
+
+| Campo | |
+|---|---|
+| Gravidade | Média: uma inscrição incompleta passava sem ninguém ser avisado |
+| Responsável | Frente 01 |
+| Causa | O aviso de pagamento em partes não incluía a inscrição |
+| Correcção | Directiva de 2 Jan, 11h59: em partes, só com autorização da Direcção, com motivo, responsável, valor recebido e saldo. A base impõe a mesma regra (021). Ver `docs/financeiro/PAGAMENTO_INTEGRAL.md` |
+| Evidência anterior | Teste do Director à v59: 1.000 e 5.000 Kz aceites sem aviso |
+| Evidência posterior | Laboratório, com a 021: a Secretaria é recusada, não cria autorizações, paga com a autorização uma só vez e completa o saldo; a Direcção escreve o motivo |
+| Teste de regressão | `t_dir60` 87a a 87f, `t_aut` 1 a 9, `021_pagamento_integral.teste.sql` |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-88
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o sistema dizia que tinha eliminado e não tinha. Nenhum dado se perdia |
+| Responsável | Frente 01 |
+| Causa | A base, sem permissão, apaga zero linhas e não dá erro; o ecrã não conferia e mostrava o botão a quem não pode |
+| Correcção | Só a Direcção vê o botão. «Eliminado» só aparece depois de a base confirmar; numa recusa, a ficha volta ao ecrã |
+| Evidência anterior | Teste do Director à v59, com a conta da Secretaria |
+| Evidência posterior | Laboratório: pedido forçado pela Secretaria é recusado, com aviso, e a ficha volta; a Direcção elimina |
+| Segunda correcção | A primeira deixava sem cópia na reciclagem uma ficha eliminada se a página fechasse a meio (Frente 02). A cópia segue agora antes do pedido de eliminar, e um perfil sem permissão nem chega a pedir |
+| Teste de regressão | `t_dir60` 88a a 88c |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-89
+
+| Campo | |
+|---|---|
+| Gravidade | Média: não toca em dados, mas está à vista do público e prejudica a imagem |
+| Responsável | Frente 01 |
+| Causa | `escola.html` foi publicada como rascunho, com espaços por preencher, cursos e horários que o Midas não tem. A pré-matrícula aceitava letras no telefone e oferecia «Noite» |
+| Correcção | Retirados o texto interno, os espaços vazios, os cursos e a noite. O botão de WhatsApp só aparece quando houver número. A pré-matrícula valida o telefone e só oferece os quatro cursos. A função `lead-submit` também valida; falta instalá-la na base oficial |
+| Evidência anterior | Teste do Director à v59; confirmado nas páginas servidas a 2 Jan |
+| Evidência posterior | Páginas abertas a 1280 e a 390 pontos; letras no telefone recusadas |
+| Teste de regressão | Por criar |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-90
+
+| Campo | |
+|---|---|
+| Gravidade | Baixa: listas compridas com cursos que já não se vendem |
+| Responsável | Frente 01 |
+| Causa | Sete ecrãs e os filtros mostravam também os cursos inactivos |
+| Correcção | As listas mostram os activos e os inactivos que ainda tenham estudantes ou registos |
+| Evidência anterior | Leitura do código pela Frente 03, a 2 Jan |
+| Evidência posterior | `node --test`: 179 passam |
+| Teste de regressão | `test/precos-app.test.js` |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-91
+
+| Campo | |
+|---|---|
+| Gravidade | Baixa: só muda a ordem das listas entre linhas com a mesma data. Contas e relatórios ficam iguais. Nunca foi publicada |
+| Responsável | Frente 01 |
+| Causa | Na leitura só do que mudou (PR 105), uma ficha que saía da unidade e voltava era junta no fim da lista |
+| Correcção | Quando volta uma linha antiga, o ecrã pede a ordem à base e arruma a lista. Uma ficha nova não custa pedidos a mais. Muda a 020 e o js, no PR 105 |
+| Evidência anterior | LI-16 da Frente 02, na réplica |
+| Evidência posterior | Laboratório: 16 de 16; a ordem é igual à de quem lê tudo |
+| Teste de regressão | LI-16, na Frente 02 |
+| Estado final | Corrigida em laboratório. Por repetir pela Frente 02 e por publicar |
+
+## N-92
+
+| Campo | |
+|---|---|
+| Gravidade | Alta: cada candidato do site chegava à Secretaria sem telefone e sem curso. Existe no site publicado; havia 0 pré-matrículas na base oficial |
+| Responsável | Frente 01 |
+| Causa | A `lead-submit` gravava «contacto», «cursoInteresse» e «mensagem»; o ecrã CRM lê «telefone», «curso» e «observacoes». Cada lado passava nos seus testes, e ninguém tinha feito o caminho inteiro |
+| Correcção | A função grava com os nomes do CRM. O ecrã também lê as pré-matrículas antigas. Reenviar depois de a internet falhar não cria outra |
+| Evidência anterior | Formulário aberto contra o `midas-staging` a 2 Jan, 12h06: linha sem telefone nem curso no ecrã da Secretaria |
+| Evidência posterior | Repetido às 12h15 com a função nova: telefone, curso e estado certos; resposta perdida e reenvio dão uma só linha |
+| Teste de regressão | `test/precos-app.test.js` |
+| Estado final | Corrigida. Por validar pela Frente 02 e por publicar |
+
+## N-93
+
+| Campo | |
+|---|---|
+| Gravidade | Média: um documento emitido em 2027 podia dizer 2026 |
+| Responsável | Frente 01 |
+| Causa | O ano dos documentos era um campo escrito à mão na configuração, e o nome do sistema trazia «2026» |
+| Correcção | O ano é o da emissão de cada documento, pela hora de Luanda. Um recibo de 2026 reimpresso continua com 2026. O campo saiu da configuração |
+| Evidência anterior | Configuração da base oficial lida a 2 Jan: «2026» |
+| Evidência posterior | `node --test` |
+| Teste de regressão | Por criar: reimpressão de um recibo de 2026 |
+| Estado final | Corrigida. Por validar pela Frente 02 e por publicar |
+
+## N-94
+
+| Campo | |
+|---|---|
+| Gravidade | Alta: altera o resultado de um caixa já fechado. Só por pedido directo à base; no ecrã não há botão. Existe na v59 publicada |
+| Responsável | Frente 03 |
+| Causa | A base guardava os pagamentos de um dia fechado, mas não as despesas (AUD-05 da auditoria funcional) |
+| Correcção | Migração 022: com o caixa fechado, só a Direcção mexe nas despesas desse dia e dessa unidade |
+| Evidência anterior | Auditoria funcional e réplica, a 2 Jan |
+| Evidência posterior | Réplica: 17 de 17. Ecrã: a recusa é dita e a despesa não fica na lista |
+| Teste de regressão | `022_despesas_caixa_fechado.teste.sql`, `t_desp` |
+| Estado final | Corrigida. Por validar pela Frente 02, por aplicar e por publicar |
+
+## N-95
+
+| Campo | |
+|---|---|
+| Gravidade | Média: um lote dado como retirado ainda tinha 102 de 120 linhas na base, durante cerca de um minuto. Existe na v59, pelo código |
+| Responsável | Frente 01 |
+| Causa | O segundo toque em Reverter só olhava para as linhas do ecrã, e não para os pedidos ainda na fila |
+| Correcção | Antes de marcar «Revertido», o ecrã pergunta à base quantas linhas do lote ainda lá estão. Sem resposta, di-lo e não marca |
+| Evidência anterior | INT-3d da Frente 02 |
+| Evidência posterior | Laboratório: 3 de 3, com a resposta cortada a meio |
+| Teste de regressão | INT-3d, `t_rev` |
+| Estado final | Corrigida. Por repetir pela Frente 02 e por publicar |

@@ -162,8 +162,7 @@
         corSecundaria: "",
         corBotao: "",
         casasDecimais: 2,
-        anoLetivo: "2026",
-        anoLectivo: "2025/2026",
+        anoLectivo: "2026/2027",
         prefixoMatricula: "MIDAS",
         digitosMatricula: 6,
         prefixoRecibo: "REC",
@@ -533,6 +532,12 @@
     cursos: function () { return this.load().cursos; },
     // Cursos ordenados com prioridade institucional: Enfermagem, Farmácia,
     // Análises Clínicas no topo; depois os restantes por ordem alfabética.
+    // Listas de escolha: os cursos activos, mais os inactivos que ainda têm estudantes ou registos.
+    cursosParaEscolher: function (manter) {
+      var db = this.load(), uso = {};
+      (db.estudantes || []).concat(db.registos || [], db.leads || [], db.pagamentos || []).forEach(function (x) { if (x && x.curso) uso[x.curso] = 1; if (x && x.cursoId) uso[x.cursoId] = 1; });
+      return this.cursosOrdenados().filter(function (c) { return c.estado !== "inativo" || c.nome === manter || uso[c.nome] || uso[c.id]; });
+    },
     cursosOrdenados: function () {
       var exact = {
         "curso médio de enfermagem": 0,
@@ -826,6 +831,7 @@
           modulo: est.modulo || "",
           valorPago: valorTotal,
           formaPagamento: extra.formaPagamento || "",
+          parcial: extra.parcial, parcialMotivo: extra.parcialMotivo, autorizacaoParcialId: extra.autorizacaoParcialId,
           // "Recebido por": nunca deixar vazio — recai no utilizador autenticado.
           funcionario: extra.funcionario || (self.auth && self.auth().nome) || "",
           referencia: extra.referencia || "",
@@ -1197,8 +1203,6 @@
     dividaVencida: function (est) { return Math.max(0, this.saldoDevedor(est) - this.resumoCobranca(est).futuro); },
 
     // ---- Leads (pré-matrícula / funil) ------------------------------------
-    leads: function () { return this.load().leads || []; },
-    leadById: function (id) { return (this.load().leads || []).filter(function (l) { return l.id === id; })[0]; },
     saveLead: function (lead) {
       var db = this.load();
       if (!db.leads) db.leads = [];
@@ -1249,7 +1253,15 @@
       var n = this.normalizarTelefone(raw);
       return n ? n.replace(/\D/g, "") : "";
     },
-    leads: function () { return this.load().leads || []; },
+    // Pré-matrículas gravadas pela função antiga do site trazem «contacto», «cursoInteresse» e estado «Novo»: lêem-se com os nomes deste ecrã.
+    leads: function () {
+      var self = this;
+      return (this.load().leads || []).map(function (l) {
+        if (l.telefone || !l.contacto) return l;
+        return Object.assign({}, l, { telefone: self.normalizarTelefone(l.contacto) || l.contacto, curso: l.curso || l.cursoInteresse || "", observacoes: l.observacoes || l.mensagem || "", estado: !l.estado || l.estado === "Novo" ? "Novo Lead" : l.estado, origem: l.origem === "site" ? "Site" : l.origem });
+      });
+    },
+    leadById: function (id) { return this.leads().filter(function (l) { return l.id === id; })[0]; },
     leadById: function (id) {
       return this.leads().filter(function (l) { return l.id === id; })[0] || null;
     },
@@ -1611,10 +1623,10 @@
       if (!ps.length) return null;
       return ps.slice().sort(function (a, b) { return (a.data || "") < (b.data || "") ? 1 : -1; })[0];
     },
-    // Ano letivo de um estudante: ano da matrícula (fallback: settings.anoLetivo).
+    // Ano letivo de um estudante: ano da matrícula; sem ela, o ano em curso.
     _anoLectivoDe: function (est) {
       var d = (est && est.dataMatricula ? String(est.dataMatricula) : "").slice(0, 4);
-      return d || (this.load().settings.anoLetivo || "");
+      return d || nowLocalISO().slice(0, 4);
     },
 
     // ---- Turmas (visão CALCULADA: curso + período + ano letivo) -------------

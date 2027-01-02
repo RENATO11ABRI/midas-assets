@@ -278,7 +278,7 @@
       }
     });
   }
-  var MODS = ["1", "2", "3"], cursos = function () { return D.cursosOrdenados().map(function (c) { return c.nome; }); };
+  var MODS = ["1", "2", "3"], cursos = function () { return D.cursosParaEscolher().map(function (c) { return c.nome; }); };
   function repetida(tipo, o, id, iguais) { return D.registos(tipo).some(function (r) { return r.id !== id && iguais.every(function (k) { return norm(r[k]) === norm(o[k]); }); }); }
   var FORMS = {
     disciplina: { titulo: "Disciplina", campos: [{ k: "nome", label: "Nome da disciplina", req: true }, { k: "curso", label: "Curso", req: true, ops: cursos }, { k: "modulo", label: "Módulo", req: true, ops: function () { return MODS; } },

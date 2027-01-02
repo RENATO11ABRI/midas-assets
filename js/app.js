@@ -516,7 +516,7 @@
       ev.preventDefault();
       var fd = new FormData(ev.target);
       var s = D.db().settings;
-      ["instituicao", "razaoSocial", "sistema", "slogan", "anoLetivo", "anoLectivo", "nif", "telefone", "whatsapp",
+      ["instituicao", "razaoSocial", "sistema", "slogan", "anoLectivo", "nif", "telefone", "whatsapp",
         "email", "website", "endereco", "secretaria", "diretora", "directorGeral", "moeda"].forEach(function (k) { s[k] = fd.get(k); });
       s.casasDecimais = parseInt(fd.get("casasDecimais"), 10);
       if (pendingLogo !== null) s.logoPrincipal = pendingLogo;
@@ -798,10 +798,14 @@
         : { desconto: 0, valorInscricao: Number((cursoE || {}).valorInscricao) || 0, valorMatricula: Number((cursoE || {}).valorMatricula) || 0 };
       if (cursoE && D.totalCurso && D.totalCurso(cursoE) > 0 && valores.desconto > D.totalCurso(cursoE)) { C.toast("O desconto passa do valor do curso (" + U.moeda(D.totalCurso(cursoE)) + ").", "err"); return; }
       // O pagamento confere-se antes de gravar a ficha: se o valor estiver errado, nada fica a meio.
+      if (!editing && U.numInput(fd.get("valorPago")) > 0 && !fd.get("formaPagamento")) { C.toast("Indique a forma de pagamento. Nada foi gravado.", "err"); return; }
       if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.erroValorArtigo) {
         var emoP = D.emolumentoById(fd.get("emolumentoId")) || { nome: "Inscrição", categoria: "Inscrição" };
         var erroV = D.erroValorArtigo({ curso: curso, unidade: fd.get("unidade"), dataMatricula: fd.get("dataMatricula") }, [{ emolumentoId: emoP.id, emolumento: emoP.nome, categoria: emoP.categoria, valorPago: U.numInput(fd.get("valorPago")) }]);
         if (erroV) { C.toast(erroV + " Nada foi gravado.", "err"); return; }
+        // Inscrição abaixo do preço: só a Direcção, com motivo.
+        var apM = D.autorizarPartes({ curso: curso, unidade: fd.get("unidade"), dataMatricula: fd.get("dataMatricula") }, [{ emolumentoId: emoP.id, emolumento: emoP.nome, categoria: emoP.categoria, valorPago: U.numInput(fd.get("valorPago")) }], fd.get("motivoParcial"));
+        if (apM.erro) { V.pedirMotivoParcial(form, apM); C.toast(apM.erro + " Nada foi gravado.", "err"); return; }
       }
       if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO(), fd.get("unidade") || "")) {
         C.toast("O caixa de hoje já está fechado: não é possível receber esta inscrição. Nada foi gravado.", "err"); return;
@@ -886,7 +890,7 @@
           return V._criarPagamento(est, {
             emolumentoId: emo ? emo.id : "", emolumento: emo ? emo.nome : "Inscrição",
             categoria: emo ? emo.categoria : "Inscrição",
-            valorPago: valorPago, formaPagamento: fd.get("formaPagamento"),
+            valorPago: valorPago, formaPagamento: fd.get("formaPagamento"), motivoParcial: fd.get("motivoParcial"),
             funcionario: fd.get("funcionario"), data: U.agoraISO(), observacoes: fd.get("observacoes")
           }).then(function (pag) { msg += (pag.confirmado === false ? " Talão provisório " : " Recibo ") + D.numeroDoc(pag) + " gerado."; finish(); },
             function (err) { finish(); C.toast("A ficha ficou gravada, mas o pagamento NÃO foi registado: " + err.message, "err"); });
@@ -1053,7 +1057,12 @@
     if ((id = t.getAttribute("data-est-del"))) {
       var est = D.estudanteById(id);
       C.confirm("Eliminar o estudante " + (est ? est.nome : "") + "? Os pagamentos associados serão mantidos.", function () {
-        D.deleteEstudante(id); C.toast("Estudante eliminado.", "ok"); V.renderEstudantesTable();
+        if (window.MidasPerfil && !window.MidasPerfil.direccao()) { C.toast("Só a Direcção elimina estudantes.", "err"); return; }
+        // «Eliminado» só se diz depois de a base o confirmar.
+        Promise.resolve(D.deleteEstudante(id)).then(function (r) {
+          if (!(r && r.recusada)) C.toast(r && r.fila ? "Eliminação por enviar: segue quando houver ligação." : "Estudante eliminado.", "ok");
+          V.renderEstudantesTable();
+        });
       }, { danger: true, yes: "Eliminar" });
       return;
     }
