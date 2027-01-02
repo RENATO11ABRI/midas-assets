@@ -26,8 +26,8 @@ Basta faltar uma para não se começar.
 |---|---|---|---|
 | 1 | Correcções N-86 a N-90 e pagamento integral (PR 110 e 111) validadas e publicadas | Frentes; ordem do Director | Por validar |
 | 2 | Leitura só do que mudou (N-85; PR 105 e migração 020) validada e publicada | Frentes; ordem do Director | Validada só na réplica |
-| 3 | Despesas protegidas em dia fechado (AUD-05) ou conferência diária aceite por escrito | Frente 03; Director | Aberto |
-| 4 | Lista de formas de pagamento com o TPA (AUD-06); contactos e ano lectivo na base oficial | Frente 03 | Preparado em parte |
+| 3 | Despesas protegidas em dia fechado (AUD-05; migração 022, PR 111) validada e aplicada | Frentes; ordem do Director | Corrigida em laboratório |
+| 4 | Contactos e ano lectivo preenchidos na base oficial. O TPA já está nas formas de pagamento | Frente 03; ordem do Director | Por aplicar |
 | 5 | Contas individuais: duas da Direcção e uma por pessoa da Secretaria. Hoje há uma só conta | Director-Geral | Por fazer |
 | 6 | Guardar turma, importar e mudar um nome no site publicado, com a conta verdadeira | Direcção e Frente 01 | Por fazer |
 | 7 | Cópia externa a correr sozinha três noites seguidas, ou uma pessoa nomeada para a pedir todos os dias | Frente 03; Director | O horário automático falhou |

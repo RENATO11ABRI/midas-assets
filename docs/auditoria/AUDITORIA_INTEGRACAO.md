@@ -14,8 +14,8 @@ Prioridade: **P0** resolver antes do piloto · **P1** o piloto pode começar com
 | AUD-02 | O fecho compara o sistema consigo próprio. Não pede o extracto do banco nem o total do TPA | `data.js:889`; `views.js:1030` | «0 Kz de diferença» não prova que o dinheiro entrou na conta | P0 | Reconciliação diária em folha, no piloto. Ecrã: Fase 8 |
 | AUD-03 | O fecho só soma pagamentos. Despesas, devoluções e bónus ficam em Finanças › Caixa | `data.js:889`; `financas-app.js:55` | O total do fecho não é o dinheiro disponível | P1 | Juntar as duas folhas no fim do dia |
 | AUD-04 | A Secretaria regista despesas de qualquer valor, sem aprovação, sem limite e com o comprovativo opcional. Não geram alerta | `financas-app.js:146`; `operacao.js:19`; ensaio A: 5.000.000 Kz aceites | Saída de dinheiro sem segunda pessoa | P0 | Regra no piloto: despesa só com autorização escrita da Direcção |
-| AUD-05 | Despesas, indicações e movimentos de stock não se corrigem no ecrã. Na base, a Secretaria pode alterar, apagar ou acrescentar despesas da sua unidade por pedido directo, **mesmo com o dia fechado**. Ensaiado: as três operações passaram. Ficam na auditoria | `financas-app.js:234`; `006:207-211`; `009:33` só protege pagamentos; `ensaio-despesas.sql`, D a F | Um erro fica no caixa; um registo pode desaparecer sem aviso | P0 | A Frente 03 fecha na base (alteração pequena, com autorização); até lá, a Direcção confere as despesas todos os dias |
-| AUD-06 | O TPA é aceite na informação ao estudante, mas não está nas formas de pagamento predefinidas (Transferência e Depósito) | `data.js:49`; `portal.js:236`; `demo.js:35` | Com a forma obrigatória do PR 110, um pagamento por TPA seria registado como outra coisa | P0 | Conferir a lista na base oficial e acrescentar «TPA do Midas» |
+| AUD-05 | Despesas, indicações e movimentos de stock não se corrigem no ecrã. Na base, a Secretaria pode alterar, apagar ou acrescentar despesas da sua unidade por pedido directo, **mesmo com o dia fechado**. Ensaiado: as três operações passaram. Ficam na auditoria | `financas-app.js:234`; `006:207-211`; `009:33` só protege pagamentos; `ensaio-despesas.sql`, D a F | Um erro fica no caixa; um registo pode desaparecer sem aviso | P0 | Confirmado pela Frente 03 e corrigido em laboratório: migração 022, PR 111, 17 de 17 na réplica. Por validar pela Frente 02 e por aplicar, com ordem do Director. Com o dia aberto, a Secretaria continua a poder mudar uma despesa por pedido directo; indicações por pagar e stock ficam de fora |
+| AUD-06 | O TPA é aceite na informação ao estudante, mas não está nas formas de pagamento predefinidas (Transferência e Depósito) | `data.js:49`; `portal.js:236`; `demo.js:35` | Com a forma obrigatória do PR 110, um pagamento por TPA seria registado como outra coisa, se faltasse na lista | Fechado | A Frente 03 leu a base oficial a 2 Jan: já tem Transferência, Depósito e TPA do Midas. A lista predefinida só conta numa base sem configuração |
 | AUD-07 | A pré-matrícula grava o telefone, o curso e o estado com nomes que o CRM não lê (`contacto`, `cursoInteresse`, «Novo») e propõe a unidade «Zango», que não existe | `lead-submit/index.ts`; `crm-views.js:493`; `data.js:1225`; `inscricao.html` | O candidato do site chega sem telefone nem curso | P0 | Já corrigido pela Frente 01, por validar e publicar |
 | AUD-08 | «Desligar confirmação obrigatória» é um botão sem segunda pergunta | `academico-views.js:274` e `715` | Um toque retira o controlo principal do dinheiro | P0 | Regra: ninguém toca. Protecção: Fase 8 |
 | AUD-09 | Quem recebeu escolhe-se numa lista de nomes, e não vem da conta que entrou | `views.js:237` e `823` | A responsabilidade pode ficar no nome errado. A auditoria guarda a conta certa | P1 | Lista com os nomes verdadeiros; conferir no fecho |
@@ -57,7 +57,7 @@ Prioridade: **P0** resolver antes do piloto · **P1** o piloto pode começar com
 | Stock e Indicações | Dentro de Finanças | Património e Stock; Comercial |
 | Preços | Quatro sítios | Um só: Gestão Financeira |
 
-**Operações que podem causar perdas.** AUD-02, 04, 05, 06, 08, 11 e 12, mais as que já estão corrigidas e por publicar: pagamento sem forma (N-86) e inscrição incompleta (N-87). Também existem botões de reposição de dados em Configurações: «Repor dados de fábrica», com ligação, só limpa este computador; «Importar backup» e «Eliminar fecho» mexem na base.
+**Operações que podem causar perdas.** AUD-02, 04, 05, 08, 11 e 12, mais as que já estão corrigidas e por publicar: pagamento sem forma (N-86) e inscrição incompleta (N-87). Também existem botões de reposição de dados em Configurações: «Repor dados de fábrica», com ligação, só limpa este computador; «Importar backup» e «Eliminar fecho» mexem na base.
 
 **Funções que ainda não comunicam**
 
@@ -86,6 +86,8 @@ Prioridade: **P0** resolver antes do piloto · **P1** o piloto pode começar com
 | `REGRAS_DE_COBRANCA.md` | 008 por aplicar | Aplicada a 1 Jan, 16h18 |
 | `TESTES.md` | Nível 5: 18, 34 e 38, em secções diferentes | Vale a última: 38 |
 | Instruções do projecto | Fase 6 e preços pendentes | Fase 7; preços oficiais desde 1 Jan |
+
+**Regras novas que só a Direcção pode decidir:** comprovativo obrigatório nas despesas a partir de certo valor (AUD-04) e um só bónus por pessoa indicada (AUD-11).
 
 ## 3. Comparação com os 11 departamentos
 

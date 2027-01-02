@@ -157,7 +157,7 @@ Pedido do Director às 12h08. Quatro etapas: **Fase 7** (prioridade absoluta), *
 | MIDAS-REL-023 | Fase 8: nove pacotes, dependências, riscos, esforço | `FASE_8_PLANO_ESTRATEGICO.md` | por aprovar; não autoriza desenvolvimento |
 
 - **Níveis:** em vigor, 38 de 44 no nível 5. A auditoria propõe à Frente 02 descer as funções 1, 2 e 4 (N-86 a N-88) até o PR 110 ser publicado: 35 no nível 5, 9 no nível 4, nenhuma no nível 6.
-- **Antes do piloto (P0):** AUD-01, 02, 04, 05, 06, 07 e 08. O AUD-05 é novo e está provado numa base isolada: a Secretaria consegue, por pedido directo, mudar ou apagar despesas com o dia fechado.
+- **Antes do piloto (P0):** AUD-01, 02, 04, 05, 07 e 08. O AUD-05 é novo: a Secretaria consegue, por pedido directo, mudar ou apagar despesas com o dia fechado. Confirmado pela Frente 03 e corrigido na migração 022 (PR 111), por validar e por aplicar.
 - **Partes deste documento por actualizar:** a tabela das alterações à base (010 e 012 a 019), o progresso por módulo, os problemas críticos, os testes e a confirmação de alinhamento ainda descrevem a v55. Cabe à Frente 01.
 
 ## Confirmação de alinhamento
