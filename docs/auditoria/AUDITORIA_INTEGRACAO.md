@@ -26,6 +26,7 @@ Prioridade: **P0** resolver antes do piloto · **P1** o piloto pode começar com
 | AUD-14 | Certificado, declaração e carteira são registos à mão. Acabar o curso não abre o processo | `academico-views.js:163` | Finalistas esquecidos | P2 | Fase 8 |
 | AUD-15 | Não existem data de defesa, júri nem nota final. Só a lista de quem está apto, pelos pagamentos | `data.js:997` | O fim do curso fica fora do sistema | P2 | Fase 8 |
 | AUD-16 | O CRM não marca o próximo contacto nem avisa dos parados | Nenhum campo desse tipo em `crm-views.js` | Candidatos perdidos por falta de seguimento | P2 | Fase 8 |
+| AUD-17 | Por pedido directo, a Secretaria muda o valor de um bónus por pagar (de 10.000 para 90.000 Kz), altera e elimina movimentos de stock e regista uma saída maior do que o stock | Frente 02, na réplica, 2 Jan | Bónus errado pago; stock que não bate com o armazém | P1 | Regras na base, com ordem do Director. No piloto, indicações e stock ficam de fora |
 
 ## 2. Os oito pontos pedidos
 
@@ -57,7 +58,7 @@ Prioridade: **P0** resolver antes do piloto · **P1** o piloto pode começar com
 | Stock e Indicações | Dentro de Finanças | Património e Stock; Comercial |
 | Preços | Quatro sítios | Um só: Gestão Financeira |
 
-**Operações que podem causar perdas.** AUD-02, 04, 05, 08, 11 e 12, mais as que já estão corrigidas e por publicar: pagamento sem forma (N-86) e inscrição incompleta (N-87). Também existem botões de reposição de dados em Configurações: «Repor dados de fábrica», com ligação, só limpa este computador; «Importar backup» e «Eliminar fecho» mexem na base.
+**Operações que podem causar perdas.** AUD-02, 04, 05, 08, 11, 12 e 17, mais as que já estão corrigidas e por publicar: pagamento sem forma (N-86) e inscrição incompleta (N-87). Também existem botões de reposição de dados em Configurações: «Repor dados de fábrica», com ligação, só limpa este computador; «Importar backup» e «Eliminar fecho» mexem na base.
 
 **Funções que ainda não comunicam**
 
@@ -82,7 +83,7 @@ Prioridade: **P0** resolver antes do piloto · **P1** o piloto pode começar com
 | `FASE_7.md` | v57 por validar | v59 publicada |
 | `RISCOS.md` | Datado de 1 Jan, 16h40; não tem a N-85 nem o horário da cópia | Os dois riscos estão abertos |
 | `PAINEL_POR_NIVEIS.md` | Função 3 à espera dos preços de sete cursos | O Director retirou esses cursos a 2 Jan, 11h43 |
-| `PAINEL_POR_NIVEIS.md` | Funções 1, 2 e 4 no nível 5 | O teste do Director encontrou a N-86 a N-88 |
+| `PAINEL_POR_NIVEIS.md` | Funções 1, 2, 4, 20, 21 e 24 no nível 5 | N-86 a N-88, AUD-05 e AUD-17: passam ao 4 (Frente 02) |
 | `REGRAS_DE_COBRANCA.md` | 008 por aplicar | Aplicada a 1 Jan, 16h18 |
 | `TESTES.md` | Nível 5: 18, 34 e 38, em secções diferentes | Vale a última: 38 |
 | Instruções do projecto | Fase 6 e preços pendentes | Fase 7; preços oficiais desde 1 Jan |

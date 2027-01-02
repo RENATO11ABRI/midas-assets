@@ -37,13 +37,16 @@ Níveis: 0 por desenvolver · 1 código · 2 demonstração · 3 ligado à base 
 
 **Classificação em vigor: 38 no nível 5, 6 no nível 4, nenhuma no nível 6.** «Nível 5» quer dizer que passou na réplica e pela internet com perfis fictícios. Não quer dizer que já foi usada no Midas.
 
-**Revisão que esta auditoria propõe à Frente 02.** A regra do Director de 1 Jan (18h04) diz que uma função com falha nova sai do nível 5. O teste dele à v59 encontrou falhas em três funções que o painel ainda dá no 5. Até o PR 110 ser validado e publicado, a leitura prudente é **35 no nível 5 e 9 no nível 4**.
+**Revisão aceite pela Frente 02 a 2 Jan, 12h20; a Frente 01 fecha o número no relatório único.** A regra do Director de 1 Jan (18h04) diz que uma função com falha nova sai do nível 5. O teste dele à v59 encontrou falhas em três funções que o painel ainda dá no 5. Esta auditoria e a Frente 02 encontraram mais três, na base de dados. Até as correcções serem validadas e publicadas, a conta é **32 no nível 5 e 12 no nível 4**.
 
 | N.º | Função | Painel | Proposta | Porquê |
 |---|---|---|---|---|
 | 1 | Matrículas e fichas | 5 | 4 | N-87: aceita a inscrição abaixo de 17.500 Kz sem aviso |
 | 2 | Estudantes | 5 | 4 | N-88: diz «eliminado» à Secretaria quando a base recusou |
 | 4 | Registo de pagamentos | 5 | 4 | N-86: recebe dinheiro sem forma de pagamento |
+| 20 | Programa de indicação | 5 | 4 | Por pedido directo, a Secretaria muda o bónus por pagar de 10.000 para 90.000 Kz; o mesmo indicado entra duas vezes (Frente 02, na réplica) |
+| 21 | Inventário | 5 | 4 | Por pedido directo, a Secretaria altera e elimina movimentos; a base aceita uma saída maior do que o stock (Frente 02, na réplica) |
+| 24 | Devoluções e despesas | 5 | 4 | AUD-05: despesas mudam com o dia fechado. Corrigido na 022, por aplicar |
 
 Evidência por função: o ecrã, o que toca na base e o código do ensaio da Frente 02 (`../qualidade/TESTES.md`).
 
@@ -68,11 +71,11 @@ Evidência por função: o ecrã, o que toca na base e o código do ensaio da Fr
 | 17 | Turmas e delegado | 5 | Académico › Turmas | `registos` (turma) | TUR-01 a TUR-05, DEL-01 a DEL-03 |
 | 18 | Notas e publicação | 5 | Académico › Notas | `registos` (nota) | NOT-01 a NOT-04, N-67, N-68 |
 | 19 | Presenças de aula | 5 | Académico › Presenças | `registos` (presenca), `acesso_aulas` | PRS-01, PRS-02, N-66, N-75 |
-| 20 | Programa de indicação | 5 | Finanças › Indicações | `registos` (indicacao) | D6-02, IND-01, IND-02 |
-| 21 | Inventário | 5 | Finanças › Stock | `registos` (stock) | D6-04, D6-06, INV-01 a INV-03 |
+| 20 | Programa de indicação | 5 → 4 | Finanças › Indicações | `registos` (indicacao) | D6-02, IND-01, IND-02 |
+| 21 | Inventário | 5 → 4 | Finanças › Stock | `registos` (stock) | D6-04, D6-06, INV-01 a INV-03 |
 | 22 | Conta do estudante | 5 | Ficha; portal | calculado | CON-01 a CON-07, REL-05 |
 | 23 | Devedores | 5 | Devedores | calculado | `testes-devedores.mjs`, 18 de 18 |
-| 24 | Devoluções e despesas | 5 | Finanças | `registos` | D6-01, D6-03, DSP-01 a DSP-03, DEV-01 a DEV-04. Limites: AUD-04, AUD-05 |
+| 24 | Devoluções e despesas | 5 → 4 | Finanças | `registos` | D6-01, D6-03, DSP-01 a DSP-03, DEV-01 a DEV-04. Limites: AUD-04, AUD-05 |
 | 25 | Reimpressão e comprovativos | 5 | Recibo | `impressoes`, ficheiros | D1-09, NAV-03, NAV-04 |
 | 26 | Portal (consulta) | 5 | `portal.html` | `midas-acesso` | NAV-10B, CON-03, CON-04 |
 | 27 | Estágios e escalas | 5 | Académico | `registos`, `estagios` | `testes-precos-base.mjs`, EST-01 a EST-05, ESC-01 a ESC-04 |
