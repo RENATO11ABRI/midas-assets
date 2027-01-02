@@ -55,7 +55,7 @@
           "</form>" +
           (a.precisaTrocar ? '<p class="login-hint">Primeiro acesso: <strong>' + U.esc(a.user) +
             "</strong> / <strong>midas2026</strong> — altere a palavra-passe em Configurações → Conta.</p>" : "") +
-          '<div class="login-foot">© 2026 ' + U.esc(s.instituicao) + " · " + U.esc(s.slogan) + "</div>" +
+          '<div class="login-foot">© ' + U.hoje().slice(0, 4) + ' ' + U.esc(s.instituicao) + " · " + U.esc(s.slogan) + "</div>" +
         "</div>";
 
       var form = document.getElementById("loginForm");
