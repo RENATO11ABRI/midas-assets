@@ -49,9 +49,13 @@
     };
     // Os gráficos de receita contam só o dinheiro confirmado, como os indicadores (REC-03).
     var mPorMes = agg(confirmados, function (p) { return U.ym(p.data); }, function (p) { return p.valorPago; });
+    var antes = function (m, moeda) { // o que fica antes dos 12 meses do gráfico
+      var n = Object.keys(m).sort().slice(0, -12).reduce(function (s, k) { return s + m[k]; }, 0);
+      return n ? '<p class="help" data-corte>Últimos 12 meses com registos. Antes disso: ' + (moeda ? U.moeda(n) : n) + "</p>" : "";
+    };
     var chartMes = Object.keys(mPorMes).sort().slice(-12).map(function (k) { return { label: U.mesAno(k + "-01"), value: mPorMes[k] }; });
     var mCurso = agg(confirmados, function (p) { return D.nomeCursoActual(p.curso); }, function (p) { return p.valorPago; });
-    var chartCurso = Object.keys(mCurso).map(function (k) { return { label: k, value: mCurso[k] }; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 8);
+    var chartCurso = U.maiores(Object.keys(mCurso).map(function (k) { return { label: k, value: mCurso[k] }; }), 8, "Outros cursos");
     var mForma = agg(confirmados, function (p) { return p.formaPagamento; }, function (p) { return p.valorPago; });
     var chartForma = Object.keys(mForma).map(function (k) { return { label: k, value: mForma[k] }; }).sort(function (a, b) { return b.value - a.value; });
     var mMatMes = agg(estudantes, function (e) { return U.ym(e.dataMatricula); }, null);
@@ -92,12 +96,12 @@
       "</div>" +
 
       (soDia ? "" : '<div class="grid two-col mt">' +
-        '<div class="card"><div class="card-head"><h3>Receita por mês</h3></div>' + C.chartBars(chartMes, { moeda: true }) + "</div>" +
+        '<div class="card"><div class="card-head"><h3>Receita por mês</h3></div>' + C.chartBars(chartMes, { moeda: true }) + antes(mPorMes, true) + "</div>" +
         '<div class="card"><div class="card-head"><h3>Receita por curso</h3></div>' + C.chartBars(chartCurso, { moeda: true }) + "</div>" +
       "</div>" +
       '<div class="grid two-col mt">' +
         '<div class="card"><div class="card-head"><h3>Formas de pagamento</h3></div>' + C.chartBars(chartForma, { moeda: true }) + "</div>" +
-        '<div class="card"><div class="card-head"><h3>Matrículas por mês</h3></div>' + C.chartBars(chartMatMes) + "</div>" +
+        '<div class="card"><div class="card-head"><h3>Matrículas por mês</h3></div>' + C.chartBars(chartMatMes) + antes(mMatMes) + "</div>" +
       "</div>" +
       '<div class="grid two-col mt">' +
         '<div class="card"><div class="card-head"><h3>Top devedores</h3></div>' + C.chartBars(chartDevedores, { moeda: true, vazio: "Sem dívidas registadas." }) + "</div>" +
@@ -122,7 +126,7 @@
     D.pagamentosRecebidos().forEach(function (p) {
       var k = p[campo] || "—"; by[k] = (by[k] || 0) + (Number(p.valorPago) || 0);
     });
-    var keys = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).slice(0, 8);
+    var keys = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
     if (!keys.length) return C.empty("", "Sem pagamentos registados.");
     var rows = keys.map(function (k) {
       return "<tr><td>" + U.esc(k) + "</td><td class='text-right num'><strong>" + U.moeda(by[k]) + "</strong></td></tr>";
@@ -260,6 +264,7 @@
         return (e.nome + " " + (e.contacto || "") + " " + e.matricula + " " + (e.curso || "")).toLowerCase().indexOf(q) >= 0;
       });
     }
+    var total = list.length;
     list = list.slice(0, 12);
     if (!list.length) { host.innerHTML = C.empty("", q ? "Nenhuma matrícula encontrada." : "Ainda não há matrículas registadas."); return; }
     var rows = list.map(function (e) {
@@ -273,7 +278,7 @@
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
       "<th>N.º de estudante</th><th>Nome / Contacto</th><th>Curso</th><th>Estado</th><th>Ações</th>" +
-      "</tr></thead><tbody>" + rows + "</tbody></table></div>";
+      "</tr></thead><tbody>" + rows + "</tbody></table></div>" + U.avisoCorte(12, total, "Pesquise pelo nome, número ou curso.");
   };
   V._f = function (name, label, type, val, req) {
     return '<div class="field"><label>' + U.esc(label) + (req ? ' <span class="req">*</span>' : "") + "</label>" +
@@ -1729,6 +1734,59 @@
       host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Data/Hora</th><th>Tipo</th><th class="text-right">Tamanho</th><th>Ações</th></tr></thead><tbody>' +
         rows + "</tbody></table></div>";
     }).catch(function () { host.innerHTML = C.empty("", "Não foi possível ler os backups locais."); });
+  };
+  /* ---- Repor uma cópia: andamento, paragem e resultado (N-80) ---------- */
+  V.reporCopia = function (json, nome) {
+    if (!D.repor) { // sem base ligada, a cópia entra de uma vez no navegador
+      try { D.import(json); C.toast("Cópia reposta neste computador.", "ok"); App.navigate("dashboard"); } catch (e) { C.toast("Cópia inválida.", "err"); }
+      return;
+    }
+    try { var p = D.repor(json, nome); } catch (e) { C.toast(e instanceof SyntaxError ? "Ficheiro de backup inválido." : e.message, "err", 6000); return; }
+    V.verReposicao(); p.then(V._fimReposicao, function (e) { C.closeModal(); C.toast(e.message, "err", 6000); });
+  };
+  V._fimReposicao = function () {
+    var mh = document.getElementById("modalHost");
+    if (mh && mh.classList.contains("open") && !document.getElementById("repEstado")) return; // outra janela aberta: o indicador do menu fica a dizê-lo
+    V.verReposicao();
+  };
+  V.percReposicao = function (r) { return r.total ? Math.min(99, Math.floor(r.vistas * 100 / r.total)) : 0; };
+  V.pintarReposicao = function () {
+    var h = document.getElementById("repEstado"), r = D.reposicao(); if (!h || !r) return;
+    if (h.getAttribute("data-estado") !== r.estado) { V.verReposicao(); return; } // parou, retomou ou acabou com a janela aberta
+    if (r.estado !== "corre") return;
+    var n = V.percReposicao(r), NOMES = { emolumentos: "tipos de pagamento", fechos: "fechos de caixa", estagios: "estágios", leads: "contactos", registos: "registos académicos" };
+    h.innerHTML = '<div class="chart-track"><div class="chart-fill" style="width:' + n + '%"></div></div>' +
+      "<p><strong>" + n + "%</strong> · " + r.vistas.toLocaleString("pt-PT") + " de " + r.total.toLocaleString("pt-PT") + " linhas" + (r.tabela ? " · " + U.esc(NOMES[r.tabela] || r.tabela) : "") + "</p>";
+  };
+  V.verReposicao = function () {
+    var r = D.reposicao(); if (!r) return;
+    var corre = r.estado === "corre", fim = r.estado === "fim", num = function (n) { return n.toLocaleString("pt-PT"); }, rec = r.recusadas;
+    C.modal({
+      title: corre ? "A repor a cópia" : fim ? (rec.length ? "Cópia reposta, com linhas recusadas" : "Cópia reposta") : "Reposição incompleta",
+      body: corre ? '<div id="repEstado" data-estado="' + r.estado + '"></div><p class="help">Não feche esta página. Se ela se fechar, a reposição fica a meio e pode continuar-se na próxima entrada da Direcção, neste computador.' + (r.guardada === false ? " <strong>Este navegador não conseguiu guardar a cópia: se fechar a página, tem de recomeçar do princípio.</strong>" : "") + "</p>"
+        : fim ? '<div id="repEstado" data-estado="' + r.estado + '"><p>A base confirmou a cópia «' + U.esc(r.meta.nome) + "»: " + num(r.gravadas) + " linhas gravadas, " + num(r.iguais) + " já estavam iguais e " + num(rec.length) + " foram recusadas.</p></div>" +
+          (rec.length ? '<p class="help">As recusadas ficaram como estavam na base. Veja o motivo de cada uma:</p><div class="table-wrap"><table class="data"><thead><tr><th>Tabela</th><th>Registo</th><th>Motivo</th></tr></thead><tbody>' +
+            rec.slice(0, 20).map(function (x) { return "<tr><td>" + U.esc(x.tabela) + "</td><td>" + U.esc(x.id) + "</td><td>" + U.esc(x.motivo) + "</td></tr>"; }).join("") + "</tbody></table></div>" + U.avisoCorte(20, rec.length, "O ficheiro leva todas.") : "")
+        : '<div id="repEstado" data-estado="' + r.estado + '"><p>A reposição da cópia «' + U.esc(r.meta.nome) + "», começada " + (r.meta.quem ? "por " + U.esc(r.meta.quem) + " " : "") + "em " + U.dataHoraPT(r.meta.inicio) + ", <strong>não chegou ao fim</strong>" + (r.motivo ? ": " + U.esc(r.motivo) : ".") + "</p></div>" +
+          "<p>A base tem uma parte da cópia e outra parte dos dados que já lá estavam. Nada foi apagado. Continuar completa o que falta.</p>" +
+          '<p class="help">O que alguém tenha alterado depois nas fichas que faltam volta ao valor da cópia.</p>',
+      footer: corre ? '<button class="btn btn-light" id="repFechar">Continuar a trabalhar</button>'
+        : fim ? (rec.length ? '<button class="btn btn-light" id="repCsv">Descarregar as recusadas</button>' : "") + '<button class="btn btn-primary" id="repFechar">Fechar</button>'
+        : '<button class="btn btn-danger" id="repLargar">Não continuar</button><button class="btn btn-light" id="repFechar">Decidir depois</button><button class="btn btn-primary" id="repContinuar">Continuar a reposição</button>',
+      onOpen: function () {
+        var em = function (id, fn) { var b = document.getElementById(id); if (b) b.onclick = fn; };
+        em("repFechar", function () { C.closeModal(); if (fim) D.largarReposicao(); });
+        em("repCsv", function () { U.exportCSV("linhas-recusadas-na-reposicao.csv", ["Tabela", "Registo", "Motivo"], rec.map(function (x) { return [x.tabela, x.id, x.motivo]; })); });
+        em("repContinuar", function () {
+          var p = D.continuarReposicao(); V.verReposicao();
+          p.then(V._fimReposicao, function (e) { C.closeModal(); C.toast(e.message, "err", 6000); });
+        });
+        em("repLargar", function () {
+          C.confirm("Deixar a reposição incompleta? A base fica com uma parte da cópia e outra parte dos dados que já lá estavam. Fica registado no histórico.", function () { D.largarReposicao(); }, { danger: true, yes: "Deixar incompleta" });
+        });
+        V.pintarReposicao();
+      }
+    });
   };
   // O que a base recusou, para quem o escreveu: está ao alcance de todos os perfis, a partir do indicador do menu.
   V.verRecusas = function () {

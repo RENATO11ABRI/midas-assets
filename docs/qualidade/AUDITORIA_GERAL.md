@@ -156,7 +156,10 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-74 | P2 | Com internet lenta, as presenças marcadas e não guardadas apagavam-se quando chegava a resposta da base (Frente 02) | Corrigida na v59, confirmada pela Frente 02 na réplica e pela internet |  |  |
 | N-75 | P2 | Mudar de turma, data, separador ou menu perdia sem aviso as presenças e as notas por guardar (Frente 02) | Corrigida na v59: pergunta antes de sair; confirmada pela Frente 02 na réplica e pela internet |  |  |
 | N-76 | P1 | Fechar a página antes da resposta da base perdia a gravação sem aviso: notas, presenças e fichas (Frente 02) | Corrigida na v59: a gravação fica escrita no navegador até haver resposta; confirmada pela Frente 02 na réplica |  |  |
-| N-77 | P2 | Um pagamento feito sem internet e recusado depois dava um aviso sem nome nem motivo, e a Secretaria não o conseguia ver (Frente 02) | Corrigida na v59: lista «Recusas por tratar» para todos os perfis; falta a confirmação da Frente 02 |  |  |
+| N-77 | P2 | Um pagamento feito sem internet e recusado depois dava um aviso sem nome nem motivo, e a Secretaria não o conseguia ver (Frente 02) | Corrigida na v59: lista «Recusas por tratar» para todos os perfis; confirmada pela Frente 02 na réplica e pela internet |  |  |
+| N-78 | P2 | No Painel, «Receita por curso» mostrava só os oito maiores cursos sem o dizer, e a soma ficava abaixo do recebido (Frente 02) | Corrigida na v59: o resto soma-se em «Outros cursos», e as listas limitadas dizem quantas linhas mostram; falta a confirmação da Frente 02 |  |  |
+| N-79 | P2 | Importar um segundo ficheiro enquanto o primeiro gravava não fazia nada nem avisava (Frente 02) | Corrigida na v59: uma importação de cada vez, com o ecrã a dizê-lo; falta a confirmação da Frente 02 |  |  |
+| N-80 | P1 | Repor uma cópia dizia «restaurado» antes de acabar e podia ficar a meio sem aviso (Frente 02) | Corrigida na v59: andamento à vista, continua depois de interrompida e só diz que acabou quando a base confirma; falta a confirmação da Frente 02 |  |  |
 
 ## Melhoria P4
 

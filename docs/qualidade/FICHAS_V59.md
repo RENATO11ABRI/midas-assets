@@ -379,7 +379,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, no 929d15b: nota, presença e ficha do estudante perdidas, no fecho normal e no brusco, sem aviso. Na v57 publicada perde-se só a ficha, no fecho brusco; as notas e presenças novas recuperam-se. A v59 estava pior. O ensaio dos contactos não conta: procurava um id que o sistema substitui. No 5e956a5, N-76d: anular um pagamento e fechar a página podia deixar um aviso falso de recusa, ou a anulação por enviar |
 | Evidência posterior | Réplica da Frente 01: 9 de 9, duas vezes. Nota, ficha, contacto e curso com fecho brusco; resposta perdida; outra pessoa a mudar depois; duas gravações seguidas; dois separadores; fecho normal; fim de sessão. Anulação de pagamento: 6 de 6, nos dois fechos, com e sem chegada, e com outra pessoa a anular primeiro. As gravações seguidas da mesma linha recolhem-se pela ordem em que foram feitas |
 | Teste de regressão | N-76 a N-76d, nos ensaios da Frente 02; test/ordem-gravacoes.test.js |
-| Estado final | Corrigida na v59 (4019cf0) e confirmada pela Frente 02 na réplica, duas vezes em cada tipo de fecho; falta repetir a anulação pela internet |
+| Estado final | Corrigida na v59 (4019cf0) e confirmada pela Frente 02 na réplica, duas vezes em cada tipo de fecho. Pela internet, em 2b55654: 10 de 10 nos dois fechos, e interrupções com pagamentos 8 de 8, duas vezes |
 
 ## N-77
 
@@ -392,4 +392,44 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, no 4019cf0: duas corridas, com o dia fechado enquanto a Secretaria estava sem internet. Por ensaiar na v57 |
 | Evidência posterior | Réplica da Frente 01, num ecrã de telemóvel simulado: 7 de 7, incluindo reabrir o dia e repetir sem duplicar |
 | Teste de regressão | N-77, no ensaio da Frente 02 |
+| Estado final | Corrigida na v59 (2b55654) e confirmada pela Frente 02, duas vezes, na réplica e pela internet. Repetir com o dia reaberto só foi ensaiado na réplica, porque na base de testes os fechos não se eliminam |
+
+## N-78
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o Painel mostrava menos dinheiro do que o recebido; a base e os relatórios estavam certos |
+| Responsável | Frente 01 |
+| Causa | «Receita por curso» mostrava só os oito maiores cursos e não o dizia. Os gráficos por mês paravam nos últimos 12 meses, também sem aviso |
+| Correcção | O nono curso e os seguintes somam-se em «Outros cursos (n)». Por baixo dos gráficos por mês aparece o que fica antes dos 12 meses. «Recebido por unidade» deixa de ter limite. Revistas as outras listas limitadas: movimentos de caixa, pagamentos e stock em Finanças, histórico de acessos, pesquisa de matrículas e erros de importação dizem agora «A mostrar X de Y» |
+| Evidência anterior | Frente 02, pela internet, em 2b55654: gráfico com 56.740.900 Kz e recebido de 57.199.400 Kz; faltavam 458.500 Kz. O mesmo código está na v57 e na v58 |
+| Evidência posterior | Réplica da Frente 01: 31 cursos, 16 meses e 5.000 pagamentos; mês, curso e unidade somam os 67.500.000 Kz recebidos |
+| Teste de regressão | REC-03, com nove ou mais cursos com receita; test/turmas-dashboard.test.js |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-79
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o segundo ficheiro não entrava e ninguém era avisado; a base não perdia nem repetia linhas |
+| Responsável | Frente 01 |
+| Causa | Com uma importação ainda a gravar, o ecrã aceitava outro ficheiro e deixava confirmar, mas a confirmação não fazia nada. Ao acabar, a primeira importação limpava do ecrã o ficheiro da segunda |
+| Correcção | Enquanto uma importação ou reversão decorre, o ecrã diz qual é e os botões ficam parados, mesmo saindo e voltando. Quem tentar é avisado. A confirmação importa o ficheiro que foi confirmado, e só esse sai do ecrã. Um ficheiro que ficou à espera é conferido outra vez contra o que acabou de entrar. O aviso final diz o nome do ficheiro |
+| Evidência anterior | Frente 02, IMP-22, pela internet, em 2b55654: dois ficheiros seguidos com a gravação atrasada 4 segundos; só o primeiro na base, nenhum aviso. Não existe na v57 nem na v58, que importam de uma vez no navegador: nasceu na correcção da N-64 e nunca foi publicada |
+| Evidência posterior | Réplica da Frente 01, num ecrã de telemóvel simulado: 12 de 12, com gravação atrasada, saída do ecrã, ficheiro que chega com a confirmação aberta, recusa da base, nova tentativa e reversão. Os 21 ensaios de importação anteriores continuam a passar |
+| Teste de regressão | IMP-22, no ensaio da Frente 02 |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-80
+
+| Campo | |
+|---|---|
+| Gravidade | Grave: depois de um acidente, a Direcção podia julgar que tinha recuperado tudo |
+| Responsável | Frente 01 |
+| Causa | «Restaurar» e «Importar backup» diziam que a cópia estava reposta assim que se confirmava, com a base ainda a receber as tabelas. Uma página fechada a meio deixava a reposição parcial, sem aviso. Uma linha recusada fazia enviar as outras 499 do lote uma a uma |
+| Correcção | O sistema mostra a percentagem e só diz «Cópia reposta» quando a base confirma a última linha, com o número de gravadas, iguais e recusadas e o motivo de cada recusa. A cópia fica guardada no navegador até ao fim: se a página fechar, a entrada seguinte da Direcção, nesse computador, diz «Reposição incompleta» e deixa continuar. Sem internet, pára, diz porquê e retoma. Fechar a página pergunta primeiro. Só se envia o que difere da base, e um lote recusado divide-se ao meio. Início, fim e desistência ficam no histórico |
+| Evidência anterior | Frente 02, em 2b55654, na réplica: RPC-01 e RPC-02. Página fechada a meio, ficha por repor, zero avisos. Pela internet, com 14.385 linhas, 8 minutos sem acabar. O mesmo código está na v57 e na v58 |
+| Evidência posterior | Réplica da Frente 01: 18 de 18, com fecho brusco, internet a cair, paragem longa, desistência, ficheiro errado e uma recusa em 1.300 fichas (21 pedidos). Base esvaziada e reposta com 6.303 linhas: todas voltaram, recibos anulados incluídos. Por medir pela internet |
+| Teste de regressão | RPC-01 e RPC-02, na Frente 02; REP-01 |
+| Limite | A reposição não é uma só operação: se parar, a base fica com parte da cópia até se continuar. Quem alterar uma ficha ainda por repor perde essa alteração. Um pagamento com mais de um ano que já não esteja na base é recusado e fica na lista; para recuperar uma base perdida usa-se a cópia externa |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |

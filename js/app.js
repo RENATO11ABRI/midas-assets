@@ -536,7 +536,8 @@
   function wireConta() {
     var sair = document.getElementById("contaSair");
     if (sair) sair.onclick = function () {
-      C.confirm("Terminar a sessão?" + (C.porGuardar() ? " " + C.porGuardar().texto + " Se terminar agora, perde-se." : ""), function () {
+      C.confirm("Terminar a sessão?" + (C.porGuardar() ? " " + C.porGuardar().texto + " Se terminar agora, perde-se." : "") +
+        (D.reposicao && D.reposicao() && D.reposicao().estado === "corre" ? " A reposição da cópia ainda não acabou: fica a meio e continua-se na próxima entrada da Direcção, neste computador." : ""), function () {
         window.MidasPerfil.sair();
       }, { yes: "Terminar sessão" });
     };
@@ -651,8 +652,7 @@
       var reader = new FileReader();
       reader.onload = function () {
         C.confirm("Importar este backup? Os dados do ficheiro são MESCLADOS com o servidor (adiciona/atualiza; não apaga).", function () {
-          try { D.import(reader.result); C.toast("Backup importado.", "ok"); App.refresh(); }
-          catch (err) { C.toast("Ficheiro de backup inválido.", "err"); }
+          V.reporCopia(reader.result, file.name);
         }, { danger: true, yes: "Importar e mesclar", requireText: "IMPORTAR" });
       };
       reader.readAsText(file);
@@ -1026,8 +1026,7 @@
       C.confirm("Restaurar este backup? Os dados do backup são MESCLADOS com o servidor (adiciona/atualiza; não apaga).", function () {
         window.MidasBackup.obter(id).then(function (s) {
           if (!s) { C.toast("Backup não encontrado.", "err"); return; }
-          try { D.import(s.json); C.toast("Backup restaurado.", "ok"); App.navigate("dashboard"); }
-          catch (e) { C.toast("Backup inválido.", "err"); }
+          V.reporCopia(s.json, "cópia de " + U.dataHoraPT(s.id));
         });
       }, { danger: true, yes: "Restaurar e mesclar", requireText: "RESTAURAR" });
       return;
@@ -1218,8 +1217,14 @@
       var online = window.MidasSync.online();
       var n = window.MidasSync.pendentes();
       var nf = window.MidasSync.nFalhas ? window.MidasSync.nFalhas() : 0;
-      pill.hidden = false;
-      if (nf) { pill.className = "sync-pill off"; pill.textContent = "⚠ Recusas: " + nf + " — ver"; pill.title = "A base recusou estas alterações. Carregue para ver quais e porquê."; }
+      var rep = D.reposicao && D.reposicao();
+      pill.hidden = false; pill.title = "";
+      if (rep) {
+        pill.className = "sync-pill " + (rep.estado === "corre" ? "pend" : rep.estado === "fim" ? "ok" : "off");
+        pill.textContent = rep.estado === "corre" ? "↻ A repor a cópia: " + V.percReposicao(rep) + "%" : rep.estado === "fim" ? "✓ Cópia reposta — ver" : "⚠ Reposição incompleta — ver";
+        V.pintarReposicao();
+      }
+      else if (nf) { pill.className = "sync-pill off"; pill.textContent = "⚠ Recusas: " + nf + " — ver"; pill.title = "A base recusou estas alterações. Carregue para ver quais e porquê."; }
       else if (!online) { pill.className = "sync-pill off"; pill.textContent = "● Offline" + (n ? " · " + n + " por enviar" : ""); }
       else if (n) { pill.className = "sync-pill pend"; pill.textContent = "↻ A sincronizar " + n + "…"; }
       else { pill.className = "sync-pill ok"; pill.textContent = "● Online"; }
@@ -1228,6 +1233,7 @@
     window.addEventListener("online", render);
     window.addEventListener("offline", render);
     pill.onclick = function () {
+      if (D.reposicao && D.reposicao()) { closeNav(); V.verReposicao(); return; }
       if (window.MidasSync.nFalhas && window.MidasSync.nFalhas()) { closeNav(); V.verRecusas(); return; }
       window.MidasSync.sincronizar().then(render);
     };
@@ -1259,7 +1265,8 @@
     if (senha && D.mudarMinhaSenha) { senha.hidden = false; senha.onclick = function () { closeNav(); V.mudarMinhaSenha(); }; }
     var logout = document.getElementById("logoutBtn");
     if (logout) logout.onclick = function () {
-      C.confirm("Terminar a sessão?" + (C.porGuardar() ? " " + C.porGuardar().texto + " Se terminar agora, perde-se." : ""), function () {
+      C.confirm("Terminar a sessão?" + (C.porGuardar() ? " " + C.porGuardar().texto + " Se terminar agora, perde-se." : "") +
+        (D.reposicao && D.reposicao() && D.reposicao().estado === "corre" ? " A reposição da cópia ainda não acabou: fica a meio e continua-se na próxima entrada da Direcção, neste computador." : ""), function () {
         window.MidasPerfil.sair();
       }, { yes: "Terminar sessão" });
     };
@@ -1267,6 +1274,7 @@
     document.getElementById("menuToggle").addEventListener("click", openNav);
     document.getElementById("overlay").addEventListener("click", closeNav);
     setupSyncPill();
+    if (D.procurarReposicao) D.procurarReposicao().then(function (x) { if (x) V.verReposicao(); });
     // Backup automático local (uma vez por dia), em segundo plano.
     // Só no computador da Direcção: a cópia contém dados pessoais.
     if (window.MidasBackup && (!window.MidasUsers || a.perfil === "admin")) window.MidasBackup.autoSeNecessario();

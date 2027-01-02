@@ -95,6 +95,8 @@
       P._vigia = setInterval(function () {
         var app = document.getElementById("app");
         if (!app || app.hidden) { P._toque(); return; } // ecrã de entrada: nada a fechar
+        var rep = D.reposicao && D.reposicao();
+        if (rep && rep.estado === "corre") { P._toque(); return; } // repor uma cópia é actividade: a sessão não a corta a meio
         if (P._parado() >= MINUTOS_INACTIVIDADE) P.sair("sessão encerrada por inactividade");
       }, 20000);
     },
