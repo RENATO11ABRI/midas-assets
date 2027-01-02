@@ -47,6 +47,12 @@ function loginParaEmail(login: string): string {
   return login.includes("@") ? login.toLowerCase() : login.toLowerCase() + "@" + DOMINIO_INTERNO;
 }
 
+// Mínimo para a senha de um funcionário (N-59): 8 caracteres, com letras e números.
+const SENHA_FRACA = "A senha tem de ter pelo menos 8 caracteres, com letras e números.";
+function senhaFraca(s: string): boolean {
+  return s.length < 8 || !/\p{L}/u.test(s) || !/\d/.test(s);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
@@ -111,9 +117,8 @@ Deno.serve(async (req: Request) => {
       const password = String(payload.password || "");
       const nome = String(payload.nome || "").trim();
       const perfilNovo = String(payload.perfil || "secretaria");
-      if (!payload.login || password.length < 6) {
-        return json({ error: "Indique o login e uma senha com pelo menos 6 caracteres." }, 400);
-      }
+      if (!payload.login) return json({ error: "Indique o login." }, 400);
+      if (senhaFraca(password)) return json({ error: SENHA_FRACA }, 400);
       const { data: created, error } = await admin.auth.admin.createUser({
         email, password, email_confirm: true, user_metadata: { nome },
       });
@@ -144,7 +149,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "setPassword") {
       const password = String(payload.password || "");
-      if (password.length < 6) return json({ error: "A senha deve ter pelo menos 6 caracteres." }, 400);
+      if (senhaFraca(password)) return json({ error: SENHA_FRACA }, 400);
       const { error } = await admin.auth.admin.updateUserById(payload.userId, { password });
       if (error) throw error;
       return json({ ok: true });

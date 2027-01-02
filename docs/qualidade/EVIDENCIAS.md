@@ -853,3 +853,21 @@ Réplica local: 122 de 122. No `midas-staging`, de 19 a 25 Dez 2026: 109 de 122,
 | SAI-04 | As duas saídas ficam no histórico da Direcção, com quem, perfil, unidade e motivo | Passa |
 | SAI-05 | No fecho de caixa, só o Director-Geral vê «Eliminar» | Passa |
 | SAI-06 | A conferência da caixa diz a causa quando a diferença é de 0 Kz | Passa |
+
+## Primeiro acesso ao portal (v59 e migração 015, `midas-staging`)
+
+| Código | Verificação | Resultado |
+|---|---|---|
+| PBI-11 | O cartão da senha mostra o nome do estudante e sai do ecrã ao procurar outro | Passa |
+| PBI-01 | Campo do BI vazio: diz para o escrever e não faz nenhum pedido | Passa |
+| PBI-02 | 15 toques seguidos com o BI errado fazem um só pedido | Passa |
+| PBI-03 | Sem internet, a mensagem fala da ligação e não do BI; depois pode tentar de novo | Passa |
+| PBI-04 | Com o BI certo entra e vê a sua ficha | Passa |
+| FEC-directora | Fechar outra vez um dia já fechado: aviso certo para «directora» | Passa |
+| FEC-director | Fechar outra vez um dia já fechado: aviso certo para «director» | Passa |
+| PBI-05 | Dez BI errados são recusados um a um, e vazio não conta | Passa |
+| PBI-06 | Ao 11.º a conta está presa e o ecrã diz para ir à Secretaria, mesmo com o BI certo | Passa |
+| PBI-07 | O estudante não se solta sozinho: nem na tabela, nem a dar a senha por trocada, nem a entrar de novo | Passa |
+| PBI-10 | Depois de nove erros, o BI certo à décima ainda entra | Passa |
+| PBI-08 | 20 pedidos errados ao mesmo tempo: 10 recusados e 10 já presos | Passa |
+| PBI-09 | A Secretaria não repõe senhas; a Direcção repõe e o estudante entra com o BI certo | Passa |

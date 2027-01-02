@@ -1,5 +1,7 @@
 # O que é preciso para publicar
 
+**v58 publicada a 2 Jan 2027, às 03h46**, com autorização do Director a 1 Jan, 17h51, confirmada às 18h04. Junção `8eefcdc` no `main` (PR 90), Vercel `dpl_6WPxYCexveT7igPqHh1qqBYeNEcU`. Corrige a N-42 a N-44; a base de dados não muda. Cópia externa às 03h45, reposta igual: 20 tabelas, 244 linhas. Conferido: 33 ficheiros servidos iguais ao repositório, entrada e portal abrem sem erros, `docs`, `supabase` e `test` não acessíveis. Por confirmar com a conta verdadeira da Direcção. Regresso: repor a v57, Vercel `dpl_6tYZJAe9Nw4tPaDQg5tfkQEtBpQ9`, sem mexer na base. **Continua com as falhas graves que só a v59 corrige: sem estudantes reais.**
+
 **v57 publicada a 1 Jan 2027, às 17h24**, com autorização do Director às 17h17 e luz verde da Frente 02. Junção `0709f08` no `main` (PR 85), Vercel `dpl_6tYZJAe9Nw4tPaDQg5tfkQEtBpQ9`. Corrige a N-33 a N-41. Conferido: ficheiros servidos iguais ao repositório, entrada e portal sem erros, `docs` e `supabase` não acessíveis. Entrada com a conta verdadeira da Direcção confirmada às 17h36. Regresso: repor a v55, Vercel `dpl_E84FhCHu2CsfGnG62gYav41jX3Eq`, revertendo primeiro a 013 (aplicada às 17h27), porque a v55 mostra botões que ela recusa.
 
 ## v55
@@ -56,7 +58,7 @@ Telemóvel físico, Safari e Edge, impressora, e uma conversa aberta no WhatsApp
 
 ## Limite diário do Vercel
 
-O plano gratuito aceita 100 publicações em 24 horas, e cada envio para um ramo com pré-visualização conta uma. A 1 Jan 2027, às 17h48, o limite foi atingido: o site continua na v57 e não se publica nada novo até o Vercel voltar a aceitar.
+O plano gratuito aceita 100 publicações em 24 horas, e cada envio para um ramo com pré-visualização conta uma. A 1 Jan 2027, às 17h48, o limite foi atingido; o Vercel voltou a aceitar a 2 Jan, às 03h41.
 
 - Antes de juntar ao `main`, confirmar que o ramo central publicou a pré-visualização do último envio. Se não publicou, esperar.
 - Os ramos `fase6/*` e `claude/project-thread-*` deixam de criar pré-visualizações (`vercel.json`), a partir do momento em que recebem este ficheiro.

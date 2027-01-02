@@ -31,7 +31,7 @@
     _forcado: null, // usado pela demonstração
     dados: function () { return P._forcado || (window.MidasUsers ? (D.auth() || {}) : { perfil: "admin", nome: (D.auth() || {}).nome || "Direcção" }); },
     atual: function () { return P.dados().perfil || "secretaria"; },
-    unidade: function () { return P.dados().unidade || ""; },
+    unidade: function () { var u = P.dados().unidade || ""; return u && D.unidadeActual ? D.unidadeActual(u) : u; },
     nome: function () { var d = P.dados(); return d.nome || d.user || ROTULOS[P.atual()] || ""; },
     rotulo: function (p) { return ROTULOS[p || P.atual()] || p || ""; },
     direccao: function () { return ["admin", "directora"].indexOf(P.atual()) >= 0; },
@@ -76,12 +76,13 @@
     sair: function (motivo) {
       if (P._aSair) return;
       P._aSair = true;
+      if (motivo && window.C && window.C.lembrarPerdidos) window.C.lembrarPerdidos();
       P.registarAcesso(motivo || "saída");
       try { localStorage.removeItem(CHAVE_ACT); sessionStorage.removeItem("midas_rascunho_matricula"); sessionStorage.setItem("midas_saida_motivo", motivo || ""); } catch (e) {}
       if (window.MidasDemo) { window.MidasDemo.sair(); return; }
       // A saída só fica no histórico se a base a receber antes de a sessão acabar; sem rede, sai na mesma ao fim de 3 segundos.
       var fim = function () { location.reload(); };
-      Promise.race([Promise.resolve(D.acessoGravado), new Promise(function (ok) { setTimeout(ok, 3000); })]).then(function () {
+      Promise.race([Promise.all([D.acessoGravado, D.gravacoesEmCurso && D.gravacoesEmCurso()]), new Promise(function (ok) { setTimeout(ok, 3000); })]).then(function () {
         return window.Auth && window.Auth.logout && window.Auth.logout();
       }).then(fim, fim);
     },
@@ -94,6 +95,8 @@
       P._vigia = setInterval(function () {
         var app = document.getElementById("app");
         if (!app || app.hidden) { P._toque(); return; } // ecrã de entrada: nada a fechar
+        var rep = D.reposicao && D.reposicao();
+        if (rep && rep.estado === "corre") { P._toque(); return; } // repor uma cópia é actividade: a sessão não a corta a meio
         if (P._parado() >= MINUTOS_INACTIVIDADE) P.sair("sessão encerrada por inactividade");
       }, 20000);
     },
