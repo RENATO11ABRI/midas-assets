@@ -1,5 +1,5 @@
 -- 019 — lista_turma lê o perfil uma vez por pedido, e não uma vez por estudante. Devolve exactamente o mesmo.
--- ESTADO: ensaiada na réplica a 2 Jan 2027. NÃO APLICADA no midas-staging nem na base oficial.
+-- ESTADO: APLICADA na base oficial a 2 Jan 2027 (015 e 016 cerca das 10h25; 017 a 019 às 10h51 e 10h52), com autorização do Director às 10h20.
 -- Com 9.500 estudantes: de 274 ms para 17 ms em cada página (10.929 blocos lidos para 1.337). Reverter: reverter/019_reverter.sql.
 create or replace function public.lista_turma()
 returns table (id text, matricula text, nome text, curso text, periodo text, unidade text, modulo text, turma text, estado text)

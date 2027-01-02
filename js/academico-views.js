@@ -209,7 +209,7 @@
     turma: { tipo: "turma", titulo: "turma", pode: "turmas", defaults: { modulo: "1" },
       campos: [
         { k: "nome", label: "Nome da turma", req: true, help: "Ex.: Enfermagem · Manhã I · Zango 2 · Geração 2026" },
-        { k: "curso", label: "Curso", type: "select", req: true, options: function () { return D.cursosOrdenados().map(function (c) { return c.nome; }); } },
+        { k: "curso", label: "Curso", type: "select", req: true, options: function () { return D.cursosParaEscolher().map(function (c) { return c.nome; }); } },
         { k: "unidade", label: "Unidade", type: "select", req: true, options: function () { return (D.load().unidades || []).filter(function (u) { return !window.MidasPerfil || window.MidasPerfil.daMinhaUnidade(u); }); } },
         { k: "periodo", label: "Horário", type: "select", req: true, options: function () { return (D.load().periodos || []).slice(); } },
         { k: "modulo", label: "Módulo actual", type: "select", req: true, options: function () { return ["1", "2", "3"]; } },

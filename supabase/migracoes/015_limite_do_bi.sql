@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 015 — Limite de tentativas na confirmação do BI, no primeiro acesso do estudante (N-46)
--- ESTADO: POR APLICAR na base oficial. Ensaiada em réplica. Corre depois da 007. Publicar antes a correcção N-45:
+-- ESTADO: APLICADA na base oficial a 2 Jan 2027 (015 e 016 cerca das 10h25; 017 a 019 às 10h51 e 10h52), com autorização do Director às 10h20.
 -- sem ela, carregar várias vezes no botão gasta várias tentativas.
 --
 -- Ao 10.º BI errado a confirmação fica presa, mesmo que depois venha o BI certo. Solta-se quando a Direcção repõe a

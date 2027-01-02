@@ -607,11 +607,18 @@
     if (modoProtegido()) return;
     var op = { kind: "delete", table: table, id: id }, FILA = { fila: true };
     if (!navigator.onLine) { enfileirar(op); return Promise.resolve(FILA); }
-    return porLinha(table, id, op, function () { return sb.from(table).delete().eq("id", id)
+    return porLinha(table, id, op, function () { return sb.from(table).delete().eq("id", id).select("id")
       .then(function (res) {
+        // Sem permissão, a base não dá erro: apaga zero linhas. Só conta como recusa se o registo ainda lá estiver.
+        if (!res.error && res.data && !res.data.length) return sb.from(table).select("id").eq("id", id).then(function (r2) {
+          if (r2.error || !r2.data || !r2.data.length) return;
+          op.recusada = true;
+          if (!calado) { fail("Não foi eliminado: este perfil não tem permissão. Nada mudou.", { message: "sem permissão" }); rehidratarQuentes(true, true); }
+          return { recusada: true, motivo: "sem permissão" };
+        });
         if (!res.error) return;
         // Recusada por uma regra da base (está em uso): não se repete, e o registo volta ao ecrã.
-        if (res.status >= 400 && res.status < 500 && !ehErroAuth(res.error)) { if (!calado) { fail("Não foi eliminado: " + res.error.message, res.error); rehidratarQuentes(true, true); } return { recusada: true, motivo: res.error.message }; }
+        if (res.status >= 400 && res.status < 500 && !ehErroAuth(res.error)) { op.recusada = true; if (!calado) { fail("Não foi eliminado: " + res.error.message, res.error); rehidratarQuentes(true, true); } return { recusada: true, motivo: res.error.message }; }
         enfileirar(op);
         if (ehErroAuth(res.error)) renovarSessao();
         else if (!calado) fail("Não foi possível eliminar online — guardado para nova tentativa.", res.error);
@@ -979,8 +986,12 @@
 
   D.saveEstudante = function (est) { var r = quiet(base.saveEstudante, [est]); gravarFicha(r); return r; };
   D.deleteEstudante = function (id) {
-    var lx = quiet(base.deleteEstudante, [id]); deleteRow("estudantes", id);
-    if (_lixoTabela) { if (lx) upsertRow("lixo", lx); } else pushConfig();
+    var lx = quiet(base.deleteEstudante, [id]);
+    return Promise.resolve(deleteRow("estudantes", id)).then(function (r) {
+      if (r && r.recusada) return r;
+      if (_lixoTabela) { if (lx) upsertRow("lixo", lx); } else pushConfig();
+      return r;
+    });
   };
 
   // Novo = inserção. Já existente = actualização simples: a base diz se recusou (confirmar,

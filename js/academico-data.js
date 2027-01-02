@@ -366,6 +366,13 @@
     var l = [];
     itens.forEach(function (it) {
       var t = (it.categoria || "") + " " + (it.emolumento || ""), artigo = D.artigoDoEmolumento(t), v = Number(it.valorPago) || 0;
+      if (tipoDaLinha(t) === "inscricao") {
+        var chI = ["inscri", "matricula"], cu = est.curso ? D.cursoByNome(est.curso) : null;
+        var precoI = D.precoArtigo("Inscrição", est, { desde: primeiroPagamento(est, chI) || (est.dataMatricula ? String(est.dataMatricula).slice(0, 10) + "T23:59:59" : "") }).valor + (Number(cu && cu.valorMatricula) || 0);
+        var fi = precoI - (est.id ? jaPago(est, chI) : 0) - v;
+        if (fi > 0.005) l.push("Faltam " + fi.toLocaleString("pt-PT") + " Kz para pagar a inscrição por completo.");
+        return;
+      }
       if (tipoDaLinha(t) !== "extra" || !artigo) return;
       var uma = UMA_VEZ.indexOf(artigo) >= 0, ch = [D._normNome(artigo)], preco = D.precoArtigo(artigo, est, { desde: uma ? primeiroPagamento(est, ch) : "" }).valor;
       var falta = uma ? preco - jaPago(est, ch) - v : preco > 0 && v < preco ? preco - v : 0;

@@ -72,7 +72,7 @@
       '<div class="toolbar crm-filtros">' +
         '<div class="search-box"><input id="crmBusca" placeholder="Pesquisar por nome ou telefone…"></div>' +
         '<select id="crmFEstado"><option value="">Todos os estados</option>' + U.optionList(D.estadosLead()) + "</select>" +
-        '<select id="crmFCurso"><option value="">Todos os cursos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select>" +
+        '<select id="crmFCurso"><option value="">Todos os cursos</option>' + U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select>" +
         '<select id="crmFPeriodo"><option value="">Todos os períodos</option>' + U.optionList(db.periodos || []) + "</select>" +
         '<select id="crmFResp"><option value="">Todos os responsáveis</option>' + U.optionList(db.funcionarios || []) + "</select>" +
         '<select id="crmFOrigem"><option value="">Todas as origens</option>' + U.optionList(D.origensLead()) + "</select>" +
@@ -311,7 +311,7 @@
     var db = D.db();
     var estadoOpts = U.optionList(D.estadosLead(), l.estado || "Novo Lead");
     var respOpts = '<option value="">—</option>' + U.optionList(db.funcionarios || [], l.responsavel || "");
-    var cursoOpts = '<option value="">—</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; }), l.curso || "");
+    var cursoOpts = '<option value="">—</option>' + U.optionList(D.cursosParaEscolher(l.curso).map(function (c) { return c.nome; }), l.curso || "");
     var periodoOpts = '<option value="">—</option>' + U.optionList(db.periodos || [], l.periodo || "");
     var origemOpts = '<option value="">—</option>' + U.optionList(D.origensLead(), l.origem || "");
 

@@ -42,6 +42,7 @@
     var resumo = itens ? (itens.length === 1 ? itens[0].emolumento : itens.map(function (it) { return it.emolumento; }).join(" + ")) : (extra.emolumento || "Outros");
     var novo = { estudanteId: est.id, valorPago: valor, emolumento: resumo, mesReferencia: extra.mesReferencia || "", formaPagamento: extra.formaPagamento || "",
       data: extra.data || D.now(), chaveOperacao: extra.chaveOperacao || "", referencia: extra.referencia || "" };
+    if (valor > 0 && !novo.formaPagamento) return Promise.reject(new Error("Indique a forma de pagamento."));
     var erroV = D.erroValorArtigo && est && est.id ? D.erroValorArtigo(est, itens || [{ emolumentoId: extra.emolumentoId, emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }]) : "";
     if (erroV) return Promise.reject(new Error(erroV));
     var parte = D.faltaNoArtigo && !extra.emPartes && est && est.id ? D.faltaNoArtigo(est, itens || [{ emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }]) : "";
@@ -264,14 +265,14 @@
         cartao("Últimos movimentos", tabela(["Data", "Artigo", "Unidade", "Movimento", "Qtd.", "Motivo", "Registou"], ult, "Sem movimentos.") + U.avisoCorte(40, meusMovs.length, "O stock conta todos."));
     },
     precos: function () {
-      var l = D.cursosOrdenados().map(function (c) {
+      var l = D.cursosParaEscolher().map(function (c) {
         var pc = F.precoDoCurso(c).porConfigurar;
         return [U.esc(c.nome) + '<div class="help">' + U.esc(c.duracao || "") + "</div>", '<span class="num">' + (Number(c.valorInscricao) > 0 ? kz(c.valorInscricao) : "—") + "</span>",
           pc ? badge("Preço por configurar", "err") : '<span class="num">' + kz(c.valorMensalidade) + "</span>",
           '<span class="num">' + (Number(c.precoPraticas) > 0 ? kz(c.precoPraticas) : "—") + "</span>", '<span class="num">' + (Number(c.precoEstagio) > 0 ? kz(c.precoEstagio) : "—") + "</span>",
           U.esc(c.vigenteDesde ? (U.dataPT ? U.dataPT(c.vigenteDesde) : c.vigenteDesde) : "—") + '<div class="help">' + (c.historicoPrecos || []).length + " alterações</div>", P.direccao() ? btn("Definir", "preco", c.id) : ""];
       });
-      var n = D.cursos().filter(function (c) { return F.precoDoCurso(c).porConfigurar; }).length;
+      var n = D.cursosParaEscolher().filter(function (c) { return F.precoDoCurso(c).porConfigurar; }).length;
       return (n ? '<p class="fin-alerta">' + n + " cursos estão com «Preço por configurar». Enquanto assim estiverem, o sistema não gera mensalidades nem aceita o seu pagamento.</p>" : "") +
         cartao("Preços por curso (configuração central)", tabela(["Curso", "Inscrição", "Mensalidade base", "Práticas", "Estágio", "Em vigor desde", ""], l, "Sem cursos.")) +
         (V.tabelaPrecosHTML ? V.tabelaPrecosHTML() : "");

@@ -188,3 +188,24 @@ test("quem confirma vê o pagamento que não bate com a tabela", () => {
   assert.strictEqual(D.avisoValor(p), "");
   assert.match(D.avisoValor(g({ emolumento: "Estágio Preliminar", categoria: "Estágio Preliminar", valorPago: 500 })), /preço oficial/);
 });
+
+test("inscrição abaixo do preço fica assinalada a quem recebe e a quem confirma", () => {
+  papel("admin");
+  const nova = { curso: enf.nome, unidade: "Cazenga", dataMatricula: dia(0) }, it = (v) => [{ emolumento: "Inscrição", categoria: "Inscrição", valorPago: v }];
+  const preco = D.precoArtigo("Inscrição", nova).valor;
+  assert.match(D.faltaNoArtigo(nova, it(preco - 5000)), /Faltam 5.?000 Kz para pagar a inscrição/);
+  assert.strictEqual(D.faltaNoArtigo(nova, it(preco)), "");
+  const e = novoEst({ nome: "TESTE inscrição", unidade: "Cazenga", dataMatricula: dia(0) });
+  const p = D.savePagamento({ estudanteId: e.id, estudanteNome: e.nome, data: D.now(), confirmado: false, emolumento: "Inscrição", categoria: "Inscrição", valorPago: 1000 });
+  assert.match(D.avisoValor(p), /Faltam/);
+  assert.strictEqual(D.faltaNoArtigo(e, it(preco - 1000)), "");
+});
+
+test("curso inactivo sai das listas de escolha, salvo se ainda tiver estudantes", () => {
+  papel("admin");
+  const c = D.saveCurso({ nome: "TESTE inactivo", tipo: "Premium", duracao: "4 meses", estado: "inativo" }), tem = (m) => D.cursosParaEscolher(m).some((x) => x.nome === c.nome);
+  assert.strictEqual(tem(), false);
+  assert.strictEqual(tem(c.nome), true);
+  novoEst({ curso: c.nome });
+  assert.strictEqual(tem(), true);
+});

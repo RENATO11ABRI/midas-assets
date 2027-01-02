@@ -9,6 +9,7 @@ O Director-Geral tem acesso a todos os ecrãs. Este manual trata do que é próp
 | Tarefa | Director-Geral | Directora Administrativa |
 | Criar contas, mudar perfis e redefinir palavras-passe da equipa | Sim | Não |
 | Consultar a auditoria (quem mudou o quê) | Sim | Não |
+| Eliminar um fecho de caixa guardado | Sim | Não |
 | Definir preços, bolsas e descontos | Sim | Sim |
 | Confirmar pagamentos e fechar o caixa | Sim | Sim |
 | Autorizar devoluções e pagar bónus de indicação | Sim | Sim |
@@ -43,7 +44,7 @@ O Director-Geral tem acesso a todos os ecrãs. Este manual trata do que é próp
 
 - **Recebido hoje, no mês e no ano** só conta os pagamentos que a Direcção já confirmou.
 - **Em formação, com dívida** é o número de estudantes activos com valores vencidos.
-- Mais abaixo estão a receita por mês, por curso e por forma de pagamento.
+- Mais abaixo estão a receita por mês, por curso e por forma de pagamento. Com muitos cursos, os mais pequenos aparecem somados em «Outros cursos».
 
 # Alertas
 
@@ -57,7 +58,7 @@ O número vermelho ao lado de **Operação**, no menu, avisa que há alertas por
 
 1. Abra **Configurações › Utilizadores**.
 2. Escreva o nome da pessoa e o número de telefone, que serve de utilizador.
-3. Escreva uma senha provisória e escolha o **Perfil**.
+3. Escreva uma senha provisória, com 8 ou mais caracteres, letras e números, e escolha o **Perfil**.
 4. Carregue em **Criar utilizador**.
 5. Na lista, mais abaixo, escolha a **Unidade** da pessoa. A Secretaria só trabalha na unidade que aqui ficar.
 6. Entregue a senha em mão.
@@ -106,6 +107,20 @@ Enquanto um curso estiver com «Preço por configurar», o sistema não gera men
 
 {{_precos}}
 
+# Mudar nomes sem perder o histórico
+
+[dg-unidade-nome|Mudar o nome de uma unidade passa os estudantes e as turmas de uma só vez.|62]
+
+| O que quer mudar | Onde | O que acontece |
+| Nome de um curso | **Cursos › Editar** | Os estudantes passam para o nome novo, com as mesmas dívidas |
+| Nome de uma unidade | **Configurações › Listas › Mudar nome** | Estudantes, turmas e contas passam para o nome novo |
+| Nome de uma disciplina | **Operação › Disciplinas › Editar** | As notas, as provas e o horário vão com ela |
+| Nome de uma turma | **Académico e Estágios › Turmas › Editar** | As aulas, as notas e as presenças ficam ligadas à turma |
+
+Os recibos e os fechos já emitidos guardam o nome que tinham na altura.
+
+Um curso, uma unidade ou uma turma com histórico não se elimina. Ao tentar eliminar um curso com estudantes, o sistema oferece **Passar a inactivo**: deixa de aceitar matrículas e guarda tudo.
+
 # Controlar o dinheiro
 
 [dg-caixa|Entradas, saídas e saldo por unidade, entre duas datas à escolha.]
@@ -115,7 +130,8 @@ Em **Finanças e Stock › Caixa**, escolha as datas e a unidade. A lista de mov
 | Se vir | Significa | Faça |
 | «Conferência geral: 0 Kz de diferença» | As contas batem | Nada |
 | Um valor em «Por confirmar» | Há pagamentos que a Direcção ainda não viu | Confirme com o extracto do banco à frente |
-| Uma diferença acima de 0 Kz | Há um erro por explicar | Não feche o caixa até saber a razão |
+| «0 Kz de diferença, com recibos por rever» | O dinheiro bate, mas há pagamentos sem número ou recibos repetidos. O ecrã diz quantos | Veja quais são e peça ao apoio técnico que os corrija |
+| «Há diferenças» | Há um erro por explicar | Não feche o caixa até saber a razão |
 
 ## Autorizar uma devolução
 
@@ -161,9 +177,9 @@ O relatório sai em PDF, Word, Excel ou CSV. Os mais úteis para si são «Recei
 
 | Botão | Porquê |
 | Configurações › Dados › **Repor dados de fábrica** | Limpa a cópia deste computador. Não resolve avarias. |
-| Configurações › Dados › **Importar backup** | Mistura um ficheiro antigo com os dados actuais. |
+| Configurações › Dados › **Importar backup** | Mistura um ficheiro antigo com os dados actuais. Use-o só para recuperar dados, como explica o Manual de Recuperação. |
 | Utilizadores › **Eliminar** | Use «Desativar». |
-| Fecho de Caixa › **Eliminar** | Reabre um dia já conferido. Só com motivo escrito. |
+| Fecho de Caixa › **Eliminar** | Reabre um dia já conferido. Só você tem este botão. Use-o apenas com motivo escrito, e feche o dia outra vez logo a seguir. |
 | Confirmar pagamentos › **Desligar confirmação obrigatória** | Tira o controlo sobre o dinheiro que entra. |
 
 {{_contactos}}

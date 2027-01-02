@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 018 — A base recusa preços acima da tabela (N-52d) e estágios por pagar (N-57b), também num pedido directo.
--- ESTADO: ensaiada na réplica a 2 Jan 2027. NÃO APLICADA na base oficial (exige a v59 publicada e a autorização do Director).
+-- ESTADO: APLICADA na base oficial a 2 Jan 2027 (015 e 016 cerca das 10h25; 017 a 019 às 10h51 e 10h52), com autorização do Director às 10h20.
 --
 -- Precisa da 011 (contas aa_*) e da 017. As regras são as do ecrã, em js/academico-data.js (D.erroValorArtigo e
 -- D.avaliarColocacao), js/precos.js e js/regras.js: quem mudar uma muda a outra. Paridade: supabase/testes/018_paridade.mjs.

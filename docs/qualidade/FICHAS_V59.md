@@ -1,7 +1,7 @@
 # Fichas das falhas da versão 59
 
-Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; o estado final é o que a Frente 02 confirmou até 2 Jan 2027, 08h30.
-«Confirmada» quer dizer que passou na equipa de testes, no ambiente indicado. **Nenhuma correcção da v59 está no site publicado.**
+Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; o estado final é o que a Frente 02 confirmou até 2 Jan 2027, 10h20.
+«Confirmada» quer dizer que passou na equipa de testes, no ambiente indicado. **A v59 está publicada desde 2 Jan 2027, 10h22, com 015 a 019 na base oficial.**
 Limite da 018: a Direcção, num pedido directo à base com um número inventado ou marcado como importado, passa sem conferência de preço; é assim que se repõem cópias e se importa histórico.
 Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5» é a versão 59 antes das correcções. «v57» é o código publicado.
 
@@ -224,7 +224,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: 0 estudantes na turma e 14 fichas com ela |
 | Evidência posterior | Importação de 1.200 estudantes e de 600 pagamentos com a resposta perdida a meio: nada em falta nem repetido, 20 dias fechados. Navegador fechado a meio: o lote aparece «Incompleto» e retira-se por inteiro. Turma com a resposta perdida: ecrã igual à base |
 | Teste de regressão | `supabase/testes/017_interrupcoes.sh`; ensaio de interrupção |
-| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica, com interrupções; pela internet, uma vez em ddc895d, falta a segunda |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica, com interrupções; pela internet, duas vezes em ddc895d |
 
 ## N-65
 
@@ -495,8 +495,75 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Gravidade | Grave com muitos dados: pode deixar todas as Secretarias sem sistema. Hoje, com zero estudantes, não tem efeito |
 | Responsável | Frente 01 e 03 |
 | Causa | Cada página aberta relê todos os estudantes, pagamentos e registos a cada 90 segundos e sempre que se volta à janela. O plano gratuito do Supabase dá 5 GB de saída por mês à organização inteira (base oficial e midas-staging juntas) e uma máquina partilhada. Passado o limite, o serviço pode recusar todos os pedidos (402) |
-| Correcção | Por fazer. Duas saídas: ler só o que mudou desde a última leitura, ou um plano pago, que só a Direcção decide. A 019 alivia uma parte, a lista da turma |
+| Correcção | Fora da v59, no PR 105: o ecrã lê só o que mudou (migração 020). Pronta em laboratório, por validar pela Frente 02. Cada entrada continua a ler tudo uma vez, por isso a resistência da máquina gratuita tem de ser medida outra vez. A outra saída é um plano pago, que só a Direcção decide |
 | Evidência anterior | Frente 02: a midas-staging parou duas vezes a 2 Jan, com 9.500 a 13.500 estudantes e poucas pessoas; a causa exacta não está confirmada. Conta da Frente 01: 10.000 pagamentos fazem cerca de 6 MB por leitura, 0,35 MB comprimidos no laboratório, com dados repetitivos. Um computador aberto 8 horas por dia, 22 dias, faz cerca de 7.000 leituras: pelo menos 2,5 GB por mês. Dois computadores esgotam os 5 GB. O consumo verdadeiro não foi medido; vê-se no painel do Supabase |
 | Evidência posterior | Nenhuma |
 | Teste de regressão | Por criar: consumo de um dia de trabalho com 500 estudantes e 10.000 pagamentos |
 | Estado final | Aberta. O código é igual na v57, na v58 e na v59. Tem de ficar resolvida antes dos estudantes reais |
+
+As fichas seguintes vêm do teste do Director à v59 publicada, a 2 Jan 2027. Existem na v59. As correcções estão na próxima versão, por publicar.
+
+## N-86
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o dinheiro entrava no recibo sem dizer por onde veio, e o fecho de caixa por forma de pagamento não o atribuía |
+| Responsável | Frente 01 |
+| Causa | Na Nova Matrícula a forma de pagamento era facultativa e a operação de pagamento não a exigia |
+| Correcção | O ecrã recusa antes de gravar a ficha; a operação de pagamento recusa em qualquer ecrã. A base ainda não o exige |
+| Evidência anterior | Teste do Director à v59: 17.500 Kz sem forma, com recibo |
+| Evidência posterior | Laboratório: recusa sem gravar nada; com a forma, uma ficha e um pagamento |
+| Teste de regressão | `t_dir60` 86a a 86c, no laboratório da Frente 01 |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-87
+
+| Campo | |
+|---|---|
+| Gravidade | Média: uma inscrição incompleta passava sem ninguém ser avisado |
+| Responsável | Frente 01 |
+| Causa | O aviso de pagamento em partes não incluía a inscrição |
+| Correcção | Quem recebe é avisado do que falta e tem de confirmar; quem confirma vê o mesmo aviso. Recusar de todo depende de confirmação do Director |
+| Evidência anterior | Teste do Director à v59: 1.000 e 5.000 Kz aceites sem aviso |
+| Evidência posterior | Laboratório: 5.000 Kz não grava ao primeiro toque, e a Direcção vê «Faltam 12.500 Kz» |
+| Teste de regressão | `test/precos-app.test.js`; `t_dir60` 87a a 87c |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-88
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o sistema dizia que tinha eliminado e não tinha. Nenhum dado se perdia |
+| Responsável | Frente 01 |
+| Causa | A base, sem permissão, apaga zero linhas e não dá erro; o ecrã não conferia e mostrava o botão a quem não pode |
+| Correcção | Só a Direcção vê o botão. «Eliminado» só aparece depois de a base confirmar; numa recusa, a ficha volta ao ecrã |
+| Evidência anterior | Teste do Director à v59, com a conta da Secretaria |
+| Evidência posterior | Laboratório: pedido forçado pela Secretaria é recusado, com aviso, e a ficha volta; a Direcção elimina |
+| Teste de regressão | `t_dir60` 88a a 88c |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-89
+
+| Campo | |
+|---|---|
+| Gravidade | Média: não toca em dados, mas está à vista do público e prejudica a imagem |
+| Responsável | Frente 01 |
+| Causa | `escola.html` foi publicada como rascunho, com espaços por preencher, cursos e horários que o Midas não tem. A pré-matrícula aceitava letras no telefone e oferecia «Noite» |
+| Correcção | Retirados o texto interno, os espaços vazios, os cursos e a noite. O botão de WhatsApp só aparece quando houver número. A pré-matrícula valida o telefone e só oferece os quatro cursos. A função `lead-submit` também valida; falta instalá-la na base oficial |
+| Evidência anterior | Teste do Director à v59; confirmado nas páginas servidas a 2 Jan |
+| Evidência posterior | Páginas abertas a 1280 e a 390 pontos; letras no telefone recusadas |
+| Teste de regressão | Por criar |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-90
+
+| Campo | |
+|---|---|
+| Gravidade | Baixa: listas compridas com cursos que já não se vendem |
+| Responsável | Frente 01 |
+| Causa | Sete ecrãs e os filtros mostravam também os cursos inactivos |
+| Correcção | As listas mostram os activos e os inactivos que ainda tenham estudantes ou registos |
+| Evidência anterior | Leitura do código pela Frente 03, a 2 Jan |
+| Evidência posterior | `node --test`: 179 passam |
+| Teste de regressão | `test/precos-app.test.js` |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
