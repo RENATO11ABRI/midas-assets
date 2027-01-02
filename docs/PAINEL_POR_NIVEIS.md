@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 2 Jan 2027, 08h30, pela Frente 01, depois dos ensaios finais da Frente 02 em ddc895d.
+Actualizado a 2 Jan 2027, 10h20, pela Frente 01, depois dos ensaios finais da Frente 02 em ddc895d.
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.
