@@ -567,3 +567,16 @@ As fichas seguintes vêm do teste do Director à v59 publicada, a 2 Jan 2027. Ex
 | Evidência posterior | `node --test`: 179 passam |
 | Teste de regressão | `test/precos-app.test.js` |
 | Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-91
+
+| Campo | |
+|---|---|
+| Gravidade | Baixa: só muda a ordem das listas entre linhas com a mesma data. Contas e relatórios ficam iguais. Nunca foi publicada |
+| Responsável | Frente 01 |
+| Causa | Na leitura só do que mudou (PR 105), uma ficha que saía da unidade e voltava era junta no fim da lista |
+| Correcção | Quando volta uma linha antiga, o ecrã pede a ordem à base e arruma a lista. Uma ficha nova não custa pedidos a mais. Muda a 020 e o js, no PR 105 |
+| Evidência anterior | LI-16 da Frente 02, na réplica |
+| Evidência posterior | Laboratório: 16 de 16; a ordem é igual à de quem lê tudo |
+| Teste de regressão | LI-16, na Frente 02 |
+| Estado final | Corrigida em laboratório. Por repetir pela Frente 02 e por publicar |
