@@ -32,7 +32,7 @@ Basta faltar uma para não se começar.
 | 6 | Guardar turma, importar e mudar um nome no site publicado, com a conta verdadeira | Direcção e Frente 01 | Por fazer |
 | 7 | Cópia externa a correr sozinha três noites seguidas, ou uma pessoa nomeada para a pedir todos os dias | Frente 03; Director | O horário automático falhou |
 | 8 | Ensaio no computador, telemóvel, impressora e Internet do Zango 2 | Secretaria e Frente 02 | Por fazer |
-| 9 | Acesso diário ao extracto do banco e ao fecho do TPA | Directora Administrativa | Por confirmar |
+| 9 | Acesso diário ao extracto do banco e ao fecho do TPA do Zango 2 | Directora Administrativa | Aceite pelo Director a 2 Jan, 12h42. Falta experimentar o acesso antes do primeiro dia |
 | 10 | Parecer do contabilista sobre a numeração dos recibos | Director | Pendente. O Director decidiu activar antes; convém tê-lo antes do primeiro recibo verdadeiro |
 | 11 | Autorização dos estudantes para tratar os dados pessoais, com texto visto por um jurista | Director | Por confirmar |
 | 12 | Ordem expressa para usar estudantes reais no Zango 2 | Director-Geral | Não dada |
