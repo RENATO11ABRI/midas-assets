@@ -403,6 +403,52 @@ Duas versões: **44ff57a** (018 e N-82) e **ddc895d** (mais a N-83 e a N-84). S�
 
 Antes de haver milhares de estudantes reais, esta medição tem de ser repetida. A base oficial também está no plano gratuito.
 
+## N-85: ler só o que mudou (020 e PR 105, 2 Jan 2027, 7a318a9)
+
+Só na réplica, fora da v59 publicada. Nada correu pela internet. Cada conjunto correu numa base nova.
+
+| Conjunto | Com a 020 |
+|---|---|
+| Base de dados, com sessões reais | 136 a 138, sem falhas |
+| Volume (500 estudantes, 10.000 pagamentos) | 12 de 12; 47.115.000 Kz iguais |
+| Interrupções, com corte de energia na base | 22 de 22 |
+| Estabilidade | 34 de 34 |
+| Importação | 22 de 22 |
+| Erros humanos e falhas de internet | 17 de 17 |
+| Módulos | 27 de 27 |
+| Duas sessões | 36 de 36 (1) |
+| Reposição de cópias | 7 de 7 (1) |
+| Operação | 57 de 57 |
+| Operação numa base **sem** a 020 (lê tudo, como hoje) | 57 de 57 |
+| Ataques à cópia local, `testes-leitura-incremental.mjs` | 19 de 20; a LI-16 falha |
+
+(1) Na primeira volta, 31 de 36 e 6 de 7. A causa era o ensaio: escolhia o emolumento pela posição na lista, que muda em cada base nova, e esperava que faltassem linhas quando já estavam todas gravadas. Corrigido e repetido.
+
+**Ataques.** Cada ecrã é comparado, tabela a tabela, com uma entrada nova que lê tudo à maneira antiga: eliminar, transferir e voltar, mil fichas de uma vez, mudar a unidade ou o perfil de quem está ligado, desactivar, dois separadores, quatro cortes a meio, transacção lenta, alteração própria a caminho, trocar de pessoa no mesmo navegador, professor, delegado e coordenação, repor uma cópia. No ensaio ao acaso, 9.987 gravações, 718 leituras e 297 cortes: 36 comparações, 0 diferenças. Quem não tem perfil activo não lê nada por `mudancas_desde`, `ids_visiveis` e `tabelas_mudadas`.
+Ficam fora da comparação o histórico de acessos, que cresce com cada entrada do próprio ensaio, e os modelos de mensagem locais de quem não lê essa tabela.
+
+**LI-16, por corrigir (baixa, só apresentação).** Uma ficha que sai da unidade e volta fica no fim da cópia local. Entre linhas com a mesma data, as listas aparecem por outra ordem até a pessoa voltar a entrar: painel, estudantes, pagamentos, recibos, devedores, operação, MIDAS 2026 e relatórios. Não falta nem sobra nenhuma linha. `testes-ordem.mjs` entrega as linhas ao contrário e baralhadas: a conta de cada estudante, a dívida e os 16 relatórios dão o mesmo.
+
+**Consumo de um dia de trabalho** (`testes-consumo.mjs`): 1 entrada, 320 actualizações, 40 regressos à janela e 150 gravações. Mês de 22 dias, um computador.
+
+| | Direcção, sem a 020 | Direcção, com | Secretaria, sem | Secretaria, com |
+|---|---|---|---|---|
+| Entrada, comprimida | 269 KB | 384 KB | 81 KB | 120 KB |
+| Entrada, sem compressão | 5,70 MB | 6,30 MB | 1,85 MB | 2,05 MB |
+| Actualização sem mudanças, sem compressão | 5,70 MB | 478 bytes | 1,85 MB | 155 bytes |
+| Dia, comprimido | 96,9 MB | 0,46 MB | 29,1 MB | 0,20 MB |
+| Mês, comprimido | 2,13 GB | 0,010 GB | 0,64 GB | 0,004 GB |
+| Mês, sem compressão | 45,3 GB | 0,14 GB | 14,7 GB | 0,05 GB |
+
+No fim do dia, o número de estudantes e de pagamentos no ecrã era igual ao da base.
+
+**Limites desta medida:**
+- A entrada fica cerca de 45% maior, comprimida, por causa das colunas de controlo. Com a 020, é ela que pesa: cada vez que se recarrega a página gasta-se outra entrada.
+- «Sem a 020» mediu-se em algumas actualizações e multiplicou-se pelo dia; «com a 020» correu o dia inteiro, acelerado.
+- Os dados fictícios repetem-se muito e comprimem melhor do que os reais. O valor verdadeiro fica entre as linhas comprimida e sem compressão.
+- Não conta fotografias, documentos, cabeçalhos nem as cópias externas.
+- O consumo verdadeiro só se confirma no painel do Supabase, depois de publicada.
+
 ## Nível 5: proposta para a v59 (ddc895d)
 
 Mesmo critério: passou pela internet com os perfis reais e também na réplica. **38 de 44**, se a Frente 01 aceitar. Substitui a proposta do f69d4f0, abaixo. Na v58 publicada continuam 17.
