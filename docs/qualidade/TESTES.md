@@ -273,3 +273,100 @@ Código ad80cf9 e, para a N-72 e a N-73, 1db97e2, com as migrações 016 e 017. 
 - **70.000 pagamentos:** contas e relatórios sem diferença. O relatório de pagamentos demora 5,5 s, acima do limite de 5 s, e o carregamento em dois computadores 16,6 s. Cortado pelo tempo limite do ensaio: faltaram a VOL-10 e metade da VOL-11.
 
 O «antes», no código publicado (v57) sobre a mesma base: falham N-65, N-66a, N-66c, N-66d, N-67, N-69b, N-70 e N-71. A N-68 não se reproduziu. N-66b e N-69 não têm «antes» válido, porque o guião chama funções que a v57 não tem.
+
+## v59: repetição na versão com as correcções N-74 a N-77 (1 Jan 2027, 2b55654)
+
+Réplica, só dados fictícios. Corrido neste commit, salvo indicação.
+
+| Ensaio | Resultado | Passagens |
+|---|---|---|
+| `testes-base.mjs` | 138 de 138 (136 numa das bases) | 4 |
+| `testes-volume.mjs`, 500 estudantes e 10.000 pagamentos | 12 de 12; 47.115.000 Kz iguais depois de dez alterações | 2 |
+| `testes-duas-sessoes.mjs`, N-65 a N-71 e N-75 | 26 de 26 | 1, mais 1 no 4019cf0 |
+| `testes-duas-sessoes.mjs`, N-76 a N-76e | 5 de 5 com fecho normal e 5 de 5 com fecho brusco | 1, mais 2 no 4019cf0 |
+| `testes-duas-sessoes.mjs`, N-77 | passa | 2 |
+| `testes-interrupcoes.mjs` | 21 de 21; a INT-3b (energia) passa, corrida à parte | 1, mais 1 no 4019cf0 |
+| `testes-estabilidade.mjs` | 32 de 34; falham N-52d e N-57b, limites declarados | 1, mais 2 no 4019cf0, das quais uma com 32 provas |
+| `testes-semana.mjs`, sete dias | 121 de 122, 0 Kz de diferença; a D1-05 falhou por causa do guião; acertado, o dia 1 passa 21 de 21 | 1 |
+| Conjuntos antigos: módulos 27, importação 21, erros 17, operação 57, navegador 23, numeração 20, simultâneo 9, sessão 7, turmas 5 | sem falhas | 1 |
+| Bolsas e relatórios 15, contas 7, saídas 6 | sem falhas | 1, mais 1 no 4019cf0 |
+
+- **N-76, grave, corrigida:** com internet lenta, fechar a página depois de «guardadas» perdia a gravação a caminho, sem aviso. Aconteceu também sem corte simulado, na N-71 pela internet. O N-76d cobre a anulação de um pagamento; o N-76e, a mesma nota gravada duas vezes.
+- **N-77, média, corrigida:** um pagamento feito sem internet e recusado depois dava um aviso sem nome, valor nem motivo, e a Secretaria não podia abrir a lista das falhas.
+- **N-52e (teste obrigatório 6):** a base recusa à Secretaria um desconto na ficha, ao criar, ao alterar e por `fundir_estudante`.
+- **N-56b (teste obrigatório 8):** uma colocação paga aparece igual nos dois menus, na Direcção e na coordenação, e a mudança de estado também.
+- **Entrada lenta:** no `midas-staging`, com cerca de 6.000 fichas, entrar demora de 4,5 a 9 s. As fichas vêm em páginas de 1.000, uma atrás da outra: cerca de meio segundo por cada 1.000.
+
+Falhas que eram do guião e não do sistema, para quem repetir: esperas fixas com internet lenta (N-66d, N-67, N-68a, N-71, IMP-18); leitura só das primeiras 1.000 linhas da base (REC-01, REC-02, REL); BI sem o zero à esquerda a certas horas (semana); contacto procurado por um id que o sistema substitui (N-76b); avisos novos sem resposta do guião (NOT-02, RED-01, D1-05).
+
+## v59: repetição completa no f69d4f0 (2 Jan 2027, das 02h00 às 03h45 UTC)
+
+Inclui as correcções N-78, N-79 e N-80. Só dados fictícios. Na internet, a base `midas-staging` tinha 8.872 estudantes. O caixa do Zango 2 já estava fechado nesse dia, por isso os ensaios com pagamentos correram em Viana (`local/trocar-unidade.sh`).
+
+| Ensaio | Réplica | Internet |
+|---|---|---|
+| `testes-base.mjs` | 138 de 138 (136 em algumas bases) | não se aplica |
+| `testes-volume.mjs`, 500 e 10.000 | 12 de 12; 47.115.000 Kz iguais depois de dez alterações | só no 2b55654, com 200 e 2.000: 18.865.000 Kz iguais |
+| `testes-reposicao.mjs` | 7 de 7 | 13.052 linhas: 13,7 s sem diferenças e 20,7 s com 8.161 fichas a acertar |
+| `testes-interrupcoes.mjs` | 22 de 22, com corte de energia | 8 de 8 (INT-1, 2, 4, 6c e 8) |
+| `testes-duas-sessoes.mjs` | 36 de 36, em duas partes | 25 de 25, em duas partes; N-77 4 de 4; N-65 e N-76 6 de 6 |
+| `testes-estabilidade.mjs` | 32 de 34 | 32 de 34, somando duas corridas |
+| `testes-modulos.mjs` | 27 de 27 | 26 de 27; a CON-02 assinala três contas de ensaio |
+| `testes-importacao-operacao.mjs` | 22 de 22 | 22 de 22; a IMP-22 foi repetida duas vezes depois de acertar o guião |
+| `testes-operacao-sessoes.mjs` | 57 de 57 | 56 de 57; a DEL-01 confirmada depois no ecrã, duas vezes |
+| `testes-erros.mjs` | 17 de 17 | 17 de 17 |
+| `testes-navegador.mjs` | 23 de 23 | passa tudo, menos «Devedores» no telemóvel (N-81) |
+| `testes-turmas.mjs`, `testes-contas.mjs`, `testes-saida.mjs` | turmas 5 de 5 | 5, 7 e 6, sem falhas |
+| `testes-portal-bi.mjs` | só no 2b55654 | 13 de 13 |
+| `testes-bolsas-relatorios.mjs` | 15 de 15, sobre 10.000 pagamentos | 15 de 15 |
+| `testes-semana.mjs`, sete dias | 122 de 122, 0 Kz de diferença | só na v57 |
+
+Receitas do mês, por forma de pagamento, por unidade e por curso, pela internet: o TOTAL é igual à base nos dois períodos lidos (77.776 Kz e 57.731.785 Kz).
+
+**Falhas novas:**
+
+| N.º | Gravidade | O quê | Estado |
+|---|---|---|---|
+| N-78 | Média | «Receita por curso» mostrava só os oito maiores, sem o dizer | Corrigida e confirmada |
+| N-79 | Média | Um segundo ficheiro escolhido durante uma importação era ignorado sem aviso | Corrigida e confirmada |
+| N-80 | Grave | Repor uma cópia dizia que tinha acabado antes de acabar; interrompida, deixava a base a meio sem aviso. Também na v57 e na v58 | Corrigida e confirmada |
+| N-81 | Média | No telemóvel, «Devedores» desenha todas as linhas: 479 devedores 0,8 s, 979 3,1 s, 1.979 18,3 s, e sem resposta em 4 minutos com 8.872 fichas. O código é igual na v58 publicada. Não perde dados | Aberta no f69d4f0 |
+
+**Limites ainda abertos:** N-52d (a base aceita 90.000 Kz por um artigo de 35.000 Kz num pedido directo) e N-57b (a base aceita uma colocação sem pagamento, só da Direcção).
+
+**Resultados que pareciam bons ou maus e não eram:**
+
+- Estabilidade, 1.ª corrida pela internet, 33 de 34: a N-52d «passou» porque o dia do Zango 2 estava fechado. Repetida com a unidade certa, falha, como se esperava. Na repetição, a N-56b falhou porque paga no Zango 2; na 1.ª corrida passou.
+- CON-02: três contas têm devoluções de ensaio sem recibo de origem, feitas antes de o campo ser obrigatório. A diferença é de 0 Kz e o ecrã diz «Conta a conferir».
+- DEL-01: o guião lia o ecrã antes de a base responder. Nesse intervalo o ecrã diz que está a perguntar e não deixa marcar «Presente».
+- BOL-02: o guião supunha 12.500 Kz; outro ensaio tinha mudado a mensalidade deste curso fictício para 11.111 Kz.
+- Semana, 1.ª corrida: o guião gerou telefones de oito dígitos e o sistema recusou-os.
+
+## Nível 5: proposta para a v59 (f69d4f0)
+
+O critério é o mesmo. Só conta o que passou pela internet com os perfis reais e também na réplica. **34 de 44**, se a Frente 01 aceitar. Na v58, a publicada, continuam **17 de 44**, porque as correcções só existem na v59.
+
+- **Mantêm-se, 17:** 5, 6, 7, 8, 15, 16, 20, 21, 24, 25, 30, 33, 35, 38, 40, 42 e 44.
+- **Ficam de fora, 4:** a 23 (N-81), a 4 e a 10 (N-52d) e a 27 (N-57b).
+- **Nível 4, 6:** 3, 28, 31, 36, 37 e 39, pelos motivos já escritos acima.
+- **Voltam, 17:**
+
+| N.º | Função | Provas que passaram pela internet no f69d4f0 | Por ensaiar |
+|---|---|---|---|
+| 1 | Matrículas e fichas | NAV-01, N-53, N-54, N-55 | |
+| 2 | Estudantes: pesquisa, ficha, histórico | N-48, NAV-06 a NAV-08, NAV-12 | |
+| 9 | Fecho de caixa por unidade | N-51, NAV-00 | Semana completa pela internet |
+| 11 | Permissões por perfil e por unidade | N-50, NAV-07, CTA-02, CTA-03, CTA-06 | |
+| 12 | Entrada da equipa e gestão de contas | N-59, CTA-01 a CTA-07 | |
+| 13 | Entrada do estudante com número e senha | NAV-09, NAV-10, portal 13 de 13 | Telemóvel físico |
+| 14 | Passagem de módulo | N-48, MOD-01, MOD-02 | |
+| 17 | Turmas e delegado | N-48, TUR-01 a TUR-05, DEL-01 a DEL-03 | |
+| 18 | Notas e publicação | NOT-01 a NOT-04, N-67, N-68, N-70a, N-71, N-76 | |
+| 19 | Presenças de aula | PRS-01, PRS-02, N-66, N-67a, N-70b a N-70d, N-75 | |
+| 22 | Conta do estudante com os oito valores | N-48, CON-01 a CON-07 | |
+| 26 | Portal do estudante (consulta) | NAV-10B, CON-03, CON-04 | Telemóvel físico |
+| 29 | Suspensão automática aos dois meses | SUS-01 a SUS-06 | |
+| 32 | Cópia interna e reposição | REP-01 e a reposição de 13.052 linhas | Interrupção a meio só na réplica |
+| 34 | Relatórios financeiros por período | REL, N-78, totais iguais à base | 10.000 pagamentos só na réplica |
+| 41 | Horários | N-48, OPE-03, OPE-04 | |
+| 43 | Disciplinas | N-48, OPE-02 | |

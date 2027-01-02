@@ -1,14 +1,14 @@
 // Percurso completo no navegador, com contextos separados (como computadores diferentes), na base de testes LOCAL.
 // Uso: node supabase/staging/local/testes-navegador.mjs [pasta-das-imagens]   (precisa de arrancar.sh e testes-base.mjs antes)
 import fs from "node:fs"; import { createRequire } from "node:module";
-const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = "http://localhost:8790", IMG = process.argv[2] || DIR + "/imagens";
+const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = process.env.BASE || "http://localhost:8790", IMG = process.argv[2] || DIR + "/imagens";
 const { chromium } = createRequire(DIR + "/")("playwright-core"); fs.mkdirSync(IMG, { recursive: true });
 const contas = Object.fromEntries(JSON.parse(fs.readFileSync(DIR + "/contas.json", "utf8")).contas.map((c) => [c.login, c]));
 const res = [], erros = []; const ok = (id, nome, c, o) => { res.push({ id, nome, ok: !!c }); console.log(c ? "passa" : "FALHA", id, nome, c ? "" : "→ " + JSON.stringify(o)?.slice(0, 300)); };
 const br = await chromium.launch({ executablePath: process.env.CHROMIUM || "/opt/pw-browsers/chromium", args: ["--no-proxy-server"] });
 async function sessao(nome, movel) {
   const cx = await br.newContext({ locale: "pt-PT", timezoneId: "Africa/Luanda", acceptDownloads: true, ...(movel ? { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } }) });
-  const p = await cx.newPage(); p.setDefaultTimeout(8000);
+  const p = await cx.newPage(); p.setDefaultTimeout(30000);
   p.on("pageerror", (e) => erros.push(nome + ": " + e.message)); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text())) erros.push(nome + ": " + m.text()); });
   p.on("dialog", (d) => d.accept()); return p;
 }
@@ -71,11 +71,11 @@ await passo("NAV-13", "Listas descarregam em PDF, Word e Excel", async () => {
 });
 await passo("NAV-14", "Resumo semanal criado uma só vez, sem ninguém o pedir", async () => { await d.evaluate(() => { V._opState.tab = "resumo"; }); await ir(d, "operacao"); await d.waitForSelector('[data-op="exp:pdf"]'); await d.evaluate(() => V.opArranque()); const sem = (await d.evaluate(() => MidasOperacaoDados.resumos())).filter((r) => r.dados.total).map((r) => r.semana); return sem.length > 0 && new Set(sem).size === sem.length; });
 // Cada perfil no telemóvel: todos os ecrãs abrem sem erro e sem passar da largura.
-await Promise.all(["director", "sec-zango", "coord-pedagogico", "coord-estagios", "prof-enfermagem", "delegado"].map((l) => passo("TEL " + l, "Todos os ecrãs de «" + l + "» abrem no telemóvel, sem erro e sem passar da largura", async () => {
+await Promise.all((process.env.TEL ? process.env.TEL.split(",") : ["director", "sec-zango", "coord-pedagogico", "coord-estagios", "prof-enfermagem", "delegado"]).map((l) => passo("TEL " + l, "Todos os ecrãs de «" + l + "» abrem no telemóvel, sem erro e sem passar da largura", async () => {
   const p = await sessao(l + " (telemóvel)", true); await entrar(p, l); const largos = [];
   const rotas = await p.evaluate(() => [...document.querySelectorAll(".nav-link[data-route]")].filter((a) => a.style.display !== "none").map((a) => a.dataset.route));
   const medir = async (r) => { const x = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (x > 1) largos.push(r + " +" + x); };
-  for (const r of rotas) { await ir(p, r); await medir(r); if (r === "operacao") for (const t of await p.$$eval("[data-op-tab]", (q) => q.map((y) => y.dataset.opTab))) { await p.click(`[data-op-tab="${t}"]`); await p.waitForTimeout(200); await medir("operacao/" + t); if (l === "director" && t === "alertas") await p.screenshot({ path: IMG + "/alertas-telemovel.png" }); } }
+  for (const r of rotas) { if ((process.env.SALTA || "").split(",").includes(r)) continue; await ir(p, r); await medir(r); if (r === "operacao") for (const t of await p.$$eval("[data-op-tab]", (q) => q.map((y) => y.dataset.opTab))) { await p.click(`[data-op-tab="${t}"]`); await p.waitForTimeout(200); await medir("operacao/" + t); if (l === "director" && t === "alertas") await p.screenshot({ path: IMG + "/alertas-telemovel.png" }); } }
   await p.context().close(); return largos.length ? largos : true;
 })));
 ok("ERR-01", "Nenhum erro de programação em todo o percurso", !erros.length, [...new Set(erros)].slice(0, 6));
