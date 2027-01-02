@@ -433,3 +433,16 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Teste de regressão | RPC-01 e RPC-02, na Frente 02; REP-01 |
 | Limite | A reposição não é uma só operação: se parar, a base fica com parte da cópia até se continuar. Quem alterar uma ficha ainda por repor perde essa alteração. Um pagamento com mais de um ano que já não esteja na base é recusado e fica na lista; para recuperar uma base perdida usa-se a cópia externa |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-81
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o ecrã prende, mas não perde nem altera dados |
+| Responsável | Frente 01 |
+| Causa | «Devedores» desenhava uma linha por estudante, sem limite. No telemóvel, o tempo de desenho da tabela cresce com o quadrado das linhas |
+| Correcção | Mostra as 200 dívidas vencidas maiores e diz «A mostrar 200 de N». Os totais, a pesquisa, o curso e o ficheiro CSV usam a lista toda |
+| Evidência anterior | Frente 02, em f69d4f0, ecrã emulado de 375 px: 979 devedores 3,1 s; 1.979 devedores 18,3 s; pela internet, com 8.872 fichas, mais de 4 minutos sem responder. O código é igual na v57 e na v58, lido e não medido |
+| Evidência posterior | Réplica da Frente 01, mesmo ecrã emulado: 8.528 devedores abertos em 0,7 s; 7 de 7, com pesquisa de uma ficha fora das 200 e CSV com todos. Não medido num telemóvel verdadeiro |
+| Teste de regressão | `test/turmas-dashboard.test.js`; abertura dos menus no telemóvel, na Frente 02 |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |

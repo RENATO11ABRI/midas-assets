@@ -437,8 +437,8 @@
     var host = document.getElementById("devTable");
     if (!host) return;
     if (!list.length) { host.innerHTML = C.empty("", "Sem devedores com os filtros atuais."); return; }
-    var hojeMs = Date.now();
-    var rows = list.map(function (x) {
+    var hojeMs = Date.now(), LINHAS = 200; // milhares de linhas prendem o telemóvel; totais, filtros e CSV usam a lista toda
+    var rows = list.slice(0, LINHAS).map(function (x) {
       var e = x.e, temWa = !!U.whatsappURL(e.whatsapp || e.contacto);
       var lemb = e.ultimoLembrete ? U.dataPT(e.ultimoLembrete) : "—";
       var recente = e.ultimoLembrete && (hojeMs - new Date(e.ultimoLembrete).getTime()) < 7 * 86400000;
@@ -457,6 +457,7 @@
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
       "<th>Estudante</th><th>Curso</th><th>Contacto</th><th class=\"text-right\">Dívida vencida</th><th class=\"text-right\">Prestações futuras</th><th>Último lembrete</th><th>Ações</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
+      U.avisoCorte(LINHAS, list.length, "Primeiro as dívidas vencidas maiores. Os restantes encontram-se pela pesquisa ou pelo curso, e vão todos no ficheiro CSV") +
       '<p class="help mt">' + list.length + " estudante(s) · dívida vencida " + U.moeda(totVenc) + " · prestações futuras " + U.moeda(totFut) + ".</p>";
   };
   // Lembrete de pagamento por WhatsApp (reutilizado pela ficha e pelos devedores).

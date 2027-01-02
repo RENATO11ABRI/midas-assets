@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 2 Jan 2027, pela Frente 01, depois da auditoria operacional que abriu as falhas N-48 a N-60, e do ensaio de volume (N-61, N-62) e das revisões seguintes (N-63 a N-80). Estão corrigidas na v59, e a N-60 está aplicada na base oficial; os níveis só mudam quando a Frente 02 confirmar.
+Actualizado a 2 Jan 2027, pela Frente 01, depois da auditoria operacional que abriu as falhas N-48 a N-60, e do ensaio de volume (N-61, N-62) e das revisões seguintes (N-63 a N-81). Estão corrigidas na v59, e a N-60 está aplicada na base oficial; os níveis só mudam quando a Frente 02 confirmar.
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.
@@ -30,7 +30,7 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 | 20 | Programa de indicação | 5 | Entrada em funcionamento com dados reais |
 | 21 | Inventário | 5 | Entrada em funcionamento com dados reais |
 | 22 | Conta do estudante com os oito valores | Validação pendente | Corrigir e testar de novo N-48 |
-| 23 | Devedores e dívida vencida | Validação pendente | Corrigir e testar de novo N-48 |
+| 23 | Devedores e dívida vencida | Validação pendente | Corrigir e testar de novo N-48 e N-81 |
 | 24 | Devoluções e despesas | 5 | Entrada em funcionamento com dados reais |
 | 25 | Reimpressão numerada e comprovativos | 5 | Entrada em funcionamento com dados reais |
 | 26 | Portal do estudante (consulta) | Validação pendente | Corrigir e testar de novo N-48 |
