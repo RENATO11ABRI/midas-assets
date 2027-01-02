@@ -178,7 +178,7 @@
       validar: function (o) {
         if (!P.direccao() && o.valorBonus !== bonusOficial()) return "O bónus é de " + kz(bonusOficial()) + ". Só a Direcção o pode mudar.";
         var ja = D.registos("indicacao").filter(function (r) { return r.id !== o.id && norm(r.indicado).trim() === norm(o.indicado).trim(); })[0], q = ja && D.estudanteById(ja.estudanteId);
-        return ja && !P.direccao() ? "«" + ja.indicado + "» já foi indicado" + (q ? " por " + q.nome : "") + ". Se for outra pessoa com o mesmo nome, só a Direcção o regista." : "";
+        return ja && !P.direccao() ? "Já existe uma indicação de «" + ja.indicado + "»" + (q ? ", por " + q.nome : "") + ". Se for outra pessoa com o mesmo nome, peça à Direcção." : "";
       } },
     stock_item: { titulo: "Artigo de stock", defaults: function () { return { unidade: P.unidade() || "", minimo: 0 }; }, campos: [
       { k: "nome", label: "Artigo", req: true }, { k: "unidade", label: "Unidade", type: "select", req: true, options: selUnidade },
