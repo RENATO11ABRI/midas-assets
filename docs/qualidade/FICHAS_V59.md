@@ -419,3 +419,17 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência posterior | Réplica da Frente 01, num ecrã de telemóvel simulado: 12 de 12, com gravação atrasada, saída do ecrã, ficheiro que chega com a confirmação aberta, recusa da base, nova tentativa e reversão. Os 21 ensaios de importação anteriores continuam a passar |
 | Teste de regressão | IMP-22, no ensaio da Frente 02 |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-80
+
+| Campo | |
+|---|---|
+| Gravidade | Grave: depois de um acidente, a Direcção podia julgar que tinha recuperado tudo |
+| Responsável | Frente 01 |
+| Causa | «Restaurar» e «Importar backup» diziam que a cópia estava reposta assim que se confirmava, com a base ainda a receber as tabelas. Uma página fechada a meio deixava a reposição parcial, sem aviso. Uma linha recusada fazia enviar as outras 499 do lote uma a uma |
+| Correcção | O sistema mostra a percentagem e só diz «Cópia reposta» quando a base confirma a última linha, com o número de gravadas, iguais e recusadas e o motivo de cada recusa. A cópia fica guardada no navegador até ao fim: se a página fechar, a entrada seguinte da Direcção, nesse computador, diz «Reposição incompleta» e deixa continuar. Sem internet, pára, diz porquê e retoma. Fechar a página pergunta primeiro. Só se envia o que difere da base, e um lote recusado divide-se ao meio. Início, fim e desistência ficam no histórico |
+| Evidência anterior | Frente 02, em 2b55654, na réplica: RPC-01 e RPC-02. Página fechada a meio, ficha por repor, zero avisos. Pela internet, com 14.385 linhas, 8 minutos sem acabar. O mesmo código está na v57 e na v58 |
+| Evidência posterior | Réplica da Frente 01: 18 de 18, com fecho brusco, internet a cair, paragem longa, desistência, ficheiro errado e uma recusa em 1.300 fichas (21 pedidos). Base esvaziada e reposta com 6.303 linhas: todas voltaram, recibos anulados incluídos. Por medir pela internet |
+| Teste de regressão | RPC-01 e RPC-02, na Frente 02; REP-01 |
+| Limite | A reposição não é uma só operação: se parar, a base fica com parte da cópia até se continuar. Quem alterar uma ficha ainda por repor perde essa alteração. Um pagamento com mais de um ano que já não esteja na base é recusado e fica na lista; para recuperar uma base perdida usa-se a cópia externa |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |

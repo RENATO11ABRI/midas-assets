@@ -639,32 +639,9 @@
     });
   }
 
-  // Reposição de uma cópia: em lotes de 500. Se a base recusar um lote, tenta linha a linha,
-  // para uma linha errada não levar as outras, e junta as recusadas em `recusadas`.
   function canonico(o) {
     return JSON.stringify(o, function (k, v) { if (!v || typeof v !== "object" || Array.isArray(v)) return v; var s = {}; Object.keys(v).sort().forEach(function (c) { s[c] = v[c]; }); return s; });
   }
-  function reporTabela(table, arr, recusadas) {
-    var rows = arr.map(function (o) { return { id: o.id, dados: o }; }), lotes = [];
-    for (var i = 0; i < rows.length; i += 500) lotes.push(rows.slice(i, i + 500));
-    function enviar(l) { return Promise.resolve(sb.from(table).upsert(l)).catch(function (e) { return { error: e }; }); }
-    return lotes.reduce(function (p, l) {
-      return p.then(function () { return enviar(l); }).then(function (res) {
-        if (!res.error) { if (FUNDE[table]) l.forEach(function (x) { marcar(table, x.dados); }); return; }
-        return l.reduce(function (q, r) {
-          return q.then(function () { return enviar([r]); }).then(function (x) { 
-            if (!x.error) return;
-            // Uma linha igual à que a base já tem não é falha (um pagamento anulado, por exemplo, não se regrava).
-            return Promise.resolve(sb.from(table).select("dados").eq("id", r.id).maybeSingle()).catch(function () { return {}; }).then(function (y) {
-              if (y.data && canonico(y.data.dados) === canonico(r.dados)) return;
-              recusadas.push({ tabela: table, id: r.id, motivo: x.error.message || "sem resposta" });
-            });
-          });
-        }, Promise.resolve());
-      });
-    }, Promise.resolve());
-  }
-
   // Verdadeiro quando a tabela própria `lixo` existe (depois de correr lixo.sql).
   // Mantém compatibilidade: enquanto não existir, a reciclagem viaja na config.
   var _lixoTabela = false;
@@ -1075,33 +1052,148 @@
     return cs;
   };
 
-  // Reset de fábrica / importação: ressincronizam TODAS as entidades no Supabase
-  // (base.reset/base.import já gravam a configuração via save()->pushConfig).
-  function ressincronizarEntidades(db) {
-    if (!podeEscreverConfig()) { toast("Sem permissão para sincronizar os dados online.", "err"); return; }
-    // SÓ UPSERT — NUNCA apaga. Importar/restaurar passa a MESCLAR (adiciona/atualiza)
-    // e nunca pode perder dados do servidor. (O delete-all + reinsert era a raiz da
-    // perda total: bastava a cache estar vazia/parcial.) Para remover registos,
-    // use a eliminação normal (com reciclagem).
-    // Por ordem: os pagamentos precisam dos estudantes; os fechos vêm depois dos pagamentos.
-    var ordem = [["cursos", db.cursos], ["emolumentos", db.emolumentos], ["estudantes", db.estudantes],
-      ["pagamentos", db.pagamentos], ["fechos", db.fechos], ["estagios", db.estagios],
-      ["leads", db.leads], ["mensagens", db.mensagens]].concat(_registosTabela ? [["registos", (db.registos || []).filter(function (r) { return r.tipo !== "acesso"; })]] /* o histórico de acessos não se reescreve */ : []);
-    var recusadas = [];
-    ordem.reduce(function (p, x) { return p.then(function () { return reporTabela(x[0], x[1] || [], recusadas); }); }, Promise.resolve()).then(function () {
-      D._recusadasNaReposicao = recusadas;
-      if (!recusadas.length) { toast("Dados sincronizados (mesclados) com o servidor.", "ok"); return; }
-      console.error("Linhas recusadas na reposição", recusadas);
-      toast("Reposição incompleta: a base recusou " + recusadas.length + " linha(s). A primeira é de «" + recusadas[0].tabela + "»: " + recusadas[0].motivo, "err");
-    })
-      .catch(function (e) { fail("Falha ao sincronizar online.", e); });
+  /* ---- Repor uma cópia (N-80) ------------------------------------------
+     SÓ acrescenta e actualiza; nunca apaga. (O apagar tudo e voltar a pôr era a raiz da perda total.)
+     A cópia fica guardada no navegador até a base confirmar tudo: uma reposição cortada a meio é
+     anunciada na abertura seguinte e continua-se. Só se envia o que difere da base. */
+  var _rep = null; // { estado: corre | parada | pendente | fim, meta, total, vistas, gravadas, iguais, recusadas, tabela, motivo }
+  function cofre(modo, fn) { // dois registos: «copia» (o ficheiro) e «estado» (onde vai)
+    return new Promise(function (ok, erro) {
+      if (typeof indexedDB === "undefined") { erro(new Error("sem IndexedDB")); return; }
+      var r = indexedDB.open("midas_reposicao", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("r"); };
+      r.onerror = function () { erro(r.error); };
+      r.onsuccess = function () {
+        var t = r.result.transaction("r", modo), p = fn(t.objectStore("r"));
+        t.oncomplete = function () { r.result.close(); ok(p && p.result); };
+        t.onerror = t.onabort = function () { r.result.close(); erro(t.error); };
+      };
+    });
   }
+  // Um separador de cada vez. Sem Web Locks, segue sem essa guarda.
+  function soUm(fn, ocupado) {
+    if (!navigator.locks) return Promise.resolve().then(fn);
+    return navigator.locks.request("midas_reposicao", { ifAvailable: true }, function (l) { return l ? fn() : ocupado(); });
+  }
+  function repMudou(x) { if (_rep) Object.assign(_rep, x); notificarSync(); }
+  // Sem resposta, sessão ou base sobrecarregada: não é culpa da linha, repete-se. O resto é recusa.
+  function passageiro(res) { var c = String(res.error.code || ""); return res.status !== 413 && (!c || ehErroAuth(res.error) || /^(08|40|53|57|PGRST0)/.test(c)); }
+  function enviarLote(table, l, vez) {
+    return Promise.resolve(sb.from(table).upsert(l)).catch(function (e) { return { error: e }; }).then(function (res) {
+      if (!res.error || !passageiro(res) || (res.error.code === "57014" && l.length > 1)) return res;
+      if (vez >= 5) throw new Error(ehErroAuth(res.error) ? "a sessão terminou." : "a ligação à base falhou.");
+      return new Promise(function (ok) { setTimeout(ok, [1000, 2000, 4000, 8000, 15000][vez]); })
+        .then(function () { return ehErroAuth(res.error) ? refrescarSessao() : null; }).then(function () { return enviarLote(table, l, vez + 1); });
+    });
+  }
+  // Um lote recusado divide-se ao meio até ficar só a linha errada: as outras entram.
+  function reporTabela(table, arr) {
+    repMudou({ tabela: table });
+    return fetchAllSeguro(table).then(function (actuais) {
+      var ha = {}, falta = [], fila = [];
+      actuais.forEach(function (o) { if (o && o.id) ha[o.id] = o; });
+      arr.forEach(function (o) { if (ha[o.id] && igual(ha[o.id], o)) { _rep.iguais++; _rep.vistas++; } else falta.push({ id: o.id, dados: o }); });
+      for (var i = 0; i < falta.length; i += 500) fila.push(falta.slice(i, i + 500));
+      repMudou();
+      function braco() {
+        var l = fila.shift(); if (!l) return Promise.resolve();
+        return enviarLote(table, l, 0).then(function (res) {
+          if (!res.error) { if (FUNDE[table]) l.forEach(function (x) { marcar(table, x.dados); }); _rep.gravadas += l.length; _rep.vistas += l.length; }
+          else if (l.length > 1) { var m = l.length >> 1; fila.unshift(l.slice(0, m), l.slice(m)); }
+          else { _rep.vistas++; _rep.recusadas.push({ tabela: table, id: l[0].id, motivo: res.error.message || "sem indicação" }); }
+          repMudou(); return braco();
+        });
+      }
+      return Promise.all([braco(), braco(), braco()].map(function (p) { return p.catch(function (e) { fila.length = 0; return e; }); }))
+        .then(function (r) { var e = r.filter(Boolean)[0]; if (e) throw e; });
+    });
+  }
+  function correrReposicao(json, meta, guardada) {
+    var data = JSON.parse(json);
+    // Por ordem: os pagamentos precisam dos estudantes; os fechos vêm depois dos pagamentos.
+    var ordem = ["cursos", "emolumentos", "estudantes", "pagamentos", "fechos", "estagios", "leads", "mensagens"].concat(_registosTabela ? ["registos"] : []);
+    var linhas = function (t) { return (data[t] || []).filter(function (r) { return r && r.id && !(t === "registos" && r.tipo === "acesso"); }); }; // o histórico de acessos não se reescreve
+    _rep = { estado: "corre", meta: meta, guardada: guardada, total: 0, vistas: 0, gravadas: meta.gravadas || 0, iguais: meta.iguais || 0, recusadas: meta.recusadas || [], tabela: "", motivo: "" };
+    ordem.forEach(function (t) { _rep.total += linhas(t).length; if (meta.feitas.indexOf(t) >= 0) _rep.vistas += linhas(t).length; });
+    notificarSync();
+    function marcaFeita(t) {
+      meta.feitas.push(t); meta.gravadas = _rep.gravadas; meta.iguais = _rep.iguais; meta.recusadas = _rep.recusadas;
+      return guardada ? cofre("readwrite", function (r) { r.put(meta, "estado"); }).catch(function () {}) : null;
+    }
+    function config() {
+      if (meta.feitas.indexOf("config") >= 0) return null;
+      var db = D.db();
+      if (data.settings) db.settings = Object.assign(db.settings, data.settings);
+      ["periodos", "regimes", "tiposCurso", "unidades", "formasPagamento", "funcionarios"].concat(_lixoTabela ? [] : ["lixo"])
+        .forEach(function (k) { if (Array.isArray(data[k])) db[k] = JSON.parse(JSON.stringify(data[k])); });
+      D.save();
+      return D.gravacoesEmCurso().then(function () { return marcaFeita("config"); });
+    }
+    return ordem.filter(function (t) { return meta.feitas.indexOf(t) < 0; })
+      .reduce(function (p, t) { return p.then(function () { return reporTabela(t, linhas(t)); }).then(function () { return marcaFeita(t); }); }, Promise.resolve(config()))
+      .then(function () {
+        return cofre("readwrite", function (r) { r.clear(); }).catch(function () {}).then(function () { return rehidratarQuentes(true, true); }).catch(function () {});
+      }).then(function () {
+        if (_rep.recusadas.length) console.error("Linhas recusadas na reposição", _rep.recusadas);
+        D._recusadasNaReposicao = _rep.recusadas; repMudou({ estado: "fim" });
+        if (window.MidasPerfil) window.MidasPerfil.registarAcesso("repôs a cópia «" + meta.nome + "»: " + _rep.gravadas + " linhas gravadas, " + _rep.iguais + " já iguais, " + _rep.recusadas.length + " recusadas");
+        return _rep;
+      }, function (e) {
+        var m = e.message || "a ligação à base falhou."; console.error("reposição parada", e);
+        repMudou({ estado: "parada", motivo: /fetch|network|load failed/i.test(m) ? "a ligação à base falhou." : m, json: guardada ? null : json });
+        return _rep;
+      });
+  }
+  // Devolve logo (erro de ficheiro incluído); o andamento segue em D.reposicao().
+  D.repor = function (json, nome) {
+    var data = JSON.parse(json);
+    if (!data || typeof data !== "object" || !Array.isArray(data.estudantes) || !Array.isArray(data.pagamentos)) throw new Error("Ficheiro de backup inválido (faltam 'estudantes'/'pagamentos').");
+    if (!podeEscreverConfig()) throw new Error("Só a Direcção repõe uma cópia.");
+    if (modoProtegido() || !navigator.onLine) throw new Error("Sem ligação à base não se repõe uma cópia. Nada foi alterado.");
+    if (_rep && _rep.estado !== "fim") throw new Error("Já há uma reposição por acabar. Conclua-a primeiro.");
+    delete D._recusadasNaReposicao;
+    var meta = { nome: nome || "ficheiro", inicio: D.now(), quem: (window.MidasPerfil && window.MidasPerfil.nome()) || "", feitas: [] };
+    _rep = { estado: "corre", meta: meta, total: 0, vistas: 0, gravadas: 0, iguais: 0, recusadas: [], tabela: "" };
+    return soUm(function () {
+      return cofre("readwrite", function (r) { r.put(json, "copia"); r.put(meta, "estado"); }).then(function () { return true; }, function () { return false; }).then(function (ok) {
+        if (window.MidasPerfil) window.MidasPerfil.registarAcesso("começou a repor a cópia «" + meta.nome + "»");
+        return correrReposicao(json, meta, ok);
+      });
+    }, function () { _rep = null; throw new Error("Há uma reposição a correr noutro separador. Espere que acabe."); });
+  };
+  D.reposicao = function () { return _rep; };
+  D.continuarReposicao = function () {
+    if (!_rep || ["parada", "pendente"].indexOf(_rep.estado) < 0) return Promise.resolve(_rep);
+    var antes = _rep; _rep = Object.assign({}, antes, { estado: "corre" }); notificarSync();
+    return soUm(function () {
+      return Promise.resolve(antes.json || cofre("readonly", function (r) { return r.get("copia"); })).then(function (json) { return correrReposicao(json, antes.meta, !antes.json); });
+    }, function () { _rep = antes; notificarSync(); throw new Error("Há uma reposição a correr noutro separador."); });
+  };
+  D.largarReposicao = function () {
+    var r = _rep; _rep = null; notificarSync();
+    if (!r || r.estado === "fim") return Promise.resolve();
+    if (window.MidasPerfil) window.MidasPerfil.registarAcesso("deixou incompleta a reposição da cópia «" + r.meta.nome + "»");
+    return cofre("readwrite", function (x) { x.clear(); }).catch(function () {});
+  };
+  // Ao entrar: ficou alguma reposição a meio neste navegador? (Só se nenhum separador a está a correr.)
+  D.procurarReposicao = function () {
+    if (_rep || !podeEscreverConfig()) return Promise.resolve(null);
+    return soUm(function () { return cofre("readonly", function (r) { return r.get("estado"); }); }, function () { return null; }).catch(function () { return null; }).then(function (meta) {
+      if (!meta || _rep) return null;
+      _rep = { estado: "pendente", meta: meta, total: 0, vistas: 0, gravadas: meta.gravadas || 0, iguais: meta.iguais || 0, recusadas: meta.recusadas || [] }; notificarSync();
+      return _rep;
+    });
+  };
+  window.addEventListener("beforeunload", function (ev) {
+    if (_rep && (_rep.estado === "corre" || _rep.estado === "parada") && !(window.MidasPerfil && window.MidasPerfil._aSair)) { ev.preventDefault(); ev.returnValue = ""; }
+  });
+  window.addEventListener("online", function () { if (_rep && _rep.estado === "parada") D.continuarReposicao().catch(function () {}); });
 
   // "Repor dados de fábrica" é LOCAL (limpa só a cache deste dispositivo). NÃO
   // apaga o servidor — senão um reset acidental destruía a base de todos. Ao
   // recarregar, o hydrate traz os dados de volta do servidor.
   D.reset = function () { return base.reset(); };
-  D.import = function (json) { var db = base.import(json); ressincronizarEntidades(db); return db; };
+  D.import = function (json) { D.repor(json).catch(function (e) { toast(e.message, "err"); }); return D.db(); };
 
   // Numeração atómica via RPC (evita números repetidos entre dispositivos).
   base.nextMatricula = D.nextMatricula.bind(D);
