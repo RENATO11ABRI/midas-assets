@@ -1,6 +1,6 @@
 # Ler só o que mudou (N-85, migração 020)
 
-Estado: parte da base pronta e ensaiada na réplica a 2 de Janeiro de 2027. Fora da v59. Não está no midas-staging nem na base oficial. O ecrã (js) ainda não a usa.
+Estado: a base (020) e o ecrã (`lerMudancas`, em `js/supabase-data.js`) estão prontos e ensaiados em laboratório a 2 de Janeiro de 2027. **Fora da v59.** Nada no midas-staging nem na base oficial. Falta a validação da Frente 02.
 
 ## O que a base dá
 | Função | Devolve |
@@ -29,6 +29,15 @@ O código de referência é a função `leitor` em `supabase/testes/020_leitura.
 
 ## Ensaio
 `020_leitura.mjs`: 4 escritores e 12 leitores de 6 perfis ao mesmo tempo, com transacções lentas e anuladas, eliminações e transferências. 240 comparações na mesma fotografia da base, 0 diferenças. Com a marca errada de propósito, o ensaio falha, como deve. As baterias 006 a 019 dão os mesmos resultados e a reversão repõe a estrutura da 019.
+
+## Ensaio do ecrã (Frente 01, laboratório)
+2.300 estudantes e 3.000 pagamentos fictícios, com a Direcção, uma Secretaria e um professor ligados:
+
+- Nada mudou: um só pedido, 64 bytes. Uma ficha mudada: 542 bytes.
+- Eliminado, criado, transferido e 2.301 fichas mudadas de uma vez: todos os ecrãs acertam.
+- Pedido falhado a meio: a marca fica a antiga e a leitura seguinte apanha tudo.
+- Alteração própria por enviar mantém-se; o que o ecrã mexe não entra na cópia; no fim, as nove tabelas são iguais à base.
+- Passam os conjuntos de finanças, académico, importação, turmas, menus, sincronização e interrupções. Numa base sem a 020, o sistema lê tudo, como hoje (finanças 27 de 27).
 
 ## Limites
 - A primeira leitura de cada entrada continua a trazer tudo.
