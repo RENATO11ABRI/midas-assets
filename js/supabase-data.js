@@ -1501,7 +1501,7 @@
           '<button type="submit" class="btn btn-primary login-btn">Entrar</button>' +
           '<button type="button" class="btn-link login-forgot" id="loginForgot">Esqueci a senha</button>' +
         "</form>" +
-        '<div class="login-foot">© 2026 ' + U.esc(s.instituicao) + " · " + U.esc(s.slogan) + "</div>" +
+        '<div class="login-foot">© ' + U.hoje().slice(0, 4) + ' ' + U.esc(s.instituicao) + " · " + U.esc(s.slogan) + "</div>" +
       "</div>";
 
     document.getElementById("loginForm").addEventListener("submit", function (ev) {

@@ -29,11 +29,12 @@
   </header>
   <main class="wrap">
     <div class="card" id="card"><p>A verificar…</p></div>
-    <p class="foot">© 2026 Grupo Midas Angola</p>
+    <p class="foot">© <span id="ano">2027</span> Grupo Midas Angola</p>
   </main>
 
   <script src="js/config.js"></script>
   <script>
+    document.getElementById("ano").textContent = Math.max(2027, new Date().getFullYear());
     (function () {
       var cfg = window.MIDAS_CONFIG || {};
       var card = document.getElementById("card");
