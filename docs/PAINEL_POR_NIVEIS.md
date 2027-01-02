@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 2 Jan 2027, 06h00, pela Frente 01, depois da confirmação da N-82 e do registo das N-83 e N-84.
+Actualizado a 2 Jan 2027, 05h45, pela Frente 01, depois da confirmação da N-82 e do registo das N-83 e N-84.
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.
