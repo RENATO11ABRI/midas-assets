@@ -453,6 +453,133 @@ No fim do dia, o número de estudantes e de pagamentos no ecrã era igual ao da 
 - Não conta fotografias, documentos, cabeçalhos nem as cópias externas.
 - O consumo verdadeiro só se confirma no painel do Supabase, depois de publicada.
 
+## Versão proposta depois da v59: volta completa (2 Jan 2027, cdc6241)
+
+Pedida pela Direcção às 11h59 (pontos 2 a 5). Código do PR 110 no commit cdc6241, com as migrações 020, 021 e 022. **Só na réplica**, com uma base nova por conjunto. Nada foi publicado, nada entrou na base oficial e nada correu pela internet.
+
+| Conjunto | Resultado |
+|---|---|
+| Base de dados, com sessões reais (em cada base nova) | 136 a 138, sem falhas |
+| Volume: 500 estudantes, 10.000 pagamentos, dívida de 47.115.000 Kz | 12 de 12 |
+| Semana simulada, sete dias | 122 de 122, 0 Kz de diferença |
+| Operação com vários perfis | 57 de 57 |
+| Duas sessões | @DUAS@ |
+| Interrupções, com corte de energia na base | @INT@ |
+| Estabilidade | 34 de 34 |
+| Módulos | 27 de 27 |
+| Navegação por perfil | 23 de 23 |
+| Importação | 22 de 22 |
+| Reposição de cópias | 7 de 7 |
+| Erros humanos e falhas de internet | 17 de 17 |
+| Preços e colocações na base | 12 de 12 |
+| Devedores, sobre o volume | 18 de 18 |
+| Bolsas e relatórios, sobre o volume | 15 de 15 |
+| Fecho de caixa | 5 de 5 |
+| Duas pessoas na mesma linha | 9 de 9 |
+| Sem internet, sem espaço, relógio errado | 3, 2 e 5, sem falhas |
+| Sessão, contas, saída, turmas | 7, 7, 6 e 5, sem falhas |
+| Leitura incremental (020), com a LI-16 corrigida | 20 de 20 |
+| Falhas do teste da Direcção, `testes-director-v59.mjs` | 32 de 32 |
+| Pré-matrícula, da página ao CRM | 10 de 10 |
+| Pagamento integral (021), por pedido directo | 19 de 19 |
+| Despesas com o caixa fechado, indicações e stock (022) | 13 de 13 |
+| Ano dos documentos, `testes-ano.mjs` | 5 de 6; falta o rodapé «© 2026» |
+| `npm test` | @NPM@ |
+
+**O que os ensaios encontraram nesta volta.** Todas as falhas abaixo foram corrigidas e repetidas, menos a última.
+
+| Onde | Falha | Estado |
+|---|---|---|
+| PR 110 | Fechar a página a meio de eliminar perdia a cópia da reciclagem (EL-06) | Corrigida |
+| PR 110 | Forma de pagamento só com espaços era aceite (FP-04) | Corrigida |
+| PR 110 | Curso inactivo só com pagamentos não aparecia no filtro (CU-04) | Corrigida |
+| PR 110 | Contacto vindo da página perdia o período ao guardar (PU-04) | Corrigida |
+| Pré-matrícula | O contacto chegava ao CRM sem telefone e sem curso; corpo vazio dava erro 500; sem limite de tamanho nem de repetições | Corrigida |
+| 021 | Forma fora da lista, mudança de linha e número 0 aceites; «Insc.» com 5.000 Kz entrava pela Secretaria | Corrigida |
+| 022 | Data «02/01/2027» entrava num dia fechado | Corrigida |
+| Base, também na v59 | A Secretaria mudava o bónus de indicação por pagar; o mesmo indicado entrava duas vezes | Corrigida |
+| Base, também na v59 | A Secretaria alterava e eliminava movimentos de stock; a saída podia passar do que existe | Corrigida |
+| Ecrã de entrada e `verificar.html` | O rodapé diz «© 2026» | Por corrigir, baixa, só aspecto |
+
+**Numeração.**
+
+| Cenário pedido | Conjunto | Resultado |
+|---|---|---|
+| Matrículas, talões e recibos; mudança de ano; anulações; simultâneas | `testes-numeracao.mjs` | 23 de 23 |
+| 5.000 pagamentos, com outra unidade a registar pelo meio; 30 envios do mesmo | `testes-numeracao-volume.mjs` | 3 de 3 |
+| Internet a falhar antes, durante e depois do pedido | `testes-numeracao-internet.mjs` | 8 de 8 |
+| Pelos ecrãs | `testes-numeracao-ecras.mjs` | 8 de 8 |
+
+O guião que tinha falhado era o dos ecrãs. Não fechava os dias de caixa em atraso e precisava de colocações feitas antes pelo conjunto dos módulos. A falha era do guião; o sistema recusou o que devia recusar.
+
+**Pagamento integral pelos ecrãs (PA-01 a PA-10).** A Secretaria não grava 5.000 Kz de uma inscrição de 17.500 Kz, nem ao terceiro toque, nem sem internet. Só a Direcção autoriza, com motivo. A autorização serve uma vez e para um valor mínimo. Ficam gravados o motivo, quem autorizou, quem recebeu, o valor e o saldo, e o recibo mostra-os. Uma autorização retirada com o ecrã já aberto é recusada pela base.
+
+**Ensaios antigos acertados.** Seis guiões pagavam em partes sem autorização, sem forma, ou com «Numerário», que já não está na lista. O sistema recusou-os, como a Direcção mandou. Mudaram os valores e as formas; nenhuma verificação foi retirada nem afrouxada.
+
+**Limites a declarar.**
+- Nada desta versão correu ainda pela internet. O critério do nível 5 pede essa passagem.
+- Artigo da tabela com preço 0 («Outros») entra com qualquer valor. Uma parte da inscrição pode ser registada assim; quem confirma recebe um aviso.
+- A base só recusa uma forma fora da lista quando a lista está configurada. Na oficial está.
+- A Direcção, por pedido directo marcado como importado, passa as regras de preço. É assim que entra o histórico.
+- A pré-matrícula aceita três pedidos por telefone em 24 horas. Não há limite geral de pedidos.
+- Na base oficial está instalada a versão antiga da `lead-submit` (a 7, de Junho de 2026). Com ela, a pré-matrícula grava, mas chega sem telefone e sem curso.
+- O Financeiro não foi ensaiado por mim nas despesas; a bateria da Frente 03 cobre-o na base.
+- Sem ensaio: telemóvel físico, conversa verdadeira no WhatsApp, ficheiros verdadeiros de estudantes.
+
+### Níveis, função a função
+
+Regra da Direcção de 1 de Janeiro: uma função com falha nova sai do nível 5 até ser corrigida e repetida. O nível 5 pede réplica **e** internet.
+
+- **v59 publicada: 29 de 44 no nível 5, 15 no 4.** Descem nove: 1, 2, 4, 6, 16, 20, 21, 24 e 30.
+- **Versão nova (cdc6241): 38 passam na réplica. Nenhuma se declara no nível 5** antes da passagem pela internet, porque a 020 mudou a leitura de todos os ecrãs.
+
+| N.º | Função | v59 publicada | Motivo na v59 | Versão nova, na réplica |
+|---|---|---|---|---|
+| 1 | Matrículas e fichas | 4 | N-86, N-87 | FP, PA, NAV, semana |
+| 2 | Estudantes: pesquisa, ficha, histórico | 4 | N-88 | EL-01 a EL-09, estabilidade |
+| 3 | Cursos | 4 | Preços dos cursos curtos | CU-01 a CU-04; fica no 4 |
+| 4 | Registo de pagamentos | 4 | N-86, N-87 | FP, PA, INT, preços |
+| 5 | Confirmação pela Direcção | 5 |  | operação, semana, interrupções |
+| 6 | Talão provisório e recibo definitivo | 4 | N-93: dizia o ano anterior | ANO-01, ANO-02, numeração, PA-08 |
+| 7 | Anulação com motivo | 5 |  | operação, PB-08, INT-16, SIM-09 |
+| 8 | Recusa de pagamentos repetidos | 5 |  | PB-03, INT-15, interrupções |
+| 9 | Fecho de caixa por unidade | 5 |  | fecho, semana, DF-08 |
+| 10 | Tabela de preços, bolsas e descontos | 5 |  | preços, bolsas |
+| 11 | Permissões por perfil e por unidade | 5 |  | base, navegação, contas |
+| 12 | Entrada da equipa e gestão de contas | 5 |  | contas, sessão, relógio |
+| 13 | Entrada do estudante com número e senha | 5 |  | base, navegação |
+| 14 | Passagem de módulo | 5 |  | módulos, estabilidade |
+| 15 | Transferência entre unidades | 5 |  | operação, leitura incremental |
+| 16 | Listas em PDF, Word e Excel, e resumo semanal | 4 | N-93: diziam o ano anterior | ANO-04, relatórios, operação |
+| 17 | Turmas e delegado | 5 |  | turmas, duas sessões |
+| 18 | Notas e publicação | 5 |  | duas sessões, módulos |
+| 19 | Presenças de aula | 5 |  | duas sessões, módulos |
+| 20 | Programa de indicação | 4 | Bónus alterável; indicado repetido | IN-01 a IN-03 |
+| 21 | Inventário | 4 | Movimentos apagáveis; saída acima do stock | ST-01, ST-02, semana |
+| 22 | Conta do estudante com os oito valores | 5 |  | operação, relógio, volume |
+| 23 | Devedores e dívida vencida | 5 |  | devedores, volume |
+| 24 | Devoluções e despesas | 4 | N-94 | DF-01 a DF-08, semana |
+| 25 | Reimpressão numerada e comprovativos | 5 |  | operação, numeração pelos ecrãs |
+| 26 | Portal do estudante (consulta) | 5 |  | navegação, operação |
+| 27 | Estágios e escalas | 5 |  | PB-09 a PB-12, módulos |
+| 28 | Aulas práticas mês a mês | 4 | Meses de práticas por decidir | módulos; fica no 4 |
+| 29 | Suspensão automática aos dois meses | 5 |  | operação, semana |
+| 30 | Documentos e avisos | 4 | N-93: diziam o ano anterior | ANO-03, ANO-04, operação |
+| 31 | Importação de estudantes e pagamentos | 4 | Ficheiro verdadeiro por ler | importação; fica no 4 |
+| 32 | Cópia interna e reposição | 5 |  | reposição |
+| 33 | Fim de sessão aos 15 minutos e histórico de acessos | 5 |  | sessão, saída |
+| 34 | Relatórios financeiros por período | 5 |  | relatórios, volume |
+| 35 | Alertas para a Direcção | 5 |  | operação |
+| 36 | Contactos e mensagens WhatsApp (CRM) | 4 | N-92 e WhatsApp verdadeiro | PRE-01 a PRE-10, PU-04; fica no 4 |
+| 37 | Cópia externa cifrada | 4 | O horário automático não correu | não repetida; fica no 4 |
+| 38 | Numeração anual por documento | 5 |  | numeração, os quatro conjuntos |
+| 39 | Importação das outras oito categorias | 4 | Ficheiros verdadeiros por ler | importação; fica no 4 |
+| 40 | Professores e funcionários | 5 |  | operação |
+| 41 | Horários | 5 |  | turmas, operação |
+| 42 | Calendário académico | 5 |  | operação |
+| 43 | Disciplinas (cadastro próprio) | 5 |  | operação, estabilidade |
+| 44 | Identidade visual com o logótipo original | 5 |  | PU-01, navegação |
+
 ## Nível 5: proposta para a v59 (ddc895d)
 
 Mesmo critério: passou pela internet com os perfis reais e também na réplica. **38 de 44**, se a Frente 01 aceitar. Substitui a proposta do f69d4f0, abaixo. Na v58 publicada continuam 17.
