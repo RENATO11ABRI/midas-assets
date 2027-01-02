@@ -41,6 +41,7 @@ select teste.v('… não elimina', $$delete from public.registos where id = 't22
 select teste.v('… nem passa uma despesa de hoje para lá', format($$update public.registos set dados = dados || '{"data":"%s"}' where id = 't22_a'$$, (teste.hoje()::date - 1)::text), '42501 O caixa do dia');
 select teste.v('Reenvio igual não dá erro', $$insert into public.registos(id, dados) select id, dados from public.registos where id = 't22_o' on conflict (id) do update set dados = excluded.dados$$, 'ok 1');
 select teste.v('Reenvio com outro valor: recusado', $$insert into public.registos(id, dados) select id, dados || '{"valor":7}' from public.registos where id = 't22_o' on conflict (id) do update set dados = excluded.dados$$, '42501 O caixa do dia');
+select teste.v('Data escrita ao contrário: recusada', teste.d('t22_c', 'Viana', 0, jsonb_build_object('data', to_char(teste.hoje()::date - 1, 'DD/MM/YYYY'))), '22023 Data da despesa');
 select teste.v('Sem data válida: recusado', teste.d('t22_c', 'Viana', 0, '{"data":"ontem"}'), '22023 Data da despesa');
 select teste.v('Dia aberto: elimina o que registou por engano', $$delete from public.registos where id = 't22_a'$$, 'ok 1');
 select teste.sou(3);
@@ -49,6 +50,28 @@ select teste.v('… o do Zango 2, aberto, passa', teste.d('t22_e', 'Zango 2', -1
 select teste.sou(1);
 select teste.v('A Direcção corrige um dia fechado', $$update public.registos set dados = dados || '{"valor":600}' where id = 't22_o'$$, 'ok 1');
 select teste.v('… e acrescenta', teste.d('t22_g', 'Viana', -1), 'ok 1');
+-- Indicações e stock
+select teste.sou(2);
+create function pg_temp.r(p_id text, x jsonb) returns text language sql as $$ select format('insert into public.registos(id, dados) values (%L, %L)', p_id, jsonb_build_object('unidade','Viana','data',teste.hoje()) || x) $$;
+select teste.v('Indicação com o bónus oficial', pg_temp.r('t22_i1', '{"tipo":"indicacao","indicado":"TESTE Joana  Sá","valorBonus":10000,"estado":"Pendente"}'), 'ok 1');
+select teste.v('… com outro bónus: recusada', pg_temp.r('t22_i2', '{"tipo":"indicacao","indicado":"TESTE Rui","valorBonus":90000,"estado":"Pendente"}'), '42501 O bónus é de 10.000 Kz');
+select teste.v('… mudar o bónus depois: recusado', $$update public.registos set dados = dados || '{"valorBonus":90000}' where id = 't22_i1'$$, '42501 O bónus é de 10.000 Kz');
+select teste.v('… corrigir o nome', $$update public.registos set dados = dados || '{"indicado":"TESTE Joana de Sá"}' where id = 't22_i1'$$, 'ok 1');
+select teste.v('O mesmo indicado, com outras maiúsculas e sem acento: recusado', pg_temp.r('t22_i3', '{"tipo":"indicacao","indicado":"teste joana  de SA ","valorBonus":10000,"estado":"Pendente"}'), '23505 Já existe uma indicação');
+select teste.v('Artigo de stock', pg_temp.r('t22_s', '{"tipo":"stock_item","nome":"TESTE Bata","minimo":0}'), 'ok 1');
+select teste.v('Entrada de 10', pg_temp.r('t22_s1', '{"tipo":"stock_mov","itemId":"t22_s","sentido":"Entrada","quantidade":10}'), 'ok 1');
+select teste.v('Saída de 11: recusada', pg_temp.r('t22_s2', '{"tipo":"stock_mov","itemId":"t22_s","sentido":"Saída","quantidade":11}'), '22023 Não há stock suficiente para esta saída. Existem 10.');
+select teste.v('Saída de 10', pg_temp.r('t22_s2', '{"tipo":"stock_mov","itemId":"t22_s","sentido":"Saída","quantidade":10}'), 'ok 1');
+select teste.v('Quantidade negativa: recusada', pg_temp.r('t22_s3', '{"tipo":"stock_mov","itemId":"t22_s","sentido":"Saída","quantidade":-5}'), '22023 A quantidade');
+select teste.v('Movimento feito não se altera', $$update public.registos set dados = dados || '{"quantidade":1}' where id = 't22_s2'$$, '42501 Um movimento de stock');
+select teste.v('… nem se elimina', $$delete from public.registos where id = 't22_s2'$$, '42501 Um movimento de stock');
+select teste.v('… nem muda de tipo', $$update public.registos set dados = dados || '{"tipo":"indicacao"}' where id = 't22_s2'$$, '42501 O tipo');
+select teste.v('Reenvio igual não dá erro', $$insert into public.registos(id, dados) select id, dados from public.registos where id = 't22_s2' on conflict (id) do update set dados = excluded.dados$$, 'ok 1');
+select teste.v('Artigo com movimentos não se elimina', $$delete from public.registos where id = 't22_s'$$, '42501 Este artigo tem movimentos');
+select teste.sou(1);
+select teste.v('A Direcção muda o bónus', $$update public.registos set dados = dados || '{"valorBonus":15000}' where id = 't22_i1'$$, 'ok 1');
+select teste.v('… e aceita outra pessoa com o mesmo nome', pg_temp.r('t22_i4', '{"tipo":"indicacao","indicado":"TESTE Joana de Sá","valorBonus":10000,"estado":"Pendente"}'), 'ok 1');
+select teste.v('… e corrige um movimento', $$update public.registos set dados = dados || '{"quantidade":9}' where id = 't22_s2'$$, 'ok 1');
 reset role;
 select teste.igual('A correcção ficou na auditoria', (select (count(*) > 0)::text from public.auditoria where tabela = 'registos' and registo_id = 't22_o' and accao = 'UPDATE'), 'true');
 rollback;

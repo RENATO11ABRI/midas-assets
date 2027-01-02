@@ -25,11 +25,19 @@ insert into public.cursos (id, dados) values ('t21_c', '{"id":"t21_c","nome":"T2
 insert into public.estudantes (id, dados) select 't21_' || x, jsonb_build_object('id', 't21_' || x, 'nome', 'TESTE ' || x, 'curso', 'T21 Curso', 'unidade', 'Viana', 'estado', case x when 's' then 'suspenso' else 'ativo' end, 'dataMatricula', teste.hoje(),
   'inicioAulas', case x when 'd' then ((now() - interval '4 months')::date)::text else teste.hoje() end) from unnest(array['a','b','d','f','g','s']) x;
 
+update public.configuracoes set dados = dados || '{"formasPagamento":["Transferência","Depósito","TPA do Midas"]}' where id = 1;
 set local role authenticated;
 -- Forma de pagamento
 select teste.sou(2);
 select teste.v('Sem forma de pagamento: recusado', teste.art('t21_p1', 't21_a', 'Inscrição', 17500), '22023 Indique a forma de pagamento.');
 select teste.v('Forma só com espaços: recusado', teste.p('t21_p1', 't21_a', 'Inscrição', 17500, '{"formaPagamento":"  "}'), '22023 Indique a forma');
+select teste.v('Forma com mudança de linha, tabulação ou espaço fixo: recusado', teste.p('t21_p1', 't21_a', 'Inscrição', 17500, jsonb_build_object('formaPagamento', E'\n\t' || chr(160))), '22023 Indique a forma');
+select teste.v('Forma com o número 0: recusado', teste.p('t21_p1', 't21_a', 'Inscrição', 17500, '{"formaPagamento":0}'), '22023 Indique a forma');
+select teste.v('Forma com o texto 0: recusado', teste.p('t21_p1', 't21_a', 'Inscrição', 17500, '{"formaPagamento":"0"}'), '22023 Indique a forma');
+select teste.v('Forma fora da lista: recusada', teste.p('t21_p1', 't21_a', 'Inscrição', 17500, '{"formaPagamento":"Fiado"}'), '22023 A forma de pagamento «Fiado» não está na lista');
+select teste.v('Data escrita ao contrário: recusada', teste.p('t21_p1', 't21_a', 'Inscrição', 17500, '{"data":"01/01/2027"}'), '22023 Data do pagamento inválida');
+select teste.v('Artigo inventado: recusado', teste.p('t21_p1', 't21_a', 'Insc.', 5000), '22023 O artigo «Insc.» não está na tabela');
+select teste.v('… também como linha de um recibo', teste.pag('t21_p1', 't21_a', '{"formaPagamento":"Depósito","valorPago":22500,"itens":[{"emolumento":"Inscrição","valorPago":17500},{"emolumento":"1.ª parte","valorPago":5000}]}'), '22023 O artigo «1.ª parte»');
 select teste.sou(1);
 select teste.v('A Direcção também não recebe sem forma', teste.art('t21_p1', 't21_a', 'Inscrição', 17500), '22023 Indique a forma');
 select teste.sou(3);
