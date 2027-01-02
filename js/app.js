@@ -535,7 +535,7 @@
     var sair = document.getElementById("contaSair");
     if (sair) sair.onclick = function () {
       C.confirm("Terminar a sessão?", function () {
-        Promise.resolve(window.Auth.logout()).then(function () { location.reload(); });
+        window.MidasPerfil.sair();
       }, { yes: "Terminar sessão" });
     };
     document.getElementById("formConta").addEventListener("submit", function (ev) {
@@ -1294,7 +1294,7 @@
     var logout = document.getElementById("logoutBtn");
     if (logout) logout.onclick = function () {
       C.confirm("Terminar a sessão?", function () {
-        Promise.resolve(window.Auth.logout()).then(function () { location.reload(); });
+        window.MidasPerfil.sair();
       }, { yes: "Terminar sessão" });
     };
 

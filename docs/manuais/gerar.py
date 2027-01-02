@@ -58,7 +58,7 @@ for f in sorted(glob.glob(os.path.join(AQUI, "[1-8]-*.md"))):
     if SO and not nome.startswith(SO): continue
     s = open(f, encoding="utf8").read(); cab, s = s.split("\n\n", 1); m = dict(x.split(": ", 1) for x in cab.split("\n"))
     c, toc = corpo(s)
-    capa = '<section class="capa"><div><img src="%s"></div><div class="k">MIDAS OS · Manual %s de 8</div><h1>%s</h1><div class="s">%s</div><div class="r">%s</div><div class="f">Grupo Midas Angola · Centro de Formação<br>Versão do sistema: v57 · Janeiro de 2027<br>As imagens mostram o sistema verdadeiro, com nomes e valores de exemplo. Nenhum estudante é real.</div></section>' % (LOGO, nome[0], m["title"], m["sub"], m["resumo"])
+    capa = '<section class="capa"><div><img src="%s"></div><div class="k">MIDAS OS · Manual %s de 8</div><h1>%s</h1><div class="s">%s</div><div class="r">%s</div><div class="f">Grupo Midas Angola · Centro de Formação<br>Versão do sistema: %s · Janeiro de 2027<br>As imagens mostram o sistema verdadeiro, com nomes e valores de exemplo. Nenhum estudante é real.</div></section>' % (LOGO, nome[0], m["title"], m["sub"], m["resumo"], m.get("versao", "v57"))
     ind = '<section class="ind"><h2>Neste manual</h2>%s</section>' % "".join('<a href="#c%d"><b>%d</b>%s</a>' % (n, n, il(t)) for n, t in toc)
     h = os.path.join(DEST, "Manual-" + nome + ".html"); open(h, "w", encoding="utf8").write('<!doctype html><html lang="pt-AO"><meta charset="utf8"><title>%s</title><style>%s</style>%s%s%s</html>' % (m["title"], CSS, capa, ind, c)); fs.append(h)
 subprocess.run(["node", "-e", JS] + fs, check=True)

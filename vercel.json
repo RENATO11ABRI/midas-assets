@@ -5,6 +5,12 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
+  "git": {
+    "deploymentEnabled": {
+      "fase6/*": false,
+      "claude/project-thread-*": false
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

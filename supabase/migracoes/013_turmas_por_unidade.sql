@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 013 — A Secretaria só cria, altera e apaga turmas e horários da sua unidade (MIDAS-SEG-011)
--- ESTADO: POR APLICAR na base oficial. Ensaiada em réplica. Corre depois da 006; não depende da 010 à 012.
+-- ESTADO: APLICADA na base oficial a 1 Jan 2027, 17h27, já com a v57 publicada. Corre depois da 006; não depende da 010 à 012.
 --
 -- Até aqui a Secretaria podia gravar a turma de outra unidade. Como não vê os estudantes de lá, gravar apagava-os da lista.
 -- Só restringe a escrita da Secretaria. Direcção e coordenação ficam como estavam, e todos continuam a ler.

@@ -206,7 +206,7 @@
       if (sec) return filtros + kpis;
       var rec = D.reconciliacao(), difs = rec.diferencas;
       var conf = rec.ok ? badge("Conferência geral: 0 Kz de diferença", "ok") :
-        badge("Conferência geral: há diferenças", "err") + ' <span class="help">' + U.esc(Object.keys(difs).filter(function (k) { return difs[k]; }).map(function (k) { return k + ": " + difs[k]; }).concat(rec.recibosRepetidos.length ? ["recibos repetidos: " + rec.recibosRepetidos.join(", ")] : []).join(" · ")) + "</span>";
+        badge(Object.keys(difs).some(function (k) { return difs[k]; }) ? "Conferência geral: há diferenças" : "Conferência geral: 0 Kz de diferença, com recibos por rever", "err") + ' <span class="help">' + U.esc(Object.keys(difs).filter(function (k) { return difs[k]; }).map(function (k) { return k + ": " + difs[k]; }).concat(rec.recibosRepetidos.length ? ["recibos repetidos: " + rec.recibosRepetidos.join(", ")] : []).concat(rec.semNumero ? [rec.semNumero + (rec.semNumero === 1 ? " pagamento sem número" : " pagamentos sem número")] : []).join(" · ")) + "</span>";
       var porUn = Object.keys(t.porUnidade).sort().map(function (u) { var x = t.porUnidade[u]; return [U.esc(u), '<span class="num">' + kz(x.entradas) + "</span>", '<span class="num">' + kz(x.porConfirmar) + "</span>", '<span class="num">' + kz(x.saidas) + "</span>", '<strong class="num">' + kz(x.entradas - x.saidas) + "</strong>"]; });
       var NOME = { entrada: ["Entrada", "ok"], por_confirmar: ["Por confirmar", "warn"], despesa: ["Despesa", "off"], devolucao: ["Devolução", "off"], bonus: ["Bónus", "off"], anulado: ["Anulado", "err"] };
       var movs = r.movimentos.slice(0, 200).map(function (m) {
