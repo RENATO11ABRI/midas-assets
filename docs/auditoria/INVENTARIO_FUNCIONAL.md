@@ -44,8 +44,8 @@ Níveis: 0 por desenvolver · 1 código · 2 demonstração · 3 ligado à base 
 | 1 | Matrículas e fichas | 5 | 4 | N-87: aceita a inscrição abaixo de 17.500 Kz sem aviso |
 | 2 | Estudantes | 5 | 4 | N-88: diz «eliminado» à Secretaria quando a base recusou |
 | 4 | Registo de pagamentos | 5 | 4 | N-86: recebe dinheiro sem forma de pagamento |
-| 20 | Programa de indicação | 5 | 4 | Por pedido directo, a Secretaria muda o bónus por pagar de 10.000 para 90.000 Kz; o mesmo indicado entra duas vezes (Frente 02, na réplica) |
-| 21 | Inventário | 5 | 4 | Por pedido directo, a Secretaria altera e elimina movimentos; a base aceita uma saída maior do que o stock (Frente 02, na réplica) |
+| 20 | Programa de indicação | 5 | 4 | Por pedido directo, a Secretaria muda o bónus por pagar de 10.000 para 90.000 Kz; o mesmo indicado entra duas vezes (Frente 02, na réplica). Corrigido na 022, por aplicar |
+| 21 | Inventário | 5 | 4 | Por pedido directo, a Secretaria altera e elimina movimentos; a base aceita uma saída maior do que o stock (Frente 02, na réplica). Corrigido na 022, por aplicar |
 | 24 | Devoluções e despesas | 5 | 4 | AUD-05: despesas mudam com o dia fechado. Corrigido na 022, por aplicar |
 
 Evidência por função: o ecrã, o que toca na base e o código do ensaio da Frente 02 (`../qualidade/TESTES.md`).
