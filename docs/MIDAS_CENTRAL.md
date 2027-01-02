@@ -153,7 +153,7 @@ Pedido do Director às 12h08. Quatro etapas: **Fase 7** (prioridade absoluta), *
 |---|---|---|---|
 | MIDAS-REL-020 | Inventário: 17 menus, 44 submenus, 44 funções por nível | `auditoria/INVENTARIO_FUNCIONAL.md` | entregue, por rever pela Frente 01 |
 | MIDAS-REL-021 | Integração: 17 achados e comparação com 11 departamentos | `auditoria/AUDITORIA_INTEGRACAO.md` | entregue, por rever |
-| MIDAS-REL-022 | Plano do piloto: 12 condições, 10 dias úteis, 0 Kz | `PLANO_DO_PILOTO.md` | por aprovar pelo Director |
+| MIDAS-REL-022 | Plano do piloto no Zango 2 (escolha do Director, 2 Jan, 12h28): 12 condições, 10 dias úteis, 0 Kz | `PLANO_DO_PILOTO.md` | unidade escolhida; resto do plano por aprovar |
 | MIDAS-REL-023 | Fase 8: nove pacotes, dependências, riscos, esforço | `FASE_8_PLANO_ESTRATEGICO.md` | por aprovar; não autoriza desenvolvimento |
 
 - **Níveis:** em vigor, 38 de 44 no nível 5. A Frente 02 aceita descer a 1, 2 e 4 (N-86 a N-88), a 20 e 21 (AUD-17) e a 24 (AUD-05) até as correcções serem publicadas: 32 no nível 5, 12 no nível 4, nenhuma no nível 6. A Frente 01 fecha o número.

@@ -11,7 +11,7 @@ Uma unidade trabalha **10 dias úteis seguidos** no MIDAS OS:
 
 | Ponto | Proposta |
 |---|---|
-| Unidade | Zango 2, a confirmar pelo Director. Foi a unidade dos ensaios, mas a escolha depende da equipa e da Internet de cada local |
+| Unidade | **Zango 2**, escolhida pelo Director a 2 Jan, 12h28. Falta verificar no local a equipa e a Internet (condição 8) |
 | Duração | 3 dias de preparação, 5 dias em paralelo com o papel, 5 dias com o sistema à frente, 1 dia de avaliação |
 | Âmbito | Matrícula, pagamento, confirmação, recibo, fecho, dívida, portal e turmas |
 | Fora do piloto | CRM, stock, indicações, notas, estágios. Entram depois de o dinheiro bater certo |
@@ -31,11 +31,11 @@ Basta faltar uma para não se começar.
 | 5 | Contas individuais: duas da Direcção e uma por pessoa da Secretaria. Hoje há uma só conta | Director-Geral | Por fazer |
 | 6 | Guardar turma, importar e mudar um nome no site publicado, com a conta verdadeira | Direcção e Frente 01 | Por fazer |
 | 7 | Cópia externa a correr sozinha três noites seguidas, ou uma pessoa nomeada para a pedir todos os dias | Frente 03; Director | O horário automático falhou |
-| 8 | Ensaio no computador, telemóvel e impressora da unidade | Secretaria e Frente 02 | Por fazer |
+| 8 | Ensaio no computador, telemóvel, impressora e Internet do Zango 2 | Secretaria e Frente 02 | Por fazer |
 | 9 | Acesso diário ao extracto do banco e ao fecho do TPA | Directora Administrativa | Por confirmar |
 | 10 | Parecer do contabilista sobre a numeração dos recibos | Director | Pendente. O Director decidiu activar antes; convém tê-lo antes do primeiro recibo verdadeiro |
 | 11 | Autorização dos estudantes para tratar os dados pessoais, com texto visto por um jurista | Director | Por confirmar |
-| 12 | Ordem expressa para usar estudantes reais na unidade escolhida | Director-Geral | Não dada |
+| 12 | Ordem expressa para usar estudantes reais no Zango 2 | Director-Geral | Não dada |
 
 ## 3. Quem faz o quê
 
