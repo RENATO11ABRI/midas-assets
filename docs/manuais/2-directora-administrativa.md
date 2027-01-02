@@ -1,6 +1,5 @@
 title: Manual da Directora Administrativa
 sub: Confirmar, fechar o caixa e acompanhar as unidades
-versao: v58
 resumo: O trabalho diário da Direcção no sistema, do primeiro pagamento por confirmar ao fecho do caixa das unidades.
 
 # O que faz e o que não faz
@@ -42,6 +41,8 @@ A Secretaria regista e o sistema dá um **talão provisório (TAL)**. Só depois
 
 [dir-confirmado|Depois de confirmar, o sistema dá o número definitivo do recibo.]
 
+Se aparecer um aviso **a vermelho** debaixo do valor, o que foi pago é diferente do preço oficial. Pode ser um pagamento em partes ou um engano: pergunte à Secretaria antes de confirmar.
+
 ! Não confirme só com a fotografia do comprovativo. Confirme com o dinheiro na conta.
 
 # Fechar o caixa
@@ -54,17 +55,22 @@ Cada unidade fecha o seu caixa todos os dias. Só a Direcção guarda o fecho.
 2. Escolha a data e a unidade.
 3. Compare a transferência, o depósito e o TPA com o banco. A diferença tem de ser 0 Kz.
 4. Veja a lista de recibos do dia.
-5. Desça até ao fim e carregue em **Guardar fecho**.
+5. Desça até ao fim e carregue em **Guardar fecho**. O botão passa a «A fechar…». Espere pela mensagem verde, com o número, o dia e a unidade.
 
 [da-fecho-feito|O fecho guardado recebe um número CX e entra na lista.]
 
 | Se o sistema recusar | Razão | Faça |
 | Há pagamentos por confirmar | O dia ainda não está completo | Confirme-os ou anule os que estiverem errados |
 | «O dia já tem fecho» | Esse dia já foi guardado | Se precisar de o refazer, peça ao Director-Geral que elimine o fecho |
+| «Ainda está a fechar…» | O fecho anterior ainda não acabou | Espere pela resposta e feche depois a outra unidade |
 | Sem ligação | O fecho é conferido pela base | Espere pela Internet e repita |
 | A Secretaria diz «Caixa por fechar» | Falta fechar um dia anterior | Feche esse dia, com a data dele |
 
 Depois de fechar, a Secretaria já não pode anular pagamentos desse dia. Só a Direcção.
+
+## Pagamentos de dias anteriores
+
+A Secretaria só regista pagamentos com data até 7 dias atrás. Os mais antigos são registados por si: o sistema pede um segundo toque para confirmar a data.
 
 # Anular um pagamento
 
@@ -134,6 +140,8 @@ O sistema só aceita quem está activo, sem mensalidades em atraso e com o está
 
 Carregue em **Estado e nota**, escolha «Concluído» e escreva a nota. Marque «Publicar a nota no portal do estudante» só quando a nota for definitiva.
 
+O ecrã **MIDAS 2026 › Estágios** mostra os mesmos estágios, só para consulta. Colocar e alterar faz-se sempre aqui.
+
 À terceira falta, o estágio fica suspenso. Cada falta custa 250 Kz, e a falta justificada também conta.
 
 # Notas e provas
@@ -186,13 +194,20 @@ Em **Operação** estão as disciplinas, os professores, os horários e o calend
 1. Escolha a categoria e carregue em **Descarregar o modelo oficial**.
 2. Preencha o modelo sem mudar os títulos das colunas.
 3. Escolha o ficheiro e carregue em **Pré-visualizar**. Corrija os erros no Excel.
-4. Importe. Cada lote fica na lista e pode ser revertido.
+4. Importe um ficheiro de cada vez e espere pelo fim. Os botões voltam quando acabar.
+
+| Estado do lote | Significa | Faça |
+| A importar | Ainda está a gravar | Espere, sem fechar a página |
+| Importado | Entrou tudo | Nada |
+| Incompleto | Parou a meio | Carregue em **Reverter** e importe de novo |
+| Retirado em parte | Algumas linhas não saíram | Carregue outra vez em **Reverter** |
 
 ! Não importe estudantes reais sem ordem escrita do Director-Geral.
 
 # Cuidados
 
-- **Remover uma turma** remove também as aulas dela do horário. O sistema avisa antes: leia o aviso.
+- **Remover uma turma** só é possível quando não tem estudantes, notas nem presenças. As aulas dela saem do horário.
+- Se o menu mostrar **Recusas**, abra a lista: há registos que não entraram na base. O Manual da Secretaria explica como os tratar.
 - Não use **Desligar confirmação obrigatória**.
 - Não use **Repor dados de fábrica** nem **Importar backup**, em Configurações.
 - Não use o ecrã **Aptidão para Defesa** para cobrar. O Director ainda não aprovou esses emolumentos.

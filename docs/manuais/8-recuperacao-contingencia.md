@@ -1,6 +1,5 @@
 title: Manual de Recuperação e Contingência
 sub: O que fazer quando o sistema falha
-versao: v58
 resumo: Para a Direcção e as Secretarias. Como continuar a trabalhar sem sistema e como recuperar os dados numa emergência.
 
 # Comece por aqui
@@ -30,12 +29,13 @@ Vale para cortes de Internet ou de energia.
 
 ## Quando voltar
 
-1. Espere pelo estado **Online** sem «por enviar».
-2. Procure primeiro cada estudante da folha: o pagamento pode já estar gravado, com número TAL.
-3. Registe só as operações que faltam, pela ordem em que aconteceram, com a data certa.
-4. Risque cada linha da folha depois de a registar e escreva o número do talão.
-5. A Direcção confirma os pagamentos e fecha o caixa do dia.
-6. Arquive a folha com o fecho desse dia.
+1. Espere pelo estado **Online** sem «por enviar». O sistema tenta enviar sozinho a cada 90 segundos.
+2. Se o menu mostrar **Recusas**, abra a lista: diz que registo não entrou e porquê. Avise a Direcção se for um pagamento.
+3. Procure primeiro cada estudante da folha: o pagamento pode já estar gravado, com número TAL.
+4. Registe só as operações que faltam, pela ordem em que aconteceram, com a data certa.
+5. Risque cada linha da folha depois de a registar e escreva o número do talão.
+6. A Direcção confirma os pagamentos e fecha o caixa do dia.
+7. Arquive a folha com o fecho desse dia.
 
 # O sistema não abre
 
@@ -85,6 +85,21 @@ A cópia interna correu sozinha pela primeira vez a 2 de Janeiro de 2027, às 03
 3. Guarde o ficheiro numa pen que fique no cofre.
 
 O ficheiro tem dados pessoais. Não o envie por WhatsApp nem por correio electrónico.
+
+## Repor uma cópia manual
+
+Só com ordem do Director-Geral e com o apoio técnico ao lado. Não apaga nada, mas os dados do ficheiro passam por cima dos actuais.
+
+1. Em **Configurações › Dados (backup)**, carregue em **Importar backup** e escolha o ficheiro.
+2. Escreva IMPORTAR e confirme.
+3. Deixe a página aberta. A janela mostra a percentagem.
+
+[dg-repor-fim|Só está reposta quando a janela diz «Cópia reposta».|66]
+
+| O que aparece | Faça |
+| «Cópia reposta» | A base confirmou. Confira o número de estudantes e de pagamentos |
+| «Cópia reposta, com linhas recusadas» | Descarregue a lista das recusadas e entregue-a ao apoio técnico |
+| «Reposição incompleta» | Carregue em **Continuar a reposição**, no mesmo computador. Até lá, a base tem uma parte da cópia e outra dos dados antigos |
 
 # Verificação da Direcção
 
