@@ -1,0 +1,60 @@
+{
+ "grupo": "Grupo Midas Angola",
+ "inst": "Centro de Formação Técnica em Saúde",
+ "unidade": "Unidade do Zango",
+ "ano": "2026/2027",
+ "edicao": "Edição 1.0 · Outubro de 2026",
+ "director": "Manuel Pedro de Almeida, Director-Geral",
+ "cursos": {
+  "enfermagem": {
+   "ficheiro": "Fasciculo-Enfermagem-Geral-III-Modulo.docx",
+   "curso": "Enfermagem Geral",
+   "tecnico": "Técnico de Enfermagem",
+   "modulo": "III.º Módulo",
+   "turmas": "Turma NOV-A",
+   "turmas_nota": "",
+   "conteudos": ["enf_1.json", "enf_2.json", "enf_3.json"],
+   "apresentacao": [
+    "Este fascículo reúne, numa só obra de estudo, as seis disciplinas do III.º Módulo do curso de Enfermagem Geral: Enfermagem Médico-Cirúrgica e Cuidados ao Adulto, Urgências, Emergências e Primeiros Socorros, Saúde Materna, Obstetrícia e Neonatologia, Enfermagem Pediátrica e Saúde Comunitária, Gestão de Enfermagem e Projecto Tecnológico. Acompanha o programa de formação aprovado para a turma NOV-A e segue a mesma ordem de unidades, de modo que o formando possa preparar cada sessão antes da aula e rever a matéria depois dela.",
+    "O III.º Módulo é o ciclo em que o formando passa do gesto isolado, aprendido nas disciplinas de Técnicas de Enfermagem, Farmacologia, Anatomia e Doenças Correntes, para a gestão do doente concreto ao longo de um turno, na enfermaria, na urgência, na maternidade, na pediatria e na comunidade. O fascículo foi escrito para esse salto: cada unidade termina com pontos-chave, actividades e perguntas de auto-avaliação, e os procedimentos mais importantes aparecem passo a passo, para serem treinados no laboratório de práticas e no estágio.",
+    "O estudo do fascículo não substitui a presença nas aulas nem a prática supervisionada. Os conteúdos aqui apresentados são os mínimos exigidos na avaliação de cada disciplina; o docente pode aprofundá-los e actualizá-los em função dos protocolos da unidade sanitária onde decorre o estágio."
+   ]
+  },
+  "farmacia": {
+   "ficheiro": "Fasciculo-Farmacia-III-Modulo.docx",
+   "curso": "Farmácia",
+   "tecnico": "Técnico de Farmácia",
+   "modulo": "III.º Módulo",
+   "turmas": "Turmas NOV-C e MAR-B",
+   "turmas_nota": "[a confirmar]",
+   "conteudos": ["farm.json"],
+   "apresentacao": [
+    "Este fascículo reúne as quatro disciplinas propostas para o III.º Módulo do curso de Farmácia: Farmacologia Aplicada e Terapêutica, Farmacotecnia e Preparações Farmacêuticas, Dispensa e Atenção Farmacêutica, e Gestão de Farmácia e Armazém de Medicamentos. Dá continuidade às disciplinas de Farmacologia e Microparasitologia concluídas no II.º Módulo e orienta o formando para o exercício real em farmácia hospitalar, farmácia comunitária, centro de saúde e depósito de medicamentos.",
+    "O Técnico de Farmácia trabalha sempre sob a responsabilidade do farmacêutico. Por isso, o fascículo insiste em três ideias: o medicamento certo, na dose certa, ao utente certo; o registo rigoroso de tudo o que entra, sai e se prepara; e a comunicação clara com o utente, sem ultrapassar os limites do perfil técnico. Cada unidade termina com pontos-chave, actividades e perguntas de auto-avaliação.",
+    "O plano de disciplinas, os docentes e as cargas horárias do III.º Módulo de Farmácia aguardam confirmação da Direcção. Os conteúdos deste fascículo foram organizados segundo a prática corrente da formação de técnicos de farmácia e podem ser ajustados sem alterar a estrutura das unidades."
+   ]
+  },
+  "analises": {
+   "ficheiro": "Fasciculo-Analises-Clinicas-III-Modulo.docx",
+   "curso": "Análises Clínicas",
+   "tecnico": "Técnico de Análises Clínicas",
+   "modulo": "III.º Módulo",
+   "turmas": "Turma NOV-B",
+   "turmas_nota": "[a confirmar]",
+   "conteudos": ["ac.json"],
+   "apresentacao": [
+    "Este fascículo reúne as quatro disciplinas propostas para o III.º Módulo do curso de Análises Clínicas: Hematologia Laboratorial, Bioquímica Clínica, Microbiologia e Parasitologia Clínica, e Fase Pré-analítica, Biossegurança e Garantia da Qualidade. Dá continuidade às disciplinas de Imunohematologia e Microbiologia concluídas no II.º Módulo e prepara o formando para o trabalho diário num laboratório de hospital distrital ou de centro de saúde.",
+    "O Técnico de Análises Clínicas executa as técnicas, controla a qualidade e regista; a validação dos resultados pertence ao responsável do laboratório e a interpretação clínica ao médico. O fascículo organiza-se em torno das três fases do trabalho laboratorial, pré-analítica, analítica e pós-analítica, e dá um peso particular à biossegurança e ao controlo de qualidade, porque são eles que tornam um resultado digno de confiança. Cada unidade termina com pontos-chave, actividades e perguntas de auto-avaliação.",
+    "O plano de disciplinas, os docentes e as cargas horárias do III.º Módulo de Análises Clínicas aguardam confirmação da Direcção. Os conteúdos deste fascículo foram organizados segundo a prática corrente da formação de técnicos de laboratório e podem ser ajustados sem alterar a estrutura das unidades."
+   ]
+  }
+ },
+ "como_usar": [
+  ["Objectivos", "No início de cada unidade. Dizem o que o formando tem de ser capaz de fazer no fim. São a base das perguntas de avaliação."],
+  ["Conteúdo", "O texto de estudo, dividido em subtítulos curtos. Leia antes da aula e volte a ler depois, sublinhando o que o docente destacou."],
+  ["Procedimento", "Passos numerados de uma técnica. Treine-os no laboratório de práticas e no estágio, com a lista de verificação ao lado."],
+  ["Pontos-chave", "O resumo do essencial da unidade. Se só tiver cinco minutos, leia os pontos-chave."],
+  ["Actividades", "Trabalho individual, em grupo ou prático, para fazer entre aulas. Algumas são recolhidas pelo docente."],
+  ["Auto-avaliação", "Perguntas no fim de cada unidade. Responda por escrito antes de consultar a chave de correcção, no fim da disciplina."]
+ ]
+}
