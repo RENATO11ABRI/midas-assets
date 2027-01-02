@@ -162,8 +162,7 @@
         corSecundaria: "",
         corBotao: "",
         casasDecimais: 2,
-        anoLetivo: "2026",
-        anoLectivo: "2025/2026",
+        anoLectivo: "2026/2027",
         prefixoMatricula: "MIDAS",
         digitosMatricula: 6,
         prefixoRecibo: "REC",
@@ -832,6 +831,7 @@
           modulo: est.modulo || "",
           valorPago: valorTotal,
           formaPagamento: extra.formaPagamento || "",
+          parcial: extra.parcial, parcialMotivo: extra.parcialMotivo, autorizacaoParcialId: extra.autorizacaoParcialId,
           // "Recebido por": nunca deixar vazio — recai no utilizador autenticado.
           funcionario: extra.funcionario || (self.auth && self.auth().nome) || "",
           referencia: extra.referencia || "",
@@ -1617,10 +1617,10 @@
       if (!ps.length) return null;
       return ps.slice().sort(function (a, b) { return (a.data || "") < (b.data || "") ? 1 : -1; })[0];
     },
-    // Ano letivo de um estudante: ano da matrícula (fallback: settings.anoLetivo).
+    // Ano letivo de um estudante: ano da matrícula; sem ela, o ano em curso.
     _anoLectivoDe: function (est) {
       var d = (est && est.dataMatricula ? String(est.dataMatricula) : "").slice(0, 4);
-      return d || (this.load().settings.anoLetivo || "");
+      return d || nowLocalISO().slice(0, 4);
     },
 
     // ---- Turmas (visão CALCULADA: curso + período + ano letivo) -------------

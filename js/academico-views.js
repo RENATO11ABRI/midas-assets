@@ -112,7 +112,7 @@
     var atual = id ? D.registoById(id) : Object.assign({}, spec.defaults || {});
     if (id && spec.ler) atual = spec.ler(atual);
     C.modal({
-      title: (id ? "Editar " : /^(aula|colocação|escala|excepção|prova|turma)/.test(spec.titulo) ? "Nova " : "Novo ") + spec.titulo,
+      title: (id ? "Editar " : /^(aula|autorização|colocação|escala|excepção|prova|turma)/.test(spec.titulo) ? "Nova " : "Novo ") + spec.titulo,
       body: '<form id="acadForm" class="form-grid">' + spec.campos.map(function (c) { return campoHTML(c, atual[c.k]); }).join("") +
         '</form><p id="acadErro" class="help" style="color:var(--danger);margin:10px 0 0"></p>',
       footer: '<button class="btn btn-light" id="acadCancel">Cancelar</button><button class="btn btn-primary" id="acadSave">Guardar</button>',
@@ -206,6 +206,16 @@
         { k: "ate", label: "Válida até", type: "date" }
       ],
       antes: function (o) { o.autorizadoPor = (D.auth() && (D.auth().nome || D.auth().user)) || "Direcção"; o.activa = true; if (!o.data) o.data = D.now(); } },
+    autorizacao_parcial: { tipo: "autorizacao_parcial", titulo: "autorização de pagamento em partes", pode: "excepcoes", defaults: {},
+      campos: [
+        { k: "estudanteId", label: "Estudante", type: "estudante", req: true },
+        { k: "artigo", label: "O que vai pagar em partes", type: "select", req: true, options: function () {
+          var l = ["Inscrição", "Multa", "Falta"]; (D.load().emolumentos || []).forEach(function (e) { var t = (e.categoria || "") + " " + (e.nome || ""), a = D.artigoDoEmolumento(t) || e.nome; if (Number(e.valor) > 0 && !/propina|mensalidade|multa|falta|matricula/.test(D._normNome(t)) && l.indexOf(a) < 0) l.push(a); }); return l; } },
+        { k: "valor", label: "Valor mínimo a receber agora (Kz)", type: "number", req: true },
+        { k: "motivo", label: "Motivo", type: "textarea", req: true },
+        { k: "ate", label: "Válida até", type: "date" }
+      ],
+      antes: function (o) { if (!(Number(o.valor) > 0)) throw new Error("Indique o valor mínimo a receber."); o.autorizadoPor = (D.auth() && (D.auth().nome || D.auth().user)) || "Direcção"; o.activa = true; if (!o.data) o.data = D.now(); } },
     turma: { tipo: "turma", titulo: "turma", pode: "turmas", defaults: { modulo: "1" },
       campos: [
         { k: "nome", label: "Nome da turma", req: true, help: "Ex.: Enfermagem · Manhã I · Zango 2 · Geração 2026" },
@@ -490,7 +500,16 @@
     return cartao("Excepções autorizadas",
       '<p class="help" style="margin-top:0">Uma excepção dispensa um estudante dos bloqueios por pagamento. Não altera as regras gerais e fica registada com o motivo e o nome de quem autorizou.</p>' +
       tabela(["Estudante", "Regra", "Motivo", "Autorizou", "Data", "Válida até", "Estado", ""], linhas, "Não há excepções."),
-      pode("excepcoes") ? btn("Nova excepção", "novo:excepcao", "", "btn-primary") : "");
+      pode("excepcoes") ? btn("Nova excepção", "novo:excepcao", "", "btn-primary") : "") +
+      cartao("Pagamentos em partes autorizados",
+        '<p class="help" style="margin-top:0">Cada autorização serve para um pagamento da Secretaria. Sem ela, só se recebe o valor inteiro.</p>' +
+        tabela(["Estudante", "Artigo", "Mínimo", "Motivo", "Autorizou", "Data", "Estado", ""], D.registos("autorizacao_parcial").map(function (x) {
+          var usada = D.autorizacaoUsada(x);
+          return [U.esc(nomeEst(x.estudanteId)), U.esc(x.artigo), U.moeda(x.valor), U.esc(x.motivo), U.esc(x.autorizadoPor || ""), U.dataPT(x.data),
+            usada ? badge("Usada", "off") : !D.excepcaoActiva(x) ? badge(x.activa === false ? "Retirada" : "Fora do prazo", "off") : badge("Por usar", "info"),
+            pode("excepcoes") && !usada && x.activa !== false ? btn("Retirar", "terminarExcepcao", x.id) : ""];
+        }), "Não há pagamentos em partes autorizados."),
+        pode("excepcoes") ? btn("Autorizar pagamento em partes", "novo:autorizacao_parcial", "", "btn-primary") : "");
   };
 
   ABA.config = function () {

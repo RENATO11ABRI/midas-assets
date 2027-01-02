@@ -170,12 +170,17 @@
   // ---- Document helpers ----------------------------------------------------
   // Nome nos documentos: razão social da empresa; se vazia, o nome da instituição.
   C._org = function (s) { return (s && (s.razaoSocial || s.instituicao)) || ""; };
+  // Nome do sistema com o ano em que o documento foi emitido; sem data, o ano em curso. Um recibo de 2026 reimpresso continua com 2026.
+  C._sistema = function (s, data) {
+    var ano = String(data || "").slice(0, 4);
+    return String((s && s.sistema) || "").replace(/20\d\d/, /^20\d\d$/.test(ano) ? ano : U.hoje().slice(0, 4));
+  };
   C._docHead = function (titulo, num, data) {
     var s = D.db().settings;
     return '<div class="doc-head">' +
       '<div class="d-org"><img src="' + U.logoURL(true) + '" alt="" class="logo" />' +
         "<div><strong>" + U.esc((C._org(s) || "").toUpperCase()) + "</strong><small>" +
-        U.esc(s.sistema) + " — " + U.esc(s.slogan) +
+        U.esc(C._sistema(s, data)) + " — " + U.esc(s.slogan) +
         (s.nif ? "<br>NIF: " + U.esc(s.nif) : "") + "</small></div></div>" +
       '<div class="d-title"><h2>' + U.esc(titulo) + "</h2>" +
         '<div class="d-num">Nº ' + U.esc(num) + "</div>" +
@@ -284,6 +289,7 @@
         C._docItem("Mês de referência", U.mesRef(pag.mesReferencia)) +
         C._docItem("Forma de pagamento", pag.formaPagamento) +
         C._docItem("Observações", obs, true) +
+        [pag.parcial].filter(Boolean).map(function (x) { return C._docItem("Pagamento em partes", x.artigo + ": saldo por pagar " + U.moeda(x.saldoPendente) + ". Autorizado por " + x.autorizadoPor + ". Motivo: " + x.motivo, true); }).join("") +
       "</div>" +
       C._itensRecibo(pag) +
       '<div class="doc-amount"><span class="k">' + (pag.itens && pag.itens.length > 1 ? "Total pago" : "Valor pago") +
@@ -373,7 +379,7 @@
       "<table><thead>" + thead + "</thead><tbody>" + (tbody || "") + "</tbody>" +
         (tfoot ? "<tfoot>" + tfoot + "</tfoot>" : "") + "</table>" +
       (rows.length === 0 ? '<p style="text-align:center;color:#888;margin-top:18px">Sem registos para os filtros aplicados.</p>' : "") +
-      '<div class="ps-foot"><span>' + U.esc(s.sistema) + " — Ano lectivo " + U.esc(s.anoLetivo) +
+      '<div class="ps-foot"><span>' + U.esc(C._sistema(s)) + " — Ano lectivo " + U.esc(s.anoLectivo) +
         "</span><span>Total de registos: " + rows.length + "</span></div></div>";
   };
 
@@ -477,7 +483,7 @@
     var comDiv = (estudantes || []).filter(function (e) { return D.dividaVencida(e) > 0; }).length;
     return '<div class="print-sheet" id="turmaDoc">' +
       '<div class="ps-head"><div><h2>Lista de Turma</h2><div>' + U.esc(t.curso) + " · " + U.esc(t.periodo) + " · " + U.esc(t.anoLectivo) + "</div></div>" +
-        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong><br><small>" + U.esc(s.sistema) + "</small></div></div>" +
+        '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong><br><small>" + U.esc(C._sistema(s)) + "</small></div></div>" +
       "<table><thead><tr><th>Nº</th><th>Nome</th><th>N.º de estudante</th><th>Contacto</th><th>Estado</th>" + (vp ? "<th style='text-align:right'>Pago</th><th style='text-align:right'>Em dívida</th>" : "") + "</tr></thead><tbody>" +
         linhas + "</tbody></table>" +
       '<div class="doc-amount"><span class="k">Total de estudantes</span><span class="v num">' + n + "</span></div>" +

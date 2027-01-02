@@ -209,3 +209,26 @@ test("curso inactivo sai das listas de escolha, salvo se ainda tiver estudantes"
   novoEst({ curso: c.nome });
   assert.strictEqual(tem(), true);
 });
+
+test("pagamento em partes: a Secretaria precisa de autorização da Direcção, que serve uma vez", async () => {
+  w.V = w.V || {}; w.C = w.C || {}; require("../js/financas-app.js");
+  papel("admin");
+  const e = novoEst({ nome: "TESTE partes", dataMatricula: dia(0) }), preco = D.precoArtigo("Estágio Preliminar", e).valor || D.precoArtigo("Preliminar", e).valor;
+  const it = (v) => [{ emolumento: "Estágio Preliminar", categoria: "Estágio Preliminar", valorPago: v }];
+  const paga = (v, o) => D.criarPagamento(e, Object.assign({ itens: it(v), formaPagamento: "TPA do Midas" }, o));
+  await assert.rejects(paga(10000), /escreva o motivo/);
+  papel("secretaria", e.unidade);
+  await assert.rejects(paga(10000, { motivoParcial: "a mãe paga depois" }), /Só a Direcção autoriza/);
+  papel("admin");
+  const a = D.saveRegisto({ tipo: "autorizacao_parcial", estudanteId: e.id, artigo: "Preliminar", valor: 10000, motivo: "Acordo com a Direcção", autorizadoPor: "Direcção", data: D.now(), activa: true });
+  papel("secretaria", e.unidade);
+  await assert.rejects(paga(9000), /Só a Direcção autoriza/);
+  const p = await paga(10000);
+  assert.strictEqual(p.autorizacaoParcialId, a.id);
+  assert.strictEqual(p.parcial.valorRecebido, 10000);
+  assert.strictEqual(p.parcial.saldoPendente, preco - 10000);
+  assert.strictEqual(p.parcial.motivo, "Acordo com a Direcção");
+  await assert.rejects(paga(10000, { permitirRepetido: true }), /Só a Direcção autoriza/);
+  const fim = await paga(preco - 10000, { permitirRepetido: true });
+  assert.strictEqual(fim.parcial, undefined);
+});

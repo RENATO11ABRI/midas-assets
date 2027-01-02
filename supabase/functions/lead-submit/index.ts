@@ -38,8 +38,10 @@ Deno.serve(async (req) => {
   if (nome.length > 120) return json({ error: "O nome é demasiado comprido." }, 400);
   if (!/^(\+?244)?9\d{8}$/.test(contacto.replace(/[\s-]/g, ""))) return json({ error: "O telefone tem de ter 9 dígitos e começar por 9." }, 400);
 
+  // O formulário manda sempre a mesma chave: reenviar depois de a internet falhar não cria outra pré-matrícula.
+  const chave = (body.chave || "").toString();
   const lead = {
-    id: "lead_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    id: "lead_" + (/^[a-z0-9]{12,40}$/.test(chave) ? chave : Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
     nome,
     contacto,
     whatsapp: (body.whatsapp || "").toString().trim(),
@@ -56,7 +58,7 @@ Deno.serve(async (req) => {
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const sb = createClient(url, key);
   const { error } = await sb.from("leads").insert({ id: lead.id, dados: lead });
-  if (error) return json({ error: "Não foi possível registar agora. Tente mais tarde." }, 500);
+  if (error && error.code !== "23505") return json({ error: "Não foi possível registar agora. Tente mais tarde." }, 500);
 
   return json({ ok: true });
 });

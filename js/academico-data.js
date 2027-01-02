@@ -13,7 +13,7 @@
   if (!D) return;
 
   var TIPOS = ["hospital", "colocacao", "escala", "presenca", "pratica", "nota",
-    "documento", "aviso", "excepcao", "provas",
+    "documento", "aviso", "excepcao", "autorizacao_parcial", "provas",
     "despesa", "devolucao", "indicacao", "stock_item", "stock_mov", "acesso", "lote", "turma", "disciplina", "horario", "pessoal", "saldo_inicial", "preco", "calendario"];
 
   function lista() { var db = D.load(); if (!Array.isArray(db.registos)) db.registos = []; return db.registos; }
@@ -361,24 +361,57 @@
     });
     return erro;
   };
+  // Artigos que ficam por completar com estas linhas: [{ artigo, nome, recebido, saldo }]. Mensalidade não entra: só se paga inteira.
+  D.partesEmFalta = function (est, itens) {
+    var cfg = D.cfgAcademico(), por = {}, l = [];
+    itens.forEach(function (it) {
+      var t = (it.categoria || "") + " " + (it.emolumento || ""), tipo = tipoDaLinha(t), v = Number(it.valorPago) || 0, nome = it.emolumento || it.categoria, artigo, preco, pago = 0, ch;
+      if (tipo === "mensalidade" || tipo === "anterior") return;
+      artigo = tipo === "inscricao" ? "Inscrição" : tipo === "multa" ? "Multa" : tipo === "falta" ? "Falta" : D.artigoDoEmolumento(t);
+      if (artigo === "Inscrição" || UMA_VEZ.indexOf(artigo) >= 0) {
+        ch = artigo === "Inscrição" ? ["inscri", "matricula"] : [D._normNome(artigo)];
+        preco = D.precoArtigo(artigo, est, { desde: primeiroPagamento(est, ch) || (artigo === "Inscrição" && est.dataMatricula ? String(est.dataMatricula).slice(0, 10) + "T23:59:59" : "") }).valor;
+        if (artigo === "Inscrição") { var cu = est.curso ? D.cursoByNome(est.curso) : null; preco += Number(cu && cu.valorMatricula) || 0; }
+        if (por[artigo]) { por[artigo].recebido += v; por[artigo].saldo -= v; return; }
+        pago = est.id ? jaPago(est, ch) : 0;
+      } else {
+        var emo = D.emolumentoById(it.emolumentoId) || (D.load().emolumentos || []).filter(function (x) { return x.nome === it.emolumento; })[0];
+        preco = tipo === "multa" ? Number(cfg.valorMulta) : tipo === "falta" ? Number(cfg.valorFalta) : artigo ? D.precoArtigo(artigo, est).valor : Number(emo && emo.valor) || 0;
+        if (!artigo) artigo = nome;
+        if (!(preco > 0) || v >= preco) return;
+      }
+      var x = { artigo: artigo, nome: nome, recebido: v, saldo: (Number(preco) || 0) - pago - v };
+      if (ch) por[artigo] = x;
+      l.push(x);
+    });
+    return l.filter(function (x) { return x.saldo > 0.005; });
+  };
   // Frase do que fica por pagar quando o valor é menor do que o preço; "" se fica completo.
   D.faltaNoArtigo = function (est, itens) {
-    var l = [];
-    itens.forEach(function (it) {
-      var t = (it.categoria || "") + " " + (it.emolumento || ""), artigo = D.artigoDoEmolumento(t), v = Number(it.valorPago) || 0;
-      if (tipoDaLinha(t) === "inscricao") {
-        var chI = ["inscri", "matricula"], cu = est.curso ? D.cursoByNome(est.curso) : null;
-        var precoI = D.precoArtigo("Inscrição", est, { desde: primeiroPagamento(est, chI) || (est.dataMatricula ? String(est.dataMatricula).slice(0, 10) + "T23:59:59" : "") }).valor + (Number(cu && cu.valorMatricula) || 0);
-        var fi = precoI - (est.id ? jaPago(est, chI) : 0) - v;
-        if (fi > 0.005) l.push("Faltam " + fi.toLocaleString("pt-PT") + " Kz para pagar a inscrição por completo.");
-        return;
-      }
-      if (tipoDaLinha(t) !== "extra" || !artigo) return;
-      var uma = UMA_VEZ.indexOf(artigo) >= 0, ch = [D._normNome(artigo)], preco = D.precoArtigo(artigo, est, { desde: uma ? primeiroPagamento(est, ch) : "" }).valor;
-      var falta = uma ? preco - jaPago(est, ch) - v : preco > 0 && v < preco ? preco - v : 0;
-      if (falta > 0) l.push("Faltam " + falta.toLocaleString("pt-PT") + " Kz para pagar «" + (it.emolumento || artigo) + "» por completo.");
-    });
-    return l.join(" ");
+    return D.partesEmFalta(est, itens).map(function (x) {
+      return "Faltam " + x.saldo.toLocaleString("pt-PT") + " Kz para pagar " + (x.artigo === "Inscrição" ? "a inscrição" : "«" + x.nome + "»") + " por completo.";
+    }).join(" ");
+  };
+  // Autorização da Direcção para receber um artigo em partes (docs/financeiro/PAGAMENTOS_EM_PARTES.md): serve para um pagamento.
+  D.autorizacaoUsada = function (a) {
+    return D.pagamentosDeEstudante(a.estudanteId).some(function (p) { return !p.anulado && p.autorizacaoParcialId === a.id; });
+  };
+  D.autorizacaoParcial = function (estId, parte) {
+    return registosDe("autorizacao_parcial", estId).filter(function (a) {
+      return a.artigo === parte.artigo && a.motivo && D.excepcaoActiva(a) && Number(a.valor) <= parte.recebido + 0.005 && !D.autorizacaoUsada(a);
+    })[0] || null;
+  };
+  // Confere quem pode receber em partes. Devolve { erro } ou os campos a gravar no pagamento. A base confere outra vez e escreve ela «parcial».
+  D.autorizarPartes = function (est, itens, motivo) {
+    var l = D.partesEmFalta(est, itens), x = l[0], P = window.MidasPerfil, dir = !P || P.direccao(), eu = (D.auth() && (D.auth().nome || D.auth().user)) || "", falta, a;
+    if (!x) return {};
+    falta = D.faltaNoArtigo(est, itens); motivo = String(motivo || "").trim();
+    if (l.length > 1) return { erro: falta + " Receba um artigo em partes de cada vez, em pagamentos separados." };
+    a = dir ? null : D.autorizacaoParcial(est.id, x);
+    if (dir && motivo.length < 5) return { erro: falta + " Para receber em partes, escreva o motivo.", direccao: true };
+    if (!dir && !a) return { erro: falta + " Só a Direcção autoriza pagamentos em partes" + (est.id ? ": peça a autorização em Académico, Excepções." : ". Grave a matrícula com valor pago 0; depois de autorizada, receba em Pagamentos.") };
+    return { parcialMotivo: a ? undefined : motivo, autorizacaoParcialId: a ? a.id : undefined,
+      parcial: { artigo: x.artigo, motivo: a ? a.motivo : motivo, autorizadoPor: a ? a.autorizadoPor || "Direcção" : eu, autorizadoEm: a ? a.data : D.now(), registadoPor: eu, valorRecebido: x.recebido, saldoPendente: x.saldo } };
   };
   // Para quem confirma: o que este pagamento já gravado tem de diferente da tabela. "" quando bate certo.
   D.avisoValor = function (p) {
@@ -388,7 +421,8 @@
       // Nestes artigos conta a soma, e este pagamento já lá está.
       return a === "Inscrição" || UMA_VEZ.indexOf(a) >= 0 ? Object.assign({}, it, { valorPago: 0 }) : it;
     });
-    return D.erroValorArtigo(est, itens).replace(" Corrija o valor.", "") || D.faltaNoArtigo(est, itens);
+    var falta = D.faltaNoArtigo(est, itens), por = p.parcial;
+    return D.erroValorArtigo(est, itens).replace(" Corrija o valor.", "") || (falta && por ? "Em partes, autorizado por " + por.autorizadoPor + " (" + por.motivo + "). " + falta : falta);
   };
   // Total do curso: inscrição e matrícula mais as mensalidades. O campo escrito à mão só serve os cursos sem plano.
   D.totalCurso = function (c) {

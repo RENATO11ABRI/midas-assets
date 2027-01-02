@@ -516,7 +516,7 @@
       ev.preventDefault();
       var fd = new FormData(ev.target);
       var s = D.db().settings;
-      ["instituicao", "razaoSocial", "sistema", "slogan", "anoLetivo", "anoLectivo", "nif", "telefone", "whatsapp",
+      ["instituicao", "razaoSocial", "sistema", "slogan", "anoLectivo", "nif", "telefone", "whatsapp",
         "email", "website", "endereco", "secretaria", "diretora", "directorGeral", "moeda"].forEach(function (k) { s[k] = fd.get(k); });
       s.casasDecimais = parseInt(fd.get("casasDecimais"), 10);
       if (pendingLogo !== null) s.logoPrincipal = pendingLogo;
@@ -803,13 +803,9 @@
         var emoP = D.emolumentoById(fd.get("emolumentoId")) || { nome: "Inscrição", categoria: "Inscrição" };
         var erroV = D.erroValorArtigo({ curso: curso, unidade: fd.get("unidade"), dataMatricula: fd.get("dataMatricula") }, [{ emolumentoId: emoP.id, emolumento: emoP.nome, categoria: emoP.categoria, valorPago: U.numInput(fd.get("valorPago")) }]);
         if (erroV) { C.toast(erroV + " Nada foi gravado.", "err"); return; }
-        // Inscrição abaixo do preço: quem recebe confirma o que fica a faltar.
-        var parteM = D.faltaNoArtigo({ curso: curso, unidade: fd.get("unidade"), dataMatricula: fd.get("dataMatricula") }, [{ emolumento: emoP.nome, categoria: emoP.categoria, valorPago: U.numInput(fd.get("valorPago")) }]);
-        var btnP = document.getElementById("matGerar");
-        if (parteM && btnP && btnP.dataset.parteOk !== parteM) {
-          btnP.dataset.parteOk = parteM; btnP.textContent = "Confirmar pagamento em partes";
-          C.toast(parteM + " Se for um pagamento em partes, carregue outra vez. Nada foi gravado.", "err"); return;
-        }
+        // Inscrição abaixo do preço: só a Direcção, com motivo.
+        var apM = D.autorizarPartes({ curso: curso, unidade: fd.get("unidade"), dataMatricula: fd.get("dataMatricula") }, [{ emolumentoId: emoP.id, emolumento: emoP.nome, categoria: emoP.categoria, valorPago: U.numInput(fd.get("valorPago")) }], fd.get("motivoParcial"));
+        if (apM.erro) { V.pedirMotivoParcial(form, apM); C.toast(apM.erro + " Nada foi gravado.", "err"); return; }
       }
       if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO(), fd.get("unidade") || "")) {
         C.toast("O caixa de hoje já está fechado: não é possível receber esta inscrição. Nada foi gravado.", "err"); return;
@@ -894,7 +890,7 @@
           return V._criarPagamento(est, {
             emolumentoId: emo ? emo.id : "", emolumento: emo ? emo.nome : "Inscrição",
             categoria: emo ? emo.categoria : "Inscrição",
-            valorPago: valorPago, formaPagamento: fd.get("formaPagamento"), emPartes: true,
+            valorPago: valorPago, formaPagamento: fd.get("formaPagamento"), motivoParcial: fd.get("motivoParcial"),
             funcionario: fd.get("funcionario"), data: U.agoraISO(), observacoes: fd.get("observacoes")
           }).then(function (pag) { msg += (pag.confirmado === false ? " Talão provisório " : " Recibo ") + D.numeroDoc(pag) + " gerado."; finish(); },
             function (err) { finish(); C.toast("A ficha ficou gravada, mas o pagamento NÃO foi registado: " + err.message, "err"); });
