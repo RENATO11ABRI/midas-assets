@@ -9,7 +9,7 @@
   var C = {};
 
   // ---- Toast ---------------------------------------------------------------
-  C.toast = function (msg, type) {
+  C.toast = function (msg, type, ms) {
     var host = document.getElementById("toastHost");
     var t = document.createElement("div");
     t.className = "toast " + (type || "");
@@ -18,7 +18,7 @@
     setTimeout(function () {
       t.style.transition = "opacity .3s"; t.style.opacity = "0";
       setTimeout(function () { t.remove(); }, 300);
-    }, 3200);
+    }, ms || 3200);
   };
 
   // ---- Modal ---------------------------------------------------------------
@@ -84,6 +84,47 @@
       }
     });
   };
+
+  /* ---- Dados escritos e ainda por guardar -------------------------------- */
+  // Presenças, notas e regras do Académico, ou uma ficha mexida na própria página.
+  // A matrícula nova fica de fora: guarda-se em rascunho e volta a aparecer.
+  C.porGuardar = function () {
+    var p = window.V && window.V.acadPorGuardar && window.V.acadPorGuardar();
+    if (p) return p;
+    var f = document.querySelector('#view form[data-mexido="1"]');
+    if (!f || (f.id === "formMatricula" && !f.elements["id"])) return null;
+    return { texto: "O que escreveu nesta página ainda não foi guardado.", guardar: null };
+  };
+  document.addEventListener("input", function (ev) {
+    var f = ev.target.closest && ev.target.closest("#view form");
+    if (f) f.setAttribute("data-mexido", "1");
+  });
+  document.addEventListener("submit", function (ev) { if (ev.target.id !== "formMatricula") ev.target.removeAttribute("data-mexido"); });
+  // Chama seguir() já, se não há nada por guardar; se há, pergunta primeiro. Fechar a pergunta é ficar.
+  C.antesDeSair = function (seguir) {
+    var p = C.porGuardar();
+    if (!p) { seguir(); return; }
+    C.modal({
+      title: "Há dados por guardar",
+      body: '<p style="margin:0">' + U.esc(p.texto) + "</p>",
+      footer: '<button class="btn btn-light" id="pgFicar">Ficar aqui</button><button class="btn btn-danger" id="pgSair">Sair sem guardar</button>' +
+        (p.guardar ? '<button class="btn btn-primary" id="pgGuardar">Guardar e continuar</button>' : ""),
+      onOpen: function () {
+        document.getElementById("pgFicar").onclick = C.closeModal;
+        document.getElementById("pgSair").onclick = function () { C.closeModal(); seguir(); };
+        if (p.guardar) document.getElementById("pgGuardar").onclick = function () { C.closeModal(); if (p.guardar() !== false) seguir(); };
+      }
+    });
+  };
+  // A sessão que acaba sozinha não pode esperar por resposta: a entrada diz o que ficou por guardar.
+  C.lembrarPerdidos = function () {
+    var p = C.porGuardar();
+    try { if (p) sessionStorage.setItem("midas_por_guardar", "A sessão terminou com dados por guardar. " + p.texto + " Volte a lançá-los."); } catch (e) {}
+  };
+  window.addEventListener("beforeunload", function (ev) {
+    if (window.MidasPerfil && window.MidasPerfil._aSair) return;
+    if (C.porGuardar()) { ev.preventDefault(); ev.returnValue = ""; }
+  });
 
   // ---- Page header ---------------------------------------------------------
   C.pageHead = function (title, sub, actionsHtml) {
@@ -238,7 +279,7 @@
         (pag.recibo && pag.talao ? C._docItem("Talão provisório", pag.talao) : "") +
         C._docItem("Curso", pag.curso) +
         C._docItem("Período", pag.periodo) +
-        C._docItem("Unidade / Polo", pag.unidade) +
+        C._docItem("Unidade / Polo", window.MidasData.unidadeDaEpoca(pag)) +
         C._docItem("Tipo de pagamento", pag.emolumento) +
         C._docItem("Mês de referência", U.mesRef(pag.mesReferencia)) +
         C._docItem("Forma de pagamento", pag.formaPagamento) +
@@ -461,7 +502,7 @@
       }).join("") + "</tbody></table>";
     };
     return '<div class="print-sheet" id="fechoDoc">' +
-      '<div class="ps-head"><div><h2>Fecho de Caixa' + (fc.numero ? " " + U.esc(fc.numero) : "") + '</h2><div>' + U.dataPT(fc.data) + " · Unidade: " + U.esc(fc.unidade || "Todas") + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
+      '<div class="ps-head"><div><h2>Fecho de Caixa' + (fc.numero ? " " + U.esc(fc.numero) : "") + '</h2><div>' + U.dataPT(fc.data) + " · Unidade: " + U.esc(window.MidasData.unidadeDaEpoca(fc) || "Todas") + " · " + U.esc(fc.funcionario || "Todos") + "</div></div>" +
         '<div class="org"><img src="' + U.logoURL(true) + '" alt="" style="height:42px"><br><strong>' + U.esc(C._org(s)) + "</strong></div></div>" +
       "<h4>Totais por forma de pagamento</h4>" +
       "<table><tbody>" +

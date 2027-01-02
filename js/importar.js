@@ -150,12 +150,13 @@
 
   /* ---- Validar, apontar repetidos e inconsistências ------------------------- */
   // existentes: { estudantes, pagamentos, cursos, unidades, formas }
+  function doc(v) { return String(v || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); }
   function preparar(cat, tabela, existentes) {
     var def = CATEGORIAS[cat], rec = reconhecer(cat, tabela.cabecalho), ex = existentes || {};
     var r = { categoria: cat, colunas: rec, validas: [], erros: [], duplicados: [], totais: { linhas: tabela.linhas.length, valor: 0 } };
     if (rec.emFalta.length) { r.erros.push({ n: 1, motivo: "Faltam colunas obrigatórias: " + rec.emFalta.join(", ") + "." }); return fechar(r); }
     var porMat = {}, porBI = {}, recibos = {}, refs = {}, cursos = {}, unidades = {}, formas = {};
-    (ex.estudantes || []).forEach(function (e) { if (e.matricula) porMat[norm(e.matricula)] = e; if (e.bi) porBI[norm(e.bi)] = e; });
+    (ex.estudantes || []).forEach(function (e) { if (e.matricula) porMat[norm(e.matricula)] = e; if (e.bi) porBI[doc(e.bi)] = e; });
     (ex.pagamentos || []).forEach(function (p) { if (p.recibo) recibos[norm(p.recibo)] = 1; if (p.referencia) refs[norm(p.referencia)] = 1; });
     (ex.cursos || []).forEach(function (c) { cursos[norm(c.nome)] = c.nome; });
     (ex.unidades || []).forEach(function (u) { unidades[norm(u)] = u; });
@@ -178,14 +179,21 @@
       if (o.unidade) { if (unidades[norm(o.unidade)]) o.unidade = unidades[norm(o.unidade)]; else erros.push("a unidade «" + o.unidade + "» não existe"); }
       if (o.unidade && ex.minhaUnidade && norm(o.unidade) !== norm(ex.minhaUnidade)) erros.push("a unidade «" + o.unidade + "» não é a sua (" + ex.minhaUnidade + ")");
       if (cat === "estudantes") {
-        var ch = o.matricula ? "m" + norm(o.matricula) : (o.bi ? "b" + norm(o.bi) : "n" + norm(o.nome) + o.contacto);
+        var ch = o.matricula ? "m" + norm(o.matricula) : (o.bi ? "b" + doc(o.bi) : "n" + norm(o.nome) + o.contacto);
         if (o.matricula && porMat[norm(o.matricula)]) dup = "já existe um estudante com o n.º " + o.matricula;
-        else if (o.bi && porBI[norm(o.bi)]) dup = "já existe um estudante com este BI (" + porBI[norm(o.bi)].nome + ")";
+        else if (o.bi && porBI[doc(o.bi)]) dup = "já existe um estudante com este BI (" + porBI[doc(o.bi)].nome + ")";
+        else if (o.bi && vistos["b" + doc(o.bi)]) dup = "BI repetido neste ficheiro (linha " + vistos["b" + doc(o.bi)] + ")";
         else if (vistos[ch]) dup = "repetido neste ficheiro (linha " + vistos[ch] + ")";
         vistos[ch] = vistos[ch] || n;
+        if (o.bi) {
+          if (!/^\d{9}[A-Z]{2}\d{3}$/.test(doc(o.bi))) erros.push("BI inválido (" + o.bi + "): são 9 algarismos, 2 letras e 3 algarismos");
+          o.bi = doc(o.bi); vistos["b" + o.bi] = vistos["b" + o.bi] || n;
+        }
       } else {
         if (o.matricula) { var e = porMat[norm(o.matricula)]; if (!e) erros.push("não existe estudante com o n.º " + o.matricula); else { o.estudanteId = e.id; o._est = e; } }
       }
+      if (ex.hoje) ["data", "dataMatricula"].forEach(function (k) { if (o[k] && o[k] > ex.hoje && cat !== "turmas") erros.push("a data " + o[k] + " está no futuro"); });
+      if (cat === "estagios" && o._est && o.estadoEstagio !== "concluido" && ex.avaliarEstagio) { var mot = ex.avaliarEstagio(o); if (mot) erros.push(mot); }
       if (cat === "pagamentos") {
         if (o.forma) { if (formas[norm(o.forma)]) o.forma = formas[norm(o.forma)]; else erros.push("forma de pagamento desconhecida (" + o.forma + ")"); }
         var cp = o.recibo ? "r" + norm(o.recibo) : [norm(o.matricula), o.data, o.valor, norm(o.emolumento), norm(o.mesReferencia)].join("|");

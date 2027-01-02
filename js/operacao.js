@@ -24,9 +24,12 @@
       "Total " + esperam.reduce(function (s, p) { return s + num(p.valorPago); }, 0).toLocaleString("pt-PT") + " Kz. O mais antigo é de " + esperam.map(function (p) { return dia(p.data); }).sort()[0] + ".", "academico");
     var fechados = {}, mov = {};
     (o.fechos || []).forEach(function (f) { if (!f.funcionario || f.funcionario === "Todos") fechados[dia(f.data) + "|" + (f.unidade && f.unidade !== "Todas" ? f.unidade : "")] = 1; });
-    (o.pagamentos || []).forEach(function (p) { var d = dia(p.data); if (d && d < hoje && !fechados[d + "|"] && !fechados[d + "|" + (p.unidade || "")]) mov[d + (p.unidade ? " (" + p.unidade + ")" : "")] = 1; });
+    (o.pagamentos || []).forEach(function (p) { var d = dia(p.data); if (d && d < hoje && !p.anulado && !(p.registadoEm && dia(p.registadoEm) > d) && !fechados[d + "|"] && !fechados[d + "|" + (p.unidade || "")]) mov[d + (p.unidade ? " (" + p.unidade + ")" : "")] = 1; });
     var falta = Object.keys(mov).sort();
     if (falta.length) add("alto", "fecho", "Fecho de caixa em falta em " + falta.length + (falta.length === 1 ? " caso" : " casos"), falta.slice(0, 5).join(", ") + (falta.length > 5 ? "…" : ""), "fecho");
+    var retro = (o.pagamentos || []).filter(function (p) { var d = dia(p.data); return !p.anulado && p.registadoEm && dia(p.registadoEm) > d && !fechados[d + "|"] && !fechados[d + "|" + (p.unidade || "")]; });
+    if (retro.length) add("alto", "retroactivo", retro.length + (retro.length === 1 ? " pagamento registado" : " pagamentos registados") + " com data anterior, em dias por fechar",
+      retro.slice(0, 5).map(function (p) { return (p.recibo || p.talao || "") + " de " + dia(p.data) + (p.unidade ? " (" + p.unidade + ")" : ""); }).join(", ") + (retro.length > 5 ? "…" : "") + ". Confirme a data e feche esse dia. A Secretaria continua a trabalhar.", "fecho");
     (o.pagamentos || []).filter(function (p) { return p.anulado && dia(p.anuladoEm) >= desde; }).forEach(function (p) {
       add("alto", "anulado", "Pagamento n.º " + (p.recibo || p.talao || "") + " anulado", (p.estudanteNome || "") + " · " + num(p.valorOriginal).toLocaleString("pt-PT") + " Kz · por " + (p.anuladoPor || "—") + ": " + (p.motivoAnulacao || ""), "financas"); });
     regs.filter(function (r) { return r.tipo === "devolucao" && dia(r.criadoEm || r.data) >= desde; }).forEach(function (r) {

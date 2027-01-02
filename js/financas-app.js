@@ -42,6 +42,10 @@
     var resumo = itens ? (itens.length === 1 ? itens[0].emolumento : itens.map(function (it) { return it.emolumento; }).join(" + ")) : (extra.emolumento || "Outros");
     var novo = { estudanteId: est.id, valorPago: valor, emolumento: resumo, mesReferencia: extra.mesReferencia || "", formaPagamento: extra.formaPagamento || "",
       data: extra.data || D.now(), chaveOperacao: extra.chaveOperacao || "", referencia: extra.referencia || "" };
+    var erroV = D.erroValorArtigo && est && est.id ? D.erroValorArtigo(est, itens || [{ emolumentoId: extra.emolumentoId, emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }]) : "";
+    if (erroV) return Promise.reject(new Error(erroV));
+    var parte = D.faltaNoArtigo && !extra.emPartes && est && est.id ? D.faltaNoArtigo(est, itens || [{ emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }]) : "";
+    if (parte) return Promise.reject(new Error(parte + " Confirme se é um pagamento em partes."));
     var rep = extra.permitirRepetido ? null : F.repetido(D.pagamentos(), novo);
     if (rep) return Promise.reject(new Error("Este pagamento já foi registado (n.º " + D.numeroDoc(rep) + "). Não foi lançado de novo."));
     return _criar.call(D, est, extra);
@@ -215,16 +219,16 @@
       });
       return filtros + kpis + '<p style="margin:0 0 14px">' + conf + "</p>" +
         cartao("Por unidade", tabela(["Unidade", "Entradas", "Por confirmar", "Saídas", "Saldo"], porUn, "Sem movimentos neste período.")) +
-        cartao("Movimentos (de onde vem cada valor)", tabela(["Data", "Tipo", "Documento", "Descrição", "Unidade", "Forma", "Responsável", "Valor"], movs, "Sem movimentos neste período."), btn("Exportar", "exportar"));
+        cartao("Movimentos (de onde vem cada valor)", tabela(["Data", "Tipo", "Documento", "Descrição", "Unidade", "Forma", "Responsável", "Valor"], movs, "Sem movimentos neste período.") + U.avisoCorte(200, r.movimentos.length, "Os totais e o ficheiro exportado contam todos."), btn("Exportar", "exportar"));
     },
     pagamentos: function () {
-      var l = D.pagamentos().filter(function (p) { return P.daMinhaUnidade(p.unidade); }).slice().sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; }).slice(0, 150).map(function (p) {
+      var todos = D.pagamentos().filter(function (p) { return P.daMinhaUnidade(p.unidade); }), l = todos.slice().sort(function (a, b) { return String(a.data) < String(b.data) ? 1 : -1; }).slice(0, 150).map(function (p) {
         var e = F.estadoPagamento(p), b = e === "anulado" ? badge("Anulado", "err") : e === "provisorio" ? badge("Talão provisório", "warn") : badge("Recibo", "ok");
         var ac = btn("Ver", "ver", p.id) + (e !== "anulado" && P.e("admin", "directora", "secretaria") ? " " + btn("Anular", "anular", p.id) : "");
         return [U.esc(U.dataPT ? U.dataPT(p.data) : p.data), U.esc(D.numeroDoc(p)), U.esc(p.estudanteNome || ""), U.esc(p.emolumento || ""), U.esc(p.unidade || ""), b,
           '<span class="num">' + (e === "anulado" ? "<s>" + kz(p.valorOriginal) + "</s>" : kz(p.valorPago)) + "</span>", e === "anulado" ? U.esc(p.motivoAnulacao + " (" + p.anuladoPor + ")") : ac];
       });
-      return cartao("Últimos pagamentos", tabela(["Data", "N.º", "Estudante", "Emolumento", "Unidade", "Estado", "Valor", ""], l, "Sem pagamentos.")) +
+      return cartao("Últimos pagamentos", tabela(["Data", "N.º", "Estudante", "Emolumento", "Unidade", "Estado", "Valor", ""], l, "Sem pagamentos.") + U.avisoCorte(150, todos.length, "Os restantes estão em Pagamentos.")) +
         '<p class="help">Um pagamento nunca se apaga: anula-se com motivo. O número mantém-se e o valor original fica guardado.</p>';
     },
     despesas: function () {
@@ -253,11 +257,11 @@
         var s = F.saldoStock(i.id, movs), baixo = Number(i.minimo) > 0 && s <= Number(i.minimo);
         return [U.esc(i.nome), U.esc(i.unidade), '<strong class="num">' + s + "</strong>", '<span class="num">' + (i.minimo || 0) + "</span>", baixo ? badge("Repor", "err") : badge("Suficiente", "ok")];
       });
-      var ult = movs.filter(function (m) { return P.daMinhaUnidade(m.unidade); }).sort(function (a, b) { return String(a.criadoEm) < String(b.criadoEm) ? 1 : -1; }).slice(0, 40).map(function (m) {
+      var meusMovs = movs.filter(function (m) { return P.daMinhaUnidade(m.unidade); }), ult = meusMovs.slice().sort(function (a, b) { return String(a.criadoEm) < String(b.criadoEm) ? 1 : -1; }).slice(0, 40).map(function (m) {
         var it = D.registoById(m.itemId); return [U.esc(U.dataPT ? U.dataPT(m.data) : m.data), U.esc(it ? it.nome : "—"), U.esc(m.unidade || ""), badge(m.sentido, m.sentido === "Saída" ? "off" : "ok"), '<span class="num">' + m.quantidade + "</span>", U.esc(m.motivo), U.esc(m.criadoPor || "")];
       });
       return cartao("Artigos", tabela(["Artigo", "Unidade", "Em stock", "Mínimo", "Situação"], l, "Sem artigos."), btn("Novo artigo", "novo-stock_item") + " " + btn("Entrada ou saída", "novo-stock_mov", "", "btn-primary")) +
-        cartao("Últimos movimentos", tabela(["Data", "Artigo", "Unidade", "Movimento", "Qtd.", "Motivo", "Registou"], ult, "Sem movimentos."));
+        cartao("Últimos movimentos", tabela(["Data", "Artigo", "Unidade", "Movimento", "Qtd.", "Motivo", "Registou"], ult, "Sem movimentos.") + U.avisoCorte(40, meusMovs.length, "O stock conta todos."));
     },
     precos: function () {
       var l = D.cursosOrdenados().map(function (c) {
@@ -273,10 +277,10 @@
         (V.tabelaPrecosHTML ? V.tabelaPrecosHTML() : "");
     },
     acessos: function () {
-      var l = D.registos("acesso").sort(function (a, b) { return String(a.quando) < String(b.quando) ? 1 : -1; }).slice(0, 200).map(function (r) {
+      var todos = D.registos("acesso"), l = todos.slice().sort(function (a, b) { return String(a.quando) < String(b.quando) ? 1 : -1; }).slice(0, 200).map(function (r) {
         return [U.esc(U.dataHoraPT ? U.dataHoraPT(r.quando) : r.quando), U.esc(r.quem || ""), U.esc(P.rotulo(r.perfil)), U.esc(r.unidade || "—"), U.esc(r.evento || "")];
       });
-      return cartao("Histórico de acessos", tabela(["Quando", "Quem", "Perfil", "Unidade", "Evento"], l, "Sem acessos registados."));
+      return cartao("Histórico de acessos", tabela(["Quando", "Quem", "Perfil", "Unidade", "Evento"], l, "Sem acessos registados.") + U.avisoCorte(200, todos.length));
     }
   };
 

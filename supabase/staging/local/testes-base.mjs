@@ -31,6 +31,7 @@ const gravar = (tab, l) => http("POST", "/rest/v1/" + tab, S, l, SOBE);
 const UN = ["Zango 2", "Viana", "Cazenga"];
 await gravar("configuracoes", [{ id: 1, dados: { unidades: UN, settings: { instituicao: "Grupo Midas Angola (TESTE)", academico: { confirmacaoObrigatoria: true } } } }]);
 const est = (i, un, o = {}) => { const num = "TESTE-2027-00000" + i; return { id: "est_" + num.toLowerCase(), dados: { id: "est_" + num.toLowerCase(), matricula: num, nome: "TESTE Estudante " + i, bi: "00000000" + i + "LA00" + i, contacto: "90000000" + i, curso: "Enfermagem TESTE", periodo: "Manhã", unidade: un, turma: "Turma TESTE " + un, modulo: "1", estado: "ativo", inicioAulas: "2026-10-05", ...o } }; };
+await gravar("cursos", [["crs_teste1", "Enfermagem TESTE"], ["crs_teste2", "Farmácia TESTE"]].map(([id, nome]) => ({ id, dados: { id, nome } })));   // sem curso, a 016 recusa a matrícula
 await gravar("estudantes", [est(1, "Zango 2"), est(2, "Zango 2"), est(3, "Viana"), est(4, "Cazenga"), est(5, "Zango 2"), est(6, "Zango 2", { bi: "" })]);
 const pag = (id, e, un, o = {}) => ({ id, dados: { id, recibo: "T-" + id, estudanteId: e, estudanteNome: "TESTE", valorPago: 12500, emolumento: "Mensalidade", unidade: un, data: "2026-12-28T10:00:00", formaPagamento: "Depósito", confirmado: false, ...o } });
 const e1 = "est_teste-2027-000001", e3 = "est_teste-2027-000003", e5 = "est_teste-2027-000005", e6 = "est_teste-2027-000006", x = Date.now().toString(36);
@@ -193,8 +194,9 @@ if ((await rpc("portal_precos", AL)).s !== 404) {
 }
 
 // --- Fecho de caixa por unidade (009) ---
-if ((await rpc("caixa_fechado", S, { p_dia: "2026-11-03", p_unidade: "Viana" })).s < 400) {
-  const dia = "2026-11-03", agora = new Date(Date.now() + 36e5).toISOString().slice(0, 19);
+const DIA_F = new Date(Date.now() + 36e5 - 6 * 864e5).toISOString().slice(0, 10);   // a Secretaria só regista até 7 dias atrás (016)
+if ((await rpc("caixa_fechado", S, { p_dia: DIA_F, p_unidade: "Viana" })).s < 400) {
+  const dia = DIA_F, agora = new Date(Date.now() + 36e5).toISOString().slice(0, 19);
   const pg = (id, e, un, v, o = {}) => ({ ...pag(id + x, e, un, { valorPago: v, data: dia + "T10:00:00", ...o }) });
   const fec = (id, un, t, o = {}) => ({ id: id + x, dados: { id: id + x, data: dia, funcionario: "Todos", unidade: un, totalGeral: t, estado: "fechado", fechadoEm: agora, ...o } });
   await por("pagamentos", Z, pg("fz", e1, "Zango 2", 1000)); await por("pagamentos", V, pg("fv", e3, "Viana", 700));

@@ -3,7 +3,8 @@
 begin;
 grant all on public.registos to authenticated;
 update perfis set unidade='Zango 2' where nome='TESTE Secretaria 1';
-insert into estudantes(id,dados) values ('e1','{"id":"e1","nome":"T1","curso":"Curso Médio de Enfermagem","unidade":"Zango 2"}'),('e2','{"id":"e2","nome":"T2","curso":"Curso Médio de Enfermagem","unidade":"Viana"}');
+insert into cursos(id,dados) values ('crs_1','{"id":"crs_1","nome":"TESTE Curso 008"}') on conflict (id) do update set dados = cursos.dados || '{"nome":"TESTE Curso 008"}';
+insert into estudantes(id,dados) values ('e1','{"id":"e1","nome":"T1","curso":"TESTE Curso 008","unidade":"Zango 2"}'),('e2','{"id":"e2","nome":"T2","curso":"Curso Médio de Enfermagem","unidade":"Viana"}');
 insert into auth.users(email,raw_user_meta_data) values ('est@teste.local','{"nome":"Est"}');
 update perfis set perfil='estudante', estudante_id='e1', ativo=true where nome='Est';
 create or replace function t(p_nome text, quem text, q text, espera text) returns void language plpgsql as $$
