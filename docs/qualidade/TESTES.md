@@ -426,10 +426,12 @@ Só na réplica, fora da v59 publicada. Nada correu pela internet. Cada conjunto
 
 (1) Na primeira volta, 31 de 36 e 6 de 7. A causa era o ensaio: escolhia o emolumento pela posição na lista, que muda em cada base nova, e esperava que faltassem linhas quando já estavam todas gravadas. Corrigido e repetido.
 
+A operação corrida por cima dos 10.000 pagamentos do volume dá 55 de 57: o sistema recusa, como deve, novos pagamentos enquanto há um dia de caixa por fechar (os dados do volume têm dias abertos), e por isso a OBS-02 não chega ao recibo; a NOI-01 cai por arrasto, no mesmo separador. Não é falha: a operação corre-se em base nova.
+
 **Ataques.** Cada ecrã é comparado, tabela a tabela, com uma entrada nova que lê tudo à maneira antiga: eliminar, transferir e voltar, mil fichas de uma vez, mudar a unidade ou o perfil de quem está ligado, desactivar, dois separadores, quatro cortes a meio, transacção lenta, alteração própria a caminho, trocar de pessoa no mesmo navegador, professor, delegado e coordenação, repor uma cópia. No ensaio ao acaso, 9.987 gravações, 718 leituras e 297 cortes: 36 comparações, 0 diferenças. Quem não tem perfil activo não lê nada por `mudancas_desde`, `ids_visiveis` e `tabelas_mudadas`.
 Ficam fora da comparação o histórico de acessos, que cresce com cada entrada do próprio ensaio, e os modelos de mensagem locais de quem não lê essa tabela.
 
-**LI-16, por corrigir (baixa, só apresentação).** Uma ficha que sai da unidade e volta fica no fim da cópia local. Entre linhas com a mesma data, as listas aparecem por outra ordem até a pessoa voltar a entrar: painel, estudantes, pagamentos, recibos, devedores, operação, MIDAS 2026 e relatórios. Não falta nem sobra nenhuma linha. `testes-ordem.mjs` entrega as linhas ao contrário e baralhadas: a conta de cada estudante, a dívida e os 16 relatórios dão o mesmo.
+**LI-16, por corrigir (baixa, só apresentação).** Uma ficha que sai da unidade e volta fica no fim da cópia local. Entre linhas com a mesma data, as listas aparecem por outra ordem até a pessoa voltar a entrar: painel, estudantes, pagamentos, recibos, devedores, operação, MIDAS 2026 e relatórios. Não falta nem sobra nenhuma linha. `testes-ordem.mjs` entrega as linhas ao contrário e baralhadas: a conta de cada estudante, a dívida e os 16 relatórios dão o mesmo, com os dados do volume (507 estudantes) e com os da operação por cima (545).
 
 **Consumo de um dia de trabalho** (`testes-consumo.mjs`): 1 entrada, 320 actualizações, 40 regressos à janela e 150 gravações. Mês de 22 dias, um computador.
 
