@@ -1,6 +1,6 @@
 # Painel por níveis
 
-Actualizado a 1 Jan 2027, pela Frente 01, depois da auditoria operacional que abriu as falhas N-48 a N-60, e do ensaio de volume (N-61, N-62) e das revisões seguintes (N-63 a N-77). Estão corrigidas na v59, e a N-60 está aplicada na base oficial; os níveis só mudam quando a Frente 02 confirmar.
+Actualizado a 2 Jan 2027, pela Frente 01, depois da auditoria operacional que abriu as falhas N-48 a N-60, e do ensaio de volume (N-61, N-62) e das revisões seguintes (N-63 a N-78). Estão corrigidas na v59, e a N-60 está aplicada na base oficial; os níveis só mudam quando a Frente 02 confirmar.
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.
@@ -41,7 +41,7 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 | 31 | Importação de estudantes e pagamentos | 4 | Corrigir e testar N-58; ler um ficheiro verdadeiro, só com autorização |
 | 32 | Cópia interna e reposição | 5 | Entrada em funcionamento com dados reais |
 | 33 | Fim de sessão aos 15 minutos e histórico de acessos | 5 na v58 (4 na v57) | Publicar a v58, com ordem do Director |
-| 34 | Relatórios financeiros por período | Validação pendente | Corrigir e testar de novo N-48 |
+| 34 | Relatórios financeiros por período | Validação pendente | Corrigir e testar de novo N-48; N-78 no Painel |
 | 35 | Alertas para a Direcção | 5 | Entrada em funcionamento com dados reais |
 | 36 | Contactos e mensagens WhatsApp (CRM) | 4 | Abrir uma conversa no WhatsApp verdadeiro |
 | 37 | Cópia externa cifrada | 4 | Observar a primeira cópia automática |

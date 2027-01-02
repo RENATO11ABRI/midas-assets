@@ -150,7 +150,7 @@
       (st.cat === "pagamentos" || st.cat === "dividas" ? '<div class="fin-kpi navy"><div class="fin-kpi-k">Valor a importar</div><div class="fin-kpi-v num">' + U.moeda(t.valor) + '</div><div class="fin-kpi-n">' + (t.confere ? "soma conferida ao kwanza" : "A SOMA NÃO CONFERE") + "</div></div>" : "") + "</div>" +
       (r.colunas.ignoradas.length ? '<p class="help">Colunas do ficheiro que não foram usadas: ' + U.esc(r.colunas.ignoradas.join(", ")) + ".</p>" : "") +
       (probs.length ? '<h4 style="margin:12px 0 6px">Linhas que não entram</h4><div class="table-wrap"><table class="data"><thead><tr><th>Linha</th><th>Situação</th><th>Motivo</th></tr></thead><tbody>' +
-        probs.slice(0, 50).map(function (p) { return "<tr><td>" + p[0] + "</td><td>" + p[1] + "</td><td>" + p[2] + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+        probs.slice(0, 50).map(function (p) { return "<tr><td>" + p[0] + "</td><td>" + p[1] + "</td><td>" + p[2] + "</td></tr>"; }).join("") + "</tbody></table></div>" + U.avisoCorte(50, probs.length, "O relatório de erros leva todas.") +
         '<p style="margin:8px 0"><button class="btn btn-light btn-sm" id="impErros" type="button">Descarregar o relatório de erros (' + probs.length + ")</button></p>" : "") +
       (t.validas ? '<h4 style="margin:12px 0 6px">Primeiras linhas prontas</h4><div class="table-wrap"><table class="data"><thead><tr><th>Linha</th>' + cols.map(function (c) { return "<th>" + U.esc(c.rot) + "</th>"; }).join("") + "</tr></thead><tbody>" + r.validas.slice(0, 15).map(linha).join("") + "</tbody></table></div>" +
         '<p style="margin:12px 0 0"><button class="btn btn-primary" id="impImportar" type="button">Importar ' + t.validas + " linhas</button></p>" : "") + "</div></div>";

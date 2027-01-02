@@ -379,7 +379,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, no 929d15b: nota, presença e ficha do estudante perdidas, no fecho normal e no brusco, sem aviso. Na v57 publicada perde-se só a ficha, no fecho brusco; as notas e presenças novas recuperam-se. A v59 estava pior. O ensaio dos contactos não conta: procurava um id que o sistema substitui. No 5e956a5, N-76d: anular um pagamento e fechar a página podia deixar um aviso falso de recusa, ou a anulação por enviar |
 | Evidência posterior | Réplica da Frente 01: 9 de 9, duas vezes. Nota, ficha, contacto e curso com fecho brusco; resposta perdida; outra pessoa a mudar depois; duas gravações seguidas; dois separadores; fecho normal; fim de sessão. Anulação de pagamento: 6 de 6, nos dois fechos, com e sem chegada, e com outra pessoa a anular primeiro. As gravações seguidas da mesma linha recolhem-se pela ordem em que foram feitas |
 | Teste de regressão | N-76 a N-76d, nos ensaios da Frente 02; test/ordem-gravacoes.test.js |
-| Estado final | Corrigida na v59 (4019cf0) e confirmada pela Frente 02 na réplica, duas vezes em cada tipo de fecho; falta repetir a anulação pela internet |
+| Estado final | Corrigida na v59 (4019cf0) e confirmada pela Frente 02 na réplica, duas vezes em cada tipo de fecho. Pela internet, em 2b55654: 10 de 10 nos dois fechos, e interrupções com pagamentos 8 de 8, duas vezes |
 
 ## N-77
 
@@ -392,4 +392,17 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, no 4019cf0: duas corridas, com o dia fechado enquanto a Secretaria estava sem internet. Por ensaiar na v57 |
 | Evidência posterior | Réplica da Frente 01, num ecrã de telemóvel simulado: 7 de 7, incluindo reabrir o dia e repetir sem duplicar |
 | Teste de regressão | N-77, no ensaio da Frente 02 |
+| Estado final | Corrigida na v59 (2b55654) e confirmada pela Frente 02, duas vezes, na réplica e pela internet. Repetir com o dia reaberto só foi ensaiado na réplica, porque na base de testes os fechos não se eliminam |
+
+## N-78
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o Painel mostrava menos dinheiro do que o recebido; a base e os relatórios estavam certos |
+| Responsável | Frente 01 |
+| Causa | «Receita por curso» mostrava só os oito maiores cursos e não o dizia. Os gráficos por mês paravam nos últimos 12 meses, também sem aviso |
+| Correcção | O nono curso e os seguintes somam-se em «Outros cursos (n)». Por baixo dos gráficos por mês aparece o que fica antes dos 12 meses. «Recebido por unidade» deixa de ter limite. Revistas as outras listas limitadas: movimentos de caixa, pagamentos e stock em Finanças, histórico de acessos, pesquisa de matrículas e erros de importação dizem agora «A mostrar X de Y» |
+| Evidência anterior | Frente 02, pela internet, em 2b55654: gráfico com 56.740.900 Kz e recebido de 57.199.400 Kz; faltavam 458.500 Kz. O mesmo código está na v57 e na v58 |
+| Evidência posterior | Réplica da Frente 01: 31 cursos, 16 meses e 5.000 pagamentos; mês, curso e unidade somam os 67.500.000 Kz recebidos |
+| Teste de regressão | REC-03, com nove ou mais cursos com receita; test/turmas-dashboard.test.js |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |

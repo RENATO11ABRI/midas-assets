@@ -49,9 +49,13 @@
     };
     // Os gráficos de receita contam só o dinheiro confirmado, como os indicadores (REC-03).
     var mPorMes = agg(confirmados, function (p) { return U.ym(p.data); }, function (p) { return p.valorPago; });
+    var antes = function (m, moeda) { // o que fica antes dos 12 meses do gráfico
+      var n = Object.keys(m).sort().slice(0, -12).reduce(function (s, k) { return s + m[k]; }, 0);
+      return n ? '<p class="help" data-corte>Últimos 12 meses com registos. Antes disso: ' + (moeda ? U.moeda(n) : n) + "</p>" : "";
+    };
     var chartMes = Object.keys(mPorMes).sort().slice(-12).map(function (k) { return { label: U.mesAno(k + "-01"), value: mPorMes[k] }; });
     var mCurso = agg(confirmados, function (p) { return D.nomeCursoActual(p.curso); }, function (p) { return p.valorPago; });
-    var chartCurso = Object.keys(mCurso).map(function (k) { return { label: k, value: mCurso[k] }; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 8);
+    var chartCurso = U.maiores(Object.keys(mCurso).map(function (k) { return { label: k, value: mCurso[k] }; }), 8, "Outros cursos");
     var mForma = agg(confirmados, function (p) { return p.formaPagamento; }, function (p) { return p.valorPago; });
     var chartForma = Object.keys(mForma).map(function (k) { return { label: k, value: mForma[k] }; }).sort(function (a, b) { return b.value - a.value; });
     var mMatMes = agg(estudantes, function (e) { return U.ym(e.dataMatricula); }, null);
@@ -92,12 +96,12 @@
       "</div>" +
 
       (soDia ? "" : '<div class="grid two-col mt">' +
-        '<div class="card"><div class="card-head"><h3>Receita por mês</h3></div>' + C.chartBars(chartMes, { moeda: true }) + "</div>" +
+        '<div class="card"><div class="card-head"><h3>Receita por mês</h3></div>' + C.chartBars(chartMes, { moeda: true }) + antes(mPorMes, true) + "</div>" +
         '<div class="card"><div class="card-head"><h3>Receita por curso</h3></div>' + C.chartBars(chartCurso, { moeda: true }) + "</div>" +
       "</div>" +
       '<div class="grid two-col mt">' +
         '<div class="card"><div class="card-head"><h3>Formas de pagamento</h3></div>' + C.chartBars(chartForma, { moeda: true }) + "</div>" +
-        '<div class="card"><div class="card-head"><h3>Matrículas por mês</h3></div>' + C.chartBars(chartMatMes) + "</div>" +
+        '<div class="card"><div class="card-head"><h3>Matrículas por mês</h3></div>' + C.chartBars(chartMatMes) + antes(mMatMes) + "</div>" +
       "</div>" +
       '<div class="grid two-col mt">' +
         '<div class="card"><div class="card-head"><h3>Top devedores</h3></div>' + C.chartBars(chartDevedores, { moeda: true, vazio: "Sem dívidas registadas." }) + "</div>" +
@@ -122,7 +126,7 @@
     D.pagamentosRecebidos().forEach(function (p) {
       var k = p[campo] || "—"; by[k] = (by[k] || 0) + (Number(p.valorPago) || 0);
     });
-    var keys = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).slice(0, 8);
+    var keys = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
     if (!keys.length) return C.empty("", "Sem pagamentos registados.");
     var rows = keys.map(function (k) {
       return "<tr><td>" + U.esc(k) + "</td><td class='text-right num'><strong>" + U.moeda(by[k]) + "</strong></td></tr>";
@@ -260,6 +264,7 @@
         return (e.nome + " " + (e.contacto || "") + " " + e.matricula + " " + (e.curso || "")).toLowerCase().indexOf(q) >= 0;
       });
     }
+    var total = list.length;
     list = list.slice(0, 12);
     if (!list.length) { host.innerHTML = C.empty("", q ? "Nenhuma matrícula encontrada." : "Ainda não há matrículas registadas."); return; }
     var rows = list.map(function (e) {
@@ -273,7 +278,7 @@
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
       "<th>N.º de estudante</th><th>Nome / Contacto</th><th>Curso</th><th>Estado</th><th>Ações</th>" +
-      "</tr></thead><tbody>" + rows + "</tbody></table></div>";
+      "</tr></thead><tbody>" + rows + "</tbody></table></div>" + U.avisoCorte(12, total, "Pesquise pelo nome, número ou curso.");
   };
   V._f = function (name, label, type, val, req) {
     return '<div class="field"><label>' + U.esc(label) + (req ? ' <span class="req">*</span>' : "") + "</label>" +
