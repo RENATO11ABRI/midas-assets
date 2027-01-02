@@ -71,11 +71,11 @@ await passo("NAV-13", "Listas descarregam em PDF, Word e Excel", async () => {
 });
 await passo("NAV-14", "Resumo semanal criado uma só vez, sem ninguém o pedir", async () => { await d.evaluate(() => { V._opState.tab = "resumo"; }); await ir(d, "operacao"); await d.waitForSelector('[data-op="exp:pdf"]'); await d.evaluate(() => V.opArranque()); const sem = (await d.evaluate(() => MidasOperacaoDados.resumos())).filter((r) => r.dados.total).map((r) => r.semana); return sem.length > 0 && new Set(sem).size === sem.length; });
 // Cada perfil no telemóvel: todos os ecrãs abrem sem erro e sem passar da largura.
-await Promise.all(["director", "sec-zango", "coord-pedagogico", "coord-estagios", "prof-enfermagem", "delegado"].map((l) => passo("TEL " + l, "Todos os ecrãs de «" + l + "» abrem no telemóvel, sem erro e sem passar da largura", async () => {
+await Promise.all((process.env.TEL ? process.env.TEL.split(",") : ["director", "sec-zango", "coord-pedagogico", "coord-estagios", "prof-enfermagem", "delegado"]).map((l) => passo("TEL " + l, "Todos os ecrãs de «" + l + "» abrem no telemóvel, sem erro e sem passar da largura", async () => {
   const p = await sessao(l + " (telemóvel)", true); await entrar(p, l); const largos = [];
   const rotas = await p.evaluate(() => [...document.querySelectorAll(".nav-link[data-route]")].filter((a) => a.style.display !== "none").map((a) => a.dataset.route));
   const medir = async (r) => { const x = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (x > 1) largos.push(r + " +" + x); };
-  for (const r of rotas) { await ir(p, r); await medir(r); if (r === "operacao") for (const t of await p.$$eval("[data-op-tab]", (q) => q.map((y) => y.dataset.opTab))) { await p.click(`[data-op-tab="${t}"]`); await p.waitForTimeout(200); await medir("operacao/" + t); if (l === "director" && t === "alertas") await p.screenshot({ path: IMG + "/alertas-telemovel.png" }); } }
+  for (const r of rotas) { if ((process.env.SALTA || "").split(",").includes(r)) continue; await ir(p, r); await medir(r); if (r === "operacao") for (const t of await p.$$eval("[data-op-tab]", (q) => q.map((y) => y.dataset.opTab))) { await p.click(`[data-op-tab="${t}"]`); await p.waitForTimeout(200); await medir("operacao/" + t); if (l === "director" && t === "alertas") await p.screenshot({ path: IMG + "/alertas-telemovel.png" }); } }
   await p.context().close(); return largos.length ? largos : true;
 })));
 ok("ERR-01", "Nenhum erro de programação em todo o percurso", !erros.length, [...new Set(erros)].slice(0, 6));
