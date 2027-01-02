@@ -1,6 +1,9 @@
 -- Evidências de segurança da base (MIDAS-SEG-010), só para uma RÉPLICA isolada (dados fictícios; tudo é desfeito no fim).
 -- Correr: psql -v ON_ERROR_STOP=1 -d <replica> -f supabase/testes/012_seguranca.teste.sql
 begin;
+-- As datas e os estágios desta bateria são fixos; as regras da 016 sobre eles têm testes próprios.
+do $$ declare t record; begin for t in select tgname, tgrelid::regclass::text r from pg_trigger where tgname in ('guarda_data_pagamento', 'fecha_estagios') loop
+  execute format('alter table %s disable trigger %I', t.r, t.tgname); end loop; end $$;
 create schema teste; grant usage on schema teste to anon, authenticated;
 create function teste.sou(n int) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-00000001201' || n, 'role', 'authenticated')::text, true) $$;
 create function teste.tenta(q text) returns text language plpgsql as $$ declare n int; begin execute q; get diagnostics n = row_count; return n::text; exception when others then return 'ERRO ' || sqlerrm; end $$;

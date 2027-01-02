@@ -265,7 +265,7 @@ svg { display: block; }
 .btn-danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
 .btn-sm { height: 32px; padding: 0 11px; font-size: 12.5px; border-radius: var(--r-sm); gap: 6px; }
 .btn-sm svg { width: 14px; height: 14px; }
-.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn-block { width: 100%; }
 
 /* ------------------------------------------------------------ CARDS / KPI -- */

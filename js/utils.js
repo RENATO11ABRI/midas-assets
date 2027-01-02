@@ -292,6 +292,11 @@
     // small helpers
     by: function (key) { return function (a, b) { return a[key] < b[key] ? 1 : -1; }; },
     sum: function (arr, fn) { return arr.reduce(function (s, x) { return s + (Number(fn(x)) || 0); }, 0); },
+    // Uma só regra de senha para toda a equipa. Devolve a frase do erro, ou "".
+    erroSenha: function (s) {
+      s = String(s || "");
+      return s.length < 8 || !/[0-9]/.test(s) || !/[A-Za-zÀ-ÿ]/.test(s) ? "A senha precisa de 8 ou mais caracteres, com letras e números." : "";
+    },
     debounce: function (fn, ms) {
       var t; return function () { var a = arguments, c = this; clearTimeout(t); t = setTimeout(function () { fn.apply(c, a); }, ms || 200); };
     },
@@ -299,6 +304,17 @@
       return arr.map(function (v) {
         return '<option value="' + U.esc(v) + '"' + (v === sel ? " selected" : "") + ">" + U.esc(v) + "</option>";
       }).join("");
+    },
+    // Nenhum gráfico ou lista corta valores sem o dizer (N-78).
+    // Os maiores, por ordem; o resto fica somado numa linha, para o total bater certo.
+    maiores: function (itens, max, resto) {
+      var l = itens.slice().sort(function (a, b) { return b.value - a.value; });
+      if (l.length <= max) return l;
+      var fora = l.slice(max - 1);
+      return l.slice(0, max - 1).concat({ label: resto + " (" + fora.length + ")", value: fora.reduce(function (s, x) { return s + x.value; }, 0) });
+    },
+    avisoCorte: function (vistos, total, dica) {
+      return total > vistos ? '<p class="help" data-corte>A mostrar ' + vistos + " de " + total + (dica ? ". " + dica : "") + "</p>" : "";
     }
   };
 

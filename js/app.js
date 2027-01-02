@@ -155,7 +155,10 @@
     current: "dashboard",
     params: {},
 
-    navigate: function (route, params) {
+    navigate: function (route, params, livre) {
+      // Marcas e notas por guardar: pergunta antes de sair, venha a ordem de onde vier.
+      if (!livre && V.acadPorGuardar && V.acadPorGuardar()) { var eu = this; C.antesDeSair(function () { eu.navigate(route, params, true); }); return; }
+      if (location.hash !== "#" + route) this._pedida = "#" + route;
       this.params = params || {};
       if (location.hash !== "#" + route) {
         // Com parâmetros, renderiza já com eles; o hashchange seguinte renderia
@@ -307,17 +310,23 @@
       if (window.MidasUsers && perfil !== "admin" && perfil !== "directora") {
         C.toast("Apenas o Administrador/Diretora pode fechar o caixa.", "err"); return;
       }
-      var btn = this; btn.disabled = true;
+      // O pedido fica com o que está no ecrã no momento do clique: a espera pela base pode levar segundos.
+      var pedido = { data: document.getElementById("fcData").value || hoje, func: document.getElementById("fcFunc").value || "", un: unidadeFecho(), obs: document.getElementById("fcObs").value || "" };
+      if (App._aFechar) { C.toast("Ainda está a fechar " + App._aFechar + ". Espere pela resposta.", "err"); return; }
+      App._aFechar = "o caixa de " + U.dataPT(pedido.data) + " (" + pedido.un + ")";
+      var btn = this, texto = btn.textContent, campos = [btn].concat(["fcData", "fcFunc", "fcUnidade", "fcObs"].map(function (i) { return document.getElementById(i); }));
+      var parar = function (sim) { campos.forEach(function (c) { c.disabled = sim; }); btn.textContent = sim ? "A fechar…" : texto; };
+      parar(true);
       // Traz os pagamentos mais recentes do servidor ANTES de fechar, para o
       // fecho não omitir recibos registados por outra secretária.
       var pronto = (window.MidasSync && window.MidasSync.rehidratar) ? window.MidasSync.rehidratar(false, true) : Promise.resolve();
-      pronto.then(function () { btn.disabled = false; gravarFecho(); });
+      pronto.then(function () { return gravarFecho(pedido); })
+        .catch(function (e) { C.toast("O fecho não foi gravado: " + (e && e.message ? e.message : e), "err"); })
+        .then(function () { App._aFechar = ""; parar(false); });
     };
-    function gravarFecho() {
-      // A pessoa mudou de página enquanto se actualizavam os pagamentos: não fecha nada.
-      if (!document.getElementById("fcData")) { C.toast("O fecho não foi gravado: a página mudou. Volte a Fecho de Caixa.", "err"); return; }
-      var data = document.getElementById("fcData").value || hoje;
-      var func = document.getElementById("fcFunc").value || "", un = unidadeFecho();
+    // Mudar de página durante a espera não muda nem perde o pedido: fecha-se o que foi pedido, e o aviso diz o dia e a unidade.
+    function gravarFecho(pedido) {
+      var data = pedido.data, func = pedido.func, un = pedido.un;
       var resumo = V._resumoCaixa(data, func, un);
       if (!resumo.recibos.length) { C.toast("Não há recibos para esta data, unidade e funcionário.", "err"); return; }
       var repetido = func ? "" : D.erroFecho(data, un);
@@ -331,14 +340,14 @@
         totais: resumo.totais, porEmol: resumo.porEmol, porFunc: resumo.porFunc,
         totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
         recibos: resumo.recibos.map(function (p) { return { recibo: D.numeroDoc(p), estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
-        observacoes: document.getElementById("fcObs").value || "",
+        observacoes: pedido.obs,
         estado: "fechado", fechadoPor: a.nome || a.user, fechadoEm: U.agoraISO()
       };
-      (func ? Promise.resolve("") : D.alocarNumero("caixa")).then(function (n) {
+      return (func ? Promise.resolve("") : D.alocarNumero("caixa")).then(function (n) {
         if (n) fecho.numero = n;
         return D.gravarFecho ? D.gravarFecho(fecho) : D.saveFecho(fecho);
       }).then(function () {
-        C.toast("Fecho de caixa " + (fecho.numero ? fecho.numero + " " : "") + "guardado (" + un + ").", "ok"); V.renderFechosGuardados();
+        C.toast("Fecho de caixa " + (fecho.numero ? fecho.numero + " " : "") + "guardado: " + U.dataPT(data) + " (" + un + ").", "ok"); V.renderFechosGuardados();
       }).catch(function (e) { C.toast(e.message, "err"); V.renderFechosGuardados(); });
     };
     // Constrói o documento de fecho a partir dos campos atuais.
@@ -440,7 +449,7 @@
   }
   function wireEstagios() {
     V.renderEstagios();
-    document.getElementById("estagioNovo").onclick = function () { V.editarEstagio(null); };
+    document.getElementById("estagioNovo").onclick = function () { if (V.acadAbrirTab) V.acadAbrirTab("estagios"); App.navigate("academico"); };
     ["estagioSearch", "estagioFiltroCurso", "estagioFiltroTipo", "estagioFiltroEstado"].forEach(function (id) {
       var el = document.getElementById(id);
       el.addEventListener(el.tagName === "INPUT" ? "input" : "change", U.debounce(V.renderEstagios, 150));
@@ -481,12 +490,11 @@
       else if (tab === "conta") { content.innerHTML = V.cfgConta(); wireConta(); }
       else if (tab === "utilizadores") { content.innerHTML = V.cfgUtilizadores(); wireUtilizadores(); }
       else if (tab === "auditoria") { content.innerHTML = V.cfgAuditoria(); wireAuditoria(); }
-      else if (tab === "importar") { content.innerHTML = V.cfgImportar(); wireImportar(); }
       else { content.innerHTML = V.cfgDados(); wireDados(); }
     }
     tabs.addEventListener("click", function (e) {
       var tab = e.target.getAttribute("data-tab");
-      if (tab) show(tab);
+      if (tab) C.antesDeSair(function () { show(tab); });
     });
     show(App.params && App.params.tab ? App.params.tab : "inst");
   }
@@ -534,7 +542,8 @@
   function wireConta() {
     var sair = document.getElementById("contaSair");
     if (sair) sair.onclick = function () {
-      C.confirm("Terminar a sessão?", function () {
+      C.confirm("Terminar a sessão?" + (C.porGuardar() ? " " + C.porGuardar().texto + " Se terminar agora, perde-se." : "") +
+        (D.reposicao && D.reposicao() && D.reposicao().estado === "corre" ? " A reposição da cópia ainda não acabou: fica a meio e continua-se na próxima entrada da Direcção, neste computador." : ""), function () {
         window.MidasPerfil.sair();
       }, { yes: "Terminar sessão" });
     };
@@ -569,6 +578,8 @@
     document.getElementById("formNovoUser").addEventListener("submit", function (ev) {
       ev.preventDefault();
       var fd = new FormData(ev.target);
+      var erroS = U.erroSenha(fd.get("password"));
+      if (erroS) { C.toast(erroS, "err"); return; }
       var btn = ev.target.querySelector("button[type=submit]");
       btn.disabled = true; btn.textContent = "A criar…";
       MU.create((fd.get("nome") || "").trim(), (fd.get("login") || "").trim(), fd.get("password"), fd.get("perfil"))
@@ -595,9 +606,9 @@
       var t = e.target;
       var idPass = t.getAttribute && t.getAttribute("data-user-pass");
       if (idPass) {
-        var np = window.prompt("Nova senha para este utilizador (mín. 6 caracteres):");
+        var np = window.prompt("Nova senha para este utilizador (8 ou mais caracteres, com letras e números):");
         if (np === null) return;
-        if (np.length < 6) { C.toast("Senha demasiado curta.", "err"); return; }
+        if (U.erroSenha(np)) { C.toast(U.erroSenha(np), "err"); return; }
         MU.setPassword(idPass, np).then(function () { C.toast("Senha redefinida.", "ok"); })
           .catch(function (err) { C.toast(err.message, "err"); });
         return;
@@ -617,97 +628,6 @@
         }, { danger: true, yes: "Eliminar" });
       }
     });
-  }
-
-  function wireImportar() {
-    var registos = [];   // registos validados, prontos a importar
-    var fileEl = document.getElementById("impFile");
-    if (fileEl) fileEl.onchange = function (e) {
-      var f = e.target.files[0]; if (!f) return;
-      var rd = new FileReader();
-      rd.onload = function () { document.getElementById("impText").value = rd.result; };
-      rd.readAsText(f);
-    };
-
-    function chave(s) { return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
-
-    document.getElementById("impPrever").onclick = function () {
-      var tipo = document.getElementById("impTipo").value;
-      var linhas = U.parseCSV(document.getElementById("impText").value);
-      var host = document.getElementById("impPreview");
-      registos = [];
-      if (linhas.length < 2) { host.innerHTML = C.empty("", "Cole dados com cabeçalho + pelo menos 1 linha."); document.getElementById("impImportar").disabled = true; return; }
-      var headers = linhas[0].map(chave);
-      var idx = function (nome) { return headers.indexOf(nome); };
-      var get = function (linha, nome) { var i = idx(nome); return i >= 0 ? String(linha[i] || "").trim() : ""; };
-      var avisos = [];
-      for (var li = 1; li < linhas.length; li++) {
-        var l = linhas[li];
-        if (tipo === "Estudantes") {
-          var nome = get(l, "nome");
-          if (!nome) { avisos.push("Linha " + (li + 1) + ": sem nome (ignorada)."); continue; }
-          var dup = D.estudantesSemelhantes(nome, get(l, "contacto"), get(l, "bi")).length > 0;
-          registos.push({
-            _tipo: "estudante", _dup: dup,
-            nome: nome, contacto: get(l, "contacto"), curso: get(l, "curso"), bi: get(l, "bi"),
-            whatsapp: get(l, "whatsapp"), periodo: get(l, "periodo"), unidade: get(l, "unidade"),
-            tipoCurso: get(l, "tipocurso"), regime: get(l, "regime"),
-            dataMatricula: get(l, "datamatricula") || U.hoje(), estado: get(l, "estado") || "ativo"
-          });
-        } else {
-          var ref = get(l, "estudante") || get(l, "nome") || get(l, "matricula");
-          var valor = U.parseMoeda(get(l, "valor") || get(l, "valorpago"));
-          var est = V.resolverEstudante(ref);
-          if (!est) { avisos.push("Linha " + (li + 1) + ": estudante \"" + ref + "\" não encontrado (ignorada)."); continue; }
-          if (!(valor > 0)) { avisos.push("Linha " + (li + 1) + ": valor inválido (ignorada)."); continue; }
-          registos.push({
-            _tipo: "pagamento", est: est, valor: valor,
-            categoria: get(l, "categoria") || get(l, "emolumento") || "Outros",
-            emolumento: get(l, "emolumento") || get(l, "categoria") || "Outros",
-            forma: get(l, "forma") || get(l, "formapagamento"),
-            data: get(l, "data") || U.hoje()
-          });
-        }
-      }
-      var rows = registos.slice(0, 50).map(function (r) {
-        if (r._tipo === "estudante") return "<tr><td>" + U.esc(r.nome) + (r._dup ? ' <span class="badge warn">possível duplicado</span>' : "") + "</td><td>" + U.esc(r.contacto) + "</td><td>" + U.esc(r.curso) + "</td></tr>";
-        return "<tr><td>" + U.esc(r.est.nome) + "</td><td>" + U.esc(r.categoria) + "</td><td class='text-right num'>" + U.moeda(r.valor) + "</td></tr>";
-      }).join("");
-      var head = tipo === "Estudantes" ? "<th>Nome</th><th>Contacto</th><th>Curso</th>" : "<th>Estudante</th><th>Categoria</th><th class='text-right'>Valor</th>";
-      host.innerHTML =
-        (avisos.length ? '<div class="login-err" style="position:static">' + avisos.slice(0, 10).map(U.esc).join("<br>") + (avisos.length > 10 ? "<br>…" : "") + "</div>" : "") +
-        "<p class='help mt'>" + registos.length + " registo(s) prontos a importar" + (registos.length > 50 ? " (a mostrar 50)" : "") + ".</p>" +
-        (registos.length ? '<div class="table-wrap"><table class="data"><thead><tr>' + head + "</tr></thead><tbody>" + rows + "</tbody></table></div>" : "");
-      document.getElementById("impImportar").disabled = !registos.length;
-    };
-
-    document.getElementById("impImportar").onclick = function () {
-      if (!registos.length) return;
-      if (V.caixaBloqueadoModal()) return;   // exige fecho do caixa do dia anterior
-      var btn = document.getElementById("impImportar");
-      btn.disabled = true; btn.textContent = "A importar…";
-      // importação sequencial (aloca matrícula/recibo de forma atómica por registo)
-      var i = 0, okN = 0;
-      function passo() {
-        if (i >= registos.length) {
-          C.toast("Importação concluída: " + okN + " registo(s).", "ok");
-          btn.textContent = "Importar"; App.refresh();
-          return;
-        }
-        var r = registos[i++];
-        var prox = function () { okN++; passo(); };
-        var falha = function () { passo(); };
-        if (r._tipo === "estudante") {
-          D.alocarInscricao().then(function (num) {
-            return D.gravarNovoEstudante({ matricula: num.matricula, numMatricula: num.numMatricula, nome: r.nome, contacto: r.contacto, curso: r.curso, bi: r.bi, whatsapp: r.whatsapp, periodo: r.periodo, unidade: r.unidade, tipoCurso: r.tipoCurso, regime: r.regime, dataMatricula: r.dataMatricula, estado: r.estado });
-          }).then(prox).catch(falha);
-        } else {
-          var emo = D.emolumentosAtivos().filter(function (x) { return x.nome === r.emolumento || x.categoria === r.categoria; })[0];
-          V._criarPagamento(r.est, { emolumentoId: emo ? emo.id : "", emolumento: r.emolumento, categoria: r.categoria, valorPago: r.valor, formaPagamento: r.forma, data: r.data }).then(prox).catch(falha);
-        }
-      }
-      passo();
-    };
   }
 
   function wireAuditoria() {
@@ -738,14 +658,13 @@
       var reader = new FileReader();
       reader.onload = function () {
         C.confirm("Importar este backup? Os dados do ficheiro são MESCLADOS com o servidor (adiciona/atualiza; não apaga).", function () {
-          try { D.import(reader.result); C.toast("Backup importado.", "ok"); App.refresh(); }
-          catch (err) { C.toast("Ficheiro de backup inválido.", "err"); }
+          V.reporCopia(reader.result, file.name);
         }, { danger: true, yes: "Importar e mesclar", requireText: "IMPORTAR" });
       };
       reader.readAsText(file);
     };
     document.getElementById("bkCatalogo").onclick = function () {
-      C.confirm("Repor o catálogo de cursos oficial? Adiciona/atualiza os cursos oficiais — não apaga cursos personalizados nem estudantes/pagamentos.", function () {
+      C.confirm("Repor o catálogo de cursos oficial? Acrescenta os cursos oficiais que faltam. Os cursos que já existem ficam como estão.", function () {
         D.reporCatalogo(); C.toast("Catálogo de cursos atualizado.", "ok"); App.refresh();
       }, { yes: "Repor catálogo" });
     };
@@ -844,8 +763,14 @@
       if (v("nome").length > 120 || v("nome").split(/\s+/).length < 2) return "Escreva o nome completo (até 120 letras).";
       if (!/^(\+?244)?9\d{8}$/.test(v("contacto").replace(/[\s-]/g, ""))) return "O contacto tem de ter 9 dígitos e começar por 9.";
       if (v("desconto") && U.numInput(v("desconto")) < 0) return "O desconto não pode ser negativo.";
+      if (!v("dataMatricula") || v("dataMatricula") > U.hoje()) return "A data da matrícula não pode ficar vazia nem estar no futuro.";
+      var ficha = editing ? D.estudanteById(v("id")) || {} : {};
+      // Uma ficha antiga só volta a ser validada quando o documento muda.
+      if (!editing || D.normDocumento(v("bi")) !== D.normDocumento(ficha.bi) || (v("documentoTipo") || "BI") !== (ficha.documentoTipo || "BI")) {
+        var erroD = editing && !v("bi") && !ficha.bi ? "" : D.erroDocumento(v("bi"), v("documentoTipo"), editing ? ficha.id : "");
+        if (erroD) return erroD;
+      }
       if (editing) return "";
-      if (!v("bi")) return "Indique o número do BI.";
       if (!v("unidade")) return "Escolha a unidade.";
       var n = v("dataNascimento"); if (!n) return "Indique a data de nascimento.";
       var idade = (Date.now() - new Date(n + "T00:00:00").getTime()) / 31557600000;
@@ -864,6 +789,20 @@
       var editing = !!fd.get("id");
       var erroF = validarFicha(fd, editing);
       if (erroF) { C.toast(erroF, "err"); return; }
+      var cursoE = D.cursoByNome(curso), anterior = editing ? D.estudanteById(fd.get("id")) || {} : {};
+      if (!cursoE && curso !== anterior.curso) { C.toast("Escolha um curso do catálogo.", "err"); return; }
+      // Desconto e valores da ficha: só a Direcção os muda. Os outros perfis ficam com os do curso.
+      var dir = !window.MidasPerfil || window.MidasPerfil.direccao();
+      var valores = dir ? { desconto: U.numInput(fd.get("desconto")), valorInscricao: U.numInput(fd.get("valorInscricao")), valorMatricula: U.numInput(fd.get("valorMatricula")) }
+        : editing ? { desconto: anterior.desconto, valorInscricao: anterior.valorInscricao, valorMatricula: anterior.valorMatricula }
+        : { desconto: 0, valorInscricao: Number((cursoE || {}).valorInscricao) || 0, valorMatricula: Number((cursoE || {}).valorMatricula) || 0 };
+      if (cursoE && D.totalCurso && D.totalCurso(cursoE) > 0 && valores.desconto > D.totalCurso(cursoE)) { C.toast("O desconto passa do valor do curso (" + U.moeda(D.totalCurso(cursoE)) + ").", "err"); return; }
+      // O pagamento confere-se antes de gravar a ficha: se o valor estiver errado, nada fica a meio.
+      if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.erroValorArtigo) {
+        var emoP = D.emolumentoById(fd.get("emolumentoId")) || { nome: "Inscrição", categoria: "Inscrição" };
+        var erroV = D.erroValorArtigo({ curso: curso, unidade: fd.get("unidade"), dataMatricula: fd.get("dataMatricula") }, [{ emolumentoId: emoP.id, emolumento: emoP.nome, categoria: emoP.categoria, valorPago: U.numInput(fd.get("valorPago")) }]);
+        if (erroV) { C.toast(erroV + " Nada foi gravado.", "err"); return; }
+      }
       if (!editing && U.numInput(fd.get("valorPago")) > 0 && D.diaFechadoPara(U.agoraISO(), fd.get("unidade") || "")) {
         C.toast("O caixa de hoje já está fechado: não é possível receber esta inscrição. Nada foi gravado.", "err"); return;
       }
@@ -892,22 +831,22 @@
         var est = {
           id: fd.get("id") || undefined,
           matricula: numeroMat.matricula, numMatricula: numeroMat.numMatricula || undefined,
-          nome: nome, bi: fd.get("bi"), dataNascimento: fd.get("dataNascimento"),
+          nome: nome, bi: D.normDocumento(fd.get("bi")), documentoTipo: fd.get("documentoTipo") || "BI", dataNascimento: fd.get("dataNascimento"),
           contacto: contacto, whatsapp: fd.get("whatsapp"), morada: fd.get("morada"),
           encarregado: fd.get("encarregado"), encarregadoContacto: fd.get("encarregadoContacto"),
           curso: curso, unidade: fd.get("unidade"), periodo: fd.get("periodo"),
           tipoCurso: fd.get("tipoCurso"), duracao: fd.get("duracao"), regime: fd.get("regime"),
           dataMatricula: fd.get("dataMatricula") || U.hoje(),
-          valorInscricao: U.numInput(fd.get("valorInscricao")),
-          valorMatricula: U.numInput(fd.get("valorMatricula")),
+          valorInscricao: valores.valorInscricao, valorMatricula: valores.valorMatricula,
           valorPago: U.numInput(fd.get("valorPago")),
           formaPagamento: fd.get("formaPagamento"),
           emolumentoId: fd.get("emolumentoId"),
           funcionario: fd.get("funcionario"),
           estado: fd.get("estado") || "ativo",
-          desconto: U.numInput(fd.get("desconto")),
+          desconto: valores.desconto,
           observacoes: fd.get("observacoes")
         };
+        if (editing) est = Object.assign({}, anterior, est); // turma, módulo e o resto da ficha não passam por este formulário
         return Promise.resolve(editing ? D.saveEstudante(est) : D.gravarNovoEstudante(est)).then(function (g) { est = g || est; seguir(est); });
       }).catch(function (e) {
         C.toast("Erro ao gravar a matrícula: " + (e && e.message ? e.message : e), "err");
@@ -1022,7 +961,7 @@
   /* ---- Global delegated click handler ----------------------------------- */
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-go],[data-est-view],[data-est-ficha],[data-est-edit],[data-est-pay],[data-est-del]," +
-      "[data-curso-edit],[data-curso-del],[data-pag-view],[data-pag-del],[data-lista-add],[data-lista-del]," +
+      "[data-curso-edit],[data-curso-del],[data-pag-view],[data-pag-del],[data-unidade-nome],[data-lista-add],[data-lista-del]," +
       "[data-em-edit],[data-em-toggle],[data-em-del],[data-lixo-restore]," +
       "[data-fecho-print],[data-fecho-pdf],[data-fecho-del],[data-estagio-edit],[data-estagio-del]," +
       "[data-apt-view],[data-est-pag],[data-pag-pag],[data-rec-pag],[data-turma],[data-est-extrato]," +
@@ -1093,8 +1032,7 @@
       C.confirm("Restaurar este backup? Os dados do backup são MESCLADOS com o servidor (adiciona/atualiza; não apaga).", function () {
         window.MidasBackup.obter(id).then(function (s) {
           if (!s) { C.toast("Backup não encontrado.", "err"); return; }
-          try { D.import(s.json); C.toast("Backup restaurado.", "ok"); App.navigate("dashboard"); }
-          catch (e) { C.toast("Backup inválido.", "err"); }
+          V.reporCopia(s.json, "cópia de " + U.dataHoraPT(s.id));
         });
       }, { danger: true, yes: "Restaurar e mesclar", requireText: "RESTAURAR" });
       return;
@@ -1121,9 +1059,17 @@
     }
     if ((id = t.getAttribute("data-curso-edit"))) { V.editarCurso(id); return; }
     if ((id = t.getAttribute("data-curso-del"))) {
-      var crs = D.cursoById(id);
+      var crs = D.cursoById(id), refC = D.referenciasCurso(id);
+      if (refC.total) {
+        C.modal({ title: "Este curso não pode ser eliminado",
+          body: "<p>" + U.esc(crs.nome) + " tem " + refC.estudantes + " estudante(s), " + refC.pagamentos + " pagamento(s) e " + refC.registos + " registo(s) académico(s). Eliminá-lo apagava a ligação às dívidas.</p><p>Passe-o a inactivo: deixa de aceitar matrículas e guarda o histórico.</p>",
+          footer: '<button class="btn btn-light" onclick="App.closeModal()">Fechar</button>' + (crs.estado === "inativo" ? "" : '<button class="btn btn-primary" id="cursoInactivo">Passar a inactivo</button>'),
+          onOpen: function () { var b = document.getElementById("cursoInactivo"); if (b) b.onclick = function () { D.saveCurso(Object.assign({}, crs, { estado: "inativo" })); C.closeModal(); C.toast("Curso inactivo.", "ok"); V.renderCursosTable(); }; } });
+        return;
+      }
       C.confirm("Eliminar o curso " + (crs ? crs.nome : "") + "?", function () {
-        D.deleteCurso(id); C.toast("Curso eliminado.", "ok"); V.renderCursosTable();
+        try { D.deleteCurso(id); C.toast("Curso eliminado.", "ok"); } catch (e) { C.toast(e.message, "err"); }
+        V.renderCursosTable();
       }, { danger: true, yes: "Eliminar" });
       return;
     }
@@ -1151,6 +1097,9 @@
     if ((id = t.getAttribute("data-em-toggle"))) { D.toggleEmolumento(id); V.renderEmolumentos(); return; }
     if ((id = t.getAttribute("data-em-del"))) {
       var emo = D.emolumentoById(id);
+      if (D.pagamentos().some(function (p) { return p.emolumentoId === id || (p.itens || []).some(function (i) { return i.emolumentoId === id; }); })) {
+        C.toast("Este emolumento já tem pagamentos e não pode ser eliminado. Use «Desativar».", "err"); return;
+      }
       C.confirm("Eliminar o emolumento " + (emo ? emo.nome : "") + "?", function () {
         D.deleteEmolumento(id); C.toast("Emolumento eliminado.", "ok"); V.renderEmolumentos();
       }, { danger: true, yes: "Eliminar" });
@@ -1174,13 +1123,6 @@
       return;
     }
     if ((id = t.getAttribute("data-apt-view"))) { V.aptidaoDetalhe(id); return; }
-    if ((id = t.getAttribute("data-estagio-edit"))) { V.editarEstagio(id); return; }
-    if ((id = t.getAttribute("data-estagio-del"))) {
-      C.confirm("Eliminar este estágio?", function () {
-        D.deleteEstagio(id); C.toast("Estágio eliminado.", "ok"); V.renderEstagios();
-      }, { danger: true, yes: "Eliminar" });
-      return;
-    }
     if ((id = t.getAttribute("data-lixo-restore"))) {
       D.restaurarLixo(id); C.toast("Registo restaurado.", "ok");
       V.renderLixo();
@@ -1192,18 +1134,47 @@
       var input = document.getElementById("add_" + addKey);
       var val = (input.value || "").trim();
       if (!val) { C.toast("Escreva um valor.", "err"); return; }
-      var db = D.db(); db[addKey] = db[addKey] || []; db[addKey].push(val); D.save();
+      var db = D.db(); db[addKey] = db[addKey] || [];
+      if (db[addKey].some(function (x) { return D._normNome(x) === D._normNome(val); })) { C.toast("«" + val + "» já está na lista.", "err"); return; }
+      db[addKey].push(val); D.save();
       C.toast("Adicionado.", "ok"); reloadCfgListas();
       return;
     }
+    var un = t.getAttribute("data-unidade-nome");
+    if (un != null && un !== "") { mudarNomeUnidade(D.db().unidades[Number(un)]); return; }
     var delKey = t.getAttribute("data-lista-del");
     if (delKey) {
       var idx = parseInt(t.getAttribute("data-idx"), 10);
-      var db2 = D.db(); db2[delKey].splice(idx, 1); D.save();
-      C.toast("Removido.", "ok"); reloadCfgListas();
+      var db2 = D.db(), valor = db2[delKey][idx];
+      if (delKey === "unidades") {
+        var refU = D.referenciasUnidade(valor);
+        if (refU.total) { C.toast("A unidade «" + valor + "» tem " + refU.estudantes + " estudante(s), " + refU.pagamentos + " pagamento(s) e " + refU.registos + " registo(s). Não pode ser removida.", "err"); return; }
+      }
+      C.confirm("Remover «" + U.esc(valor) + "» da lista?", function () {
+        var l = D.db()[delKey], i = l.indexOf(valor); if (i >= 0) l.splice(i, 1);
+        D.save(); C.toast("Removido.", "ok"); reloadCfgListas();
+      }, { danger: true, yes: "Remover" });
       return;
     }
   });
+  function mudarNomeUnidade(u) {
+    C.modal({
+      title: "Mudar o nome da unidade",
+      body: '<div class="field"><label for="unNome">Nome novo de «' + U.esc(u) + '»</label><input id="unNome" maxlength="60" value="' + U.esc(u) + '"></div>' +
+        '<p class="help">Estudantes, turmas e contas passam para o nome novo de uma só vez. Os recibos e fechos já emitidos guardam o nome da época e continuam a contar para esta unidade.</p>' +
+        '<p id="unErro" class="help" role="alert" style="color:var(--danger)"></p>',
+      footer: '<button class="btn btn-light" id="unNao">Cancelar</button><button class="btn btn-primary" id="unSim">Mudar nome</button>',
+      onOpen: function () {
+        document.getElementById("unNao").onclick = C.closeModal;
+        document.getElementById("unSim").onclick = function () {
+          var b = this; b.disabled = true;
+          D.renomearUnidade(u, document.getElementById("unNome").value).then(function (r) {
+            C.closeModal(); C.toast("Unidade guardada. " + (r.estudantes || 0) + " estudante(s) passaram para o nome novo.", "ok"); reloadCfgListas();
+          }).catch(function (e) { b.disabled = false; var el = document.getElementById("unErro"); if (el) el.textContent = e.message; });
+        };
+      }
+    });
+  }
   function reloadCfgListas() {
     var content = document.getElementById("cfgContent");
     if (content) content.innerHTML = V.cfgListas();
@@ -1252,8 +1223,14 @@
       var online = window.MidasSync.online();
       var n = window.MidasSync.pendentes();
       var nf = window.MidasSync.nFalhas ? window.MidasSync.nFalhas() : 0;
-      pill.hidden = false;
-      if (nf) { pill.className = "sync-pill off"; pill.textContent = "⚠ " + nf + " falha(s) — ver Configurações › Dados"; pill.title = "Alterações rejeitadas pelo servidor. Abra Configurações › Dados para rever."; }
+      var rep = D.reposicao && D.reposicao();
+      pill.hidden = false; pill.title = "";
+      if (rep) {
+        pill.className = "sync-pill " + (rep.estado === "corre" ? "pend" : rep.estado === "fim" ? "ok" : "off");
+        pill.textContent = rep.estado === "corre" ? "↻ A repor a cópia: " + V.percReposicao(rep) + "%" : rep.estado === "fim" ? "✓ Cópia reposta — ver" : "⚠ Reposição incompleta — ver";
+        V.pintarReposicao();
+      }
+      else if (nf) { pill.className = "sync-pill off"; pill.textContent = "⚠ Recusas: " + nf + " — ver"; pill.title = "A base recusou estas alterações. Carregue para ver quais e porquê."; }
       else if (!online) { pill.className = "sync-pill off"; pill.textContent = "● Offline" + (n ? " · " + n + " por enviar" : ""); }
       else if (n) { pill.className = "sync-pill pend"; pill.textContent = "↻ A sincronizar " + n + "…"; }
       else { pill.className = "sync-pill ok"; pill.textContent = "● Online"; }
@@ -1262,7 +1239,8 @@
     window.addEventListener("online", render);
     window.addEventListener("offline", render);
     pill.onclick = function () {
-      if (window.MidasSync.nFalhas && window.MidasSync.nFalhas()) { App.navigate("config", { tab: "dados" }); return; }
+      if (D.reposicao && D.reposicao()) { closeNav(); V.verReposicao(); return; }
+      if (window.MidasSync.nFalhas && window.MidasSync.nFalhas()) { closeNav(); V.verRecusas(); return; }
       window.MidasSync.sincronizar().then(render);
     };
     render();
@@ -1293,7 +1271,8 @@
     if (senha && D.mudarMinhaSenha) { senha.hidden = false; senha.onclick = function () { closeNav(); V.mudarMinhaSenha(); }; }
     var logout = document.getElementById("logoutBtn");
     if (logout) logout.onclick = function () {
-      C.confirm("Terminar a sessão?", function () {
+      C.confirm("Terminar a sessão?" + (C.porGuardar() ? " " + C.porGuardar().texto + " Se terminar agora, perde-se." : "") +
+        (D.reposicao && D.reposicao() && D.reposicao().estado === "corre" ? " A reposição da cópia ainda não acabou: fica a meio e continua-se na próxima entrada da Direcção, neste computador." : ""), function () {
         window.MidasPerfil.sair();
       }, { yes: "Terminar sessão" });
     };
@@ -1301,6 +1280,7 @@
     document.getElementById("menuToggle").addEventListener("click", openNav);
     document.getElementById("overlay").addEventListener("click", closeNav);
     setupSyncPill();
+    if (D.procurarReposicao) D.procurarReposicao().then(function (x) { if (x) V.verReposicao(); });
     // Backup automático local (uma vez por dia), em segundo plano.
     // Só no computador da Direcção: a cópia contém dados pessoais.
     if (window.MidasBackup && (!window.MidasUsers || a.perfil === "admin")) window.MidasBackup.autoSeNecessario();
@@ -1308,7 +1288,17 @@
     window.addEventListener("hashchange", function () {
       // Ignora o hashchange provocado por uma navigate() com parâmetros (já
       // renderizada), para não re-renderizar sem os params.
-      if (App._skipHash && App._skipHash === location.hash) { App._skipHash = null; return; }
+      if (App._skipHash && App._skipHash === location.hash) { App._skipHash = null; App._pedida = null; return; }
+      // Menu ou botão de recuar com dados por guardar: fica-se na página até haver resposta.
+      var pedida = App._pedida === location.hash; App._pedida = null;
+      // Perfil sem esse menu: o endereço já voltou ao da página aberta. Não se sai, por isso não se redesenha.
+      if (!pedida && location.hash === "#" + App.current && C.porGuardar()) return;
+      if (!pedida && C.porGuardar()) {
+        var destino = (location.hash || "#dashboard").slice(1);
+        App._skipHash = "#" + App.current; location.hash = App._skipHash;
+        C.antesDeSair(function () { App.navigate(destino, null, true); });
+        return;
+      }
       App.render((location.hash || "#dashboard").slice(1));
       if (App.current === "matricula") wireMatriculaForm();
     });
