@@ -83,7 +83,7 @@ Prioridade: **P0** resolver antes do piloto · **P1** o piloto pode começar com
 | `FASE_7.md` | v57 por validar | v59 publicada |
 | `RISCOS.md` | Datado de 1 Jan, 16h40; não tem a N-85 nem o horário da cópia | Os dois riscos estão abertos |
 | `PAINEL_POR_NIVEIS.md` | Função 3 à espera dos preços de sete cursos | O Director retirou esses cursos a 2 Jan, 11h43 |
-| `PAINEL_POR_NIVEIS.md` | Funções 1, 2, 4, 20, 21 e 24 no nível 5 | N-86 a N-88, AUD-05 e AUD-17: passam ao 4 (Frente 02) |
+| `PAINEL_POR_NIVEIS.md` | Funções 1, 2, 4, 6, 16, 20, 21, 24 e 30 no nível 5 | N-86 a N-88, N-93, AUD-05 e AUD-17: passam ao 4 (Frente 02) |
 | `REGRAS_DE_COBRANCA.md` | 008 por aplicar | Aplicada a 1 Jan, 16h18 |
 | `TESTES.md` | Nível 5: 18, 34 e 38, em secções diferentes | Vale a última: 38 |
 | Instruções do projecto | Fase 6 e preços pendentes | Fase 7; preços oficiais desde 1 Jan |

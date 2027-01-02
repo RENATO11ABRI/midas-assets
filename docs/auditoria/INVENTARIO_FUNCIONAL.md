@@ -37,7 +37,7 @@ Níveis: 0 por desenvolver · 1 código · 2 demonstração · 3 ligado à base 
 
 **Classificação em vigor: 38 no nível 5, 6 no nível 4, nenhuma no nível 6.** «Nível 5» quer dizer que passou na réplica e pela internet com perfis fictícios. Não quer dizer que já foi usada no Midas.
 
-**Revisão aceite pela Frente 02 a 2 Jan, 12h20; a Frente 01 fecha o número no relatório único.** A regra do Director de 1 Jan (18h04) diz que uma função com falha nova sai do nível 5. O teste dele à v59 encontrou falhas em três funções que o painel ainda dá no 5. Esta auditoria e a Frente 02 encontraram mais três, na base de dados. Até as correcções serem validadas e publicadas, a conta é **32 no nível 5 e 12 no nível 4**.
+**Revisão aceite pela Frente 02 a 2 Jan e corrigida por ela às 13h15 (`docs/qualidade/TESTES.md`, PR 109); a Frente 01 fecha o número no relatório único.** A regra do Director de 1 Jan (18h04) diz que uma função com falha nova sai do nível 5. O teste dele à v59 encontrou falhas em três funções que o painel ainda dá no 5. Esta auditoria e a Frente 02 encontraram mais três, na base de dados, e a N-93 (ano errado nos documentos emitidos em 2027) baixa outras três. Até as correcções serem validadas e publicadas, a conta é **29 no nível 5 e 15 no nível 4**. Na versão nova (PR 110), 38 passam na réplica, mas nenhuma se declara no nível 5 antes da passagem pela Internet.
 
 | N.º | Função | Painel | Proposta | Porquê |
 |---|---|---|---|---|
@@ -46,6 +46,9 @@ Níveis: 0 por desenvolver · 1 código · 2 demonstração · 3 ligado à base 
 | 4 | Registo de pagamentos | 5 | 4 | N-86: recebe dinheiro sem forma de pagamento |
 | 20 | Programa de indicação | 5 | 4 | Por pedido directo, a Secretaria muda o bónus por pagar de 10.000 para 90.000 Kz; o mesmo indicado entra duas vezes (Frente 02, na réplica). Corrigido na 022, por aplicar |
 | 21 | Inventário | 5 | 4 | Por pedido directo, a Secretaria altera e elimina movimentos; a base aceita uma saída maior do que o stock (Frente 02, na réplica). Corrigido na 022, por aplicar |
+| 6 | Talão e recibo | 5 | 4 | N-93: mostrava o ano anterior |
+| 16 | Listas e resumo semanal | 5 | 4 | N-93: mostravam o ano anterior |
+| 30 | Documentos e avisos | 5 | 4 | N-93: mostravam o ano anterior |
 | 24 | Devoluções e despesas | 5 | 4 | AUD-05: despesas mudam com o dia fechado. Corrigido na 022, por aplicar |
 
 Evidência por função: o ecrã, o que toca na base e o código do ensaio da Frente 02 (`../qualidade/TESTES.md`).
@@ -57,7 +60,7 @@ Evidência por função: o ecrã, o que toca na base e o código do ensaio da Fr
 | 3 | Cursos | 4 | Cursos | `cursos` | Os preços dos cursos curtos já não faltam (Director, 11h43); N-90 por publicar |
 | 4 | Registo de pagamentos | 5 → 4 | Recibos, Pagamentos | `pagamentos` | `testes-precos-base.mjs`, 12 de 12. Falha nova: N-86 |
 | 5 | Confirmação pela Direcção | 5 | Académico › Confirmar | `pagamentos`, `guarda_confirmacao` | D1-14, D7-04, NAV-05 |
-| 6 | Talão e recibo | 5 | Recibos; `verificar.html` | `pagamentos`, `numeracao` | D7-15, NAV-02 |
+| 6 | Talão e recibo | 5 → 4 | Recibos; `verificar.html` | `pagamentos`, `numeracao` | D7-15, NAV-02 |
 | 7 | Anulação com motivo | 5 | Finanças › Pagamentos e anulações | `pagamentos` | D2-11, REC-02 |
 | 8 | Recusa de repetidos | 5 | Ao registar pagamento | `valida_pagamento` | D1-06 a D1-08, HUM-05, RED-01 |
 | 9 | Fecho por unidade | 5 | Fecho de Caixa | `fechos`, `guarda_fecho` | N-51, NAV-00, semana completa, `testes-fecho.mjs` |
@@ -67,7 +70,7 @@ Evidência por função: o ecrã, o que toca na base e o código do ensaio da Fr
 | 13 | Entrada do estudante | 5 | `portal.html` | `midas-acesso` | NAV-09, NAV-10, portal 13 de 13. Falta o telemóvel físico |
 | 14 | Passagem de módulo | 5 | Operação | `estudantes` | MOD-01, MOD-02 |
 | 15 | Transferências | 5 | Operação | `transferencias` | D5-08, NAV-11 |
-| 16 | Listas e resumo semanal | 5 | Operação | `resumos_semanais` | NAV-13, NAV-14 |
+| 16 | Listas e resumo semanal | 5 → 4 | Operação | `resumos_semanais` | NAV-13, NAV-14 |
 | 17 | Turmas e delegado | 5 | Académico › Turmas | `registos` (turma) | TUR-01 a TUR-05, DEL-01 a DEL-03 |
 | 18 | Notas e publicação | 5 | Académico › Notas | `registos` (nota) | NOT-01 a NOT-04, N-67, N-68 |
 | 19 | Presenças de aula | 5 | Académico › Presenças | `registos` (presenca), `acesso_aulas` | PRS-01, PRS-02, N-66, N-75 |
@@ -81,7 +84,7 @@ Evidência por função: o ecrã, o que toca na base e o código do ensaio da Fr
 | 27 | Estágios e escalas | 5 | Académico | `registos`, `estagios` | `testes-precos-base.mjs`, EST-01 a EST-05, ESC-01 a ESC-04 |
 | 28 | Aulas práticas mês a mês | 4 | Académico | `registos` (pratica) | Faltam os meses por módulo (Director) |
 | 29 | Suspensão aos dois meses | 5 | Académico › Situação | calculado | SUS-01 a SUS-06 |
-| 30 | Documentos e avisos | 5 | Académico | `registos` | DOC-01 a DOC-04, AVI-01 a AVI-06 |
+| 30 | Documentos e avisos | 5 → 4 | Académico | `registos` | DOC-01 a DOC-04, AVI-01 a AVI-06 |
 | 31 | Importação de estudantes | 4 | Importar Excel | `gravar_lote` | IMP-10, IMP-12, IMP-13. Falta um ficheiro verdadeiro |
 | 32 | Cópia interna e reposição | 5 | Configurações › Dados | `copias` | REP-01, reposição de 13.052 linhas |
 | 33 | Fim de sessão e acessos | 5 | Automático; Finanças › Acessos | `registos` (acesso) | SEG-01 a SEG-07, SES-01, SAI-01 a SAI-04 |

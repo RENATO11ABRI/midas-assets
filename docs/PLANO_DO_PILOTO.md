@@ -24,7 +24,7 @@ Basta faltar uma para não se começar.
 
 | N.º | Condição | Quem | Estado a 2 Jan |
 |---|---|---|---|
-| 1 | Correcções N-86 a N-90 e pagamento integral (PR 110 e 111) validadas e publicadas | Frentes; ordem do Director | Por validar |
+| 1 | Correcções N-86 a N-94 e pagamento integral (PR 110 e 111) validadas e publicadas | Frentes; ordem do Director | Por validar |
 | 2 | Leitura só do que mudou (N-85; PR 105 e migração 020) validada e publicada | Frentes; ordem do Director | Validada só na réplica |
 | 3 | Despesas protegidas em dia fechado (AUD-05; migração 022, PR 111) validada e aplicada | Frentes; ordem do Director | Corrigida em laboratório |
 | 4 | Contactos e ano lectivo preenchidos na base oficial. O TPA já está nas formas de pagamento | Frente 03; ordem do Director | Por aplicar |
