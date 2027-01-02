@@ -9,7 +9,7 @@ const E = Object.fromEntries(fs.readFileSync(DIR + "/env", "utf8").trim().split(
 const base = async (q) => (await fetch(API + "/rest/v1/" + q, { headers: { apikey: E.ANON, Authorization: "Bearer " + E.SERVICE } })).json();
 const res = []; const passo = async (id, nome, f) => { let c, o; try { o = await f(); c = o === undefined || o === true; } catch (e) { o = e.message.split("\n")[0]; c = false; } res.push({ id, nome, ok: c }); console.log(c ? "passa" : "FALHA", id, nome, c ? "" : "→ " + JSON.stringify(o)?.slice(0, 400)); };
 const br = await chromium.launch({ executablePath: process.env.CHROMIUM || "/opt/pw-browsers/chromium", args: ["--no-proxy-server"] });
-const pronto = (p) => p.waitForSelector("#app:not([hidden])"), esp = (p, ms = 900) => p.waitForTimeout(ms);
+const pronto = (p) => p.waitForSelector("#app:not([hidden])"), esp = async (p, ms = 900) => { await p.waitForTimeout(ms); await p.waitForFunction(() => !window.MidasSync || !navigator.onLine || !MidasSync.pendentes(), null, { timeout: 20000 }).catch(() => {}); };
 async function entrar(l) { const p = await (await br.newContext({ locale: "pt-PT", timezoneId: "Africa/Luanda", acceptDownloads: true })).newPage(); p.setDefaultTimeout(30000); p.avisos = [];
   await p.route(/cdn\.jsdelivr\.net.*xlsx/, (r) => r.fulfill({ path: req.resolve("xlsx/dist/xlsx.full.min.js"), contentType: "text/javascript" }));
   await p.goto(B + "/"); await p.fill("#loginUser", l); await p.fill("#loginPass", contas[l].senha); await p.click(".login-btn"); await pronto(p); return p; }

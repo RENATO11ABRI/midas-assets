@@ -9,7 +9,7 @@ const base = async (q) => (await http("GET", "/rest/v1/" + q, E.SERVICE)).j, reg
 const m = Date.now().toString(36).slice(-5), N6 = String(Date.now()).slice(-6), res = [], erros = [];
 const passo = async (id, nome, f) => { let c, o; try { o = await f(); c = o === true; } catch (e) { o = e.message.split("\n")[0]; c = false; } res.push({ id, nome, ok: c }); console.log(c ? "passa" : "FALHA", id, nome, c ? "" : "→ " + JSON.stringify(o)?.slice(0, 500)); };
 const br = await chromium.launch({ executablePath: process.env.CHROMIUM || "/opt/pw-browsers/chromium", args: ["--no-proxy-server"] });
-const pronto = (p) => p.waitForSelector("#app:not([hidden])"), esp = (p, ms = 1000) => p.waitForTimeout(ms), novo = async (p) => { await p.reload(); await pronto(p); };
+const pronto = (p) => p.waitForSelector("#app:not([hidden])"), esp = async (p, ms = 1000) => { await p.waitForTimeout(ms); await p.waitForFunction(() => !window.MidasSync || !navigator.onLine || !MidasSync.pendentes(), null, { timeout: 20000 }).catch(() => {}); }, novo = async (p) => { await p.reload(); await pronto(p); };
 async function entrar(l) {
   const p = await (await br.newContext({ locale: "pt-PT", timezoneId: "Africa/Luanda" })).newPage(); p.setDefaultTimeout(30000); p.on("pageerror", (e) => erros.push(l + ": " + e.message)); p.on("dialog", (d) => d.accept());
   await p.route(/cdn\.jsdelivr\.net.*xlsx/, (r) => r.fulfill({ path: req.resolve("xlsx/dist/xlsx.full.min.js"), contentType: "text/javascript" }));
