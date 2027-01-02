@@ -1,5 +1,5 @@
 // Migração 010 com muitos documentos no mesmo envio (reposição e importação) e com reenvios, na base de testes LOCAL.
-// Uso: node supabase/staging/local/testes-numeracao-volume.mjs   (depois de arrancar.sh e testes-base.mjs)
+// Uso: node supabase/staging/local/testes-numeracao-volume.mjs   (depois de arrancar.sh e testes-base.mjs e testes-numeracao.mjs)
 import fs from "node:fs";
 const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = "http://localhost:8790", N = 5000;
 const E = Object.fromEntries(fs.readFileSync(DIR + "/env", "utf8").trim().split("\n").map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));

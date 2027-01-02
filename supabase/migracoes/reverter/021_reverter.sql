@@ -8,5 +8,6 @@ drop function if exists public.confere_integral();
 drop function if exists public.guarda_autorizacao_parcial();
 drop function if exists public.falta_no_pagamento(jsonb, jsonb);
 drop function if exists public.erro_mensalidade(jsonb, jsonb);
+drop function if exists public.erro_forma_pagamento(jsonb);
 drop index if exists public.pagamentos_autorizacao_idx;
 commit;
