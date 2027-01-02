@@ -439,6 +439,12 @@
     var por = p.parcial, uma = por && (por.artigo === "Inscrição" || UMA_VEZ.indexOf(por.artigo) >= 0);
     var falta = !por || uma ? D.faltaNoArtigo(est, itens) : por.completa ? "" : "Ficaram por pagar " + Number(por.saldoPendente).toLocaleString("pt-PT") + " Kz.";
     if (por && por.completa) por = null;
+    // Artigo com preço 0 («Outros») aceita qualquer valor: quem confirma tem de saber a que se refere.
+    var semPreco = itens.filter(function (it) {
+      var t = (it.categoria || "") + " " + (it.emolumento || ""), emo = D.emolumentoById(it.emolumentoId) || (D.load().emolumentos || []).filter(function (x) { return x.nome === it.emolumento; })[0];
+      return tipoDaLinha(t) === "extra" && !D.artigoDoEmolumento(t) && !(Number(emo && emo.valor) > 0);
+    })[0];
+    if (semPreco) return "«" + (semPreco.emolumento || semPreco.categoria) + "» não tem preço na tabela. Confirme a que se refere este valor.";
     return D.erroValorArtigo(est, itens).replace(" Corrija o valor.", "") || (falta && por ? "Em partes, autorizado por " + por.autorizadoPor + " (" + por.motivo + "). " + falta : falta);
   };
   // Total do curso: inscrição e matrícula mais as mensalidades. O campo escrito à mão só serve os cursos sem plano.

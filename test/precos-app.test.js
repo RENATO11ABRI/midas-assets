@@ -247,3 +247,9 @@ test("pré-matrícula do site antigo lê-se com telefone, curso e estado do CRM"
   const l = D.leadById("l1");
   assert.deepStrictEqual([l.telefone, l.curso, l.estado, l.origem], ["+244923000777", "Farmácia", "Novo Lead", "Site"]);
 });
+
+test("quem confirma é avisado de um artigo sem preço na tabela", () => {
+  papel("admin");
+  const e = novoEst({ nome: "TESTE outros" }), p = D.savePagamento({ estudanteId: e.id, estudanteNome: e.nome, data: D.now(), confirmado: false, emolumento: "Outros", categoria: "Outros", valorPago: 5000 });
+  assert.match(D.avisoValor(p), /não tem preço na tabela/);
+});
