@@ -6,7 +6,7 @@ Estado: a base (020) e o ecrã (`lerMudancas`, em `js/supabase-data.js`) estão 
 | Função | Devolve |
 |---|---|
 | `mudancas_desde(marca)` | A nova `marca`; por tabela, as `linhas` mudadas (`id`, `m`, `r`, `d` = dados) e o resumo do que a pessoa vê (`n`, `sm`, `sr`). Só vêm as tabelas em que houve gravações. `mudou` diz quais (`null` = conferir todas) |
-| `ids_visiveis(tabela)` | `[id, mudanca]` do que a pessoa vê agora. Só quando o resumo não bate certo |
+| `ids_visiveis(tabela)` | `[id, mudanca]` do que a pessoa vê agora, pela ordem da leitura inteira. Só quando o resumo não bate certo ou volta a ver-se uma linha antiga (N-91) |
 
 ## O que o ecrã faz
 O código de referência é a função `leitor` em `supabase/testes/020_leitura.mjs`.

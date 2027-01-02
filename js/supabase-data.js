@@ -202,19 +202,20 @@
     return pagina(0);
   }
   // Junta o que mudou; se a soma não der a da base (eliminados, transferidos, permissões), pergunta que linhas se vêem e acerta.
-  function acertarTabela(table, velha, x) {
+  // Uma linha antiga que volta a ver-se (transferência desfeita) entraria no fim: também aí se pergunta, porque a resposta traz a ordem (N-91).
+  function acertarTabela(table, velha, x, hora) {
     if (x.reler) return lerInteira(table);
-    var m = new Map(velha), sm = 0, sr = 0;
+    var m = new Map(velha), sm = 0, sr = 0, volta = x.linhas.some(function (l) { return !velha.has(l.id) && l.c < hora; });
     porLinhas(m, x.linhas.map(function (l) { return { id: l.id, mudanca: l.m, resumo: l.r, dados: l.d }; }));
     m.forEach(function (v) { sm += v.m; sr += v.r; });
-    if (m.size === x.n && sm === x.sm && sr === x.sr) return Promise.resolve(m);
+    if (!volta && m.size === x.n && sm === x.sm && sr === x.sr) return Promise.resolve(m);
     return pedir(function () { return sb.rpc("ids_visiveis", { p_tabela: table }); }).then(function (ids) {
       var ve = new Map(ids), faltam = [];
       Array.from(m.keys()).forEach(function (id) { if (!ve.has(id)) m.delete(id); });
       ve.forEach(function (n, id) { var c = m.get(id); if (!c || c.m !== n) faltam.push(id); });
       if (faltam.length > 1000) return lerInteira(table);
       function parte(i) {
-        if (i >= faltam.length) return m;
+        if (i >= faltam.length) { var o = new Map(); ve.forEach(function (n, id) { if (m.has(id)) o.set(id, m.get(id)); }); return o; }
         return pedir(function () { return sb.from(table).select("id,dados,mudanca,resumo").in("id", faltam.slice(i, i + 100)); }).then(function (l) { porLinhas(m, l || []); return parte(i + 100); });
       }
       return parte(0);
@@ -230,12 +231,12 @@
       var tudo = novo || r.completo, mudou = tudo ? null : r.mudou, t = {};
       function afecta(nomes) { return !mudou || nomes.some(function (n) { return mudou.indexOf(n) >= 0; }); }
       return Promise.all(tabs.map(function (n) {
-        return (tudo ? lerInteira(n) : r.tabelas[n] ? acertarTabela(n, _inc.t[n], r.tabelas[n]) : Promise.resolve(_inc.t[n])).then(function (m) { t[n] = m; });
+        return (tudo ? lerInteira(n) : r.tabelas[n] ? acertarTabela(n, _inc.t[n], r.tabelas[n], _inc.hora) : Promise.resolve(_inc.t[n])).then(function (m) { t[n] = m; });
       }).concat([
         !soLista ? null : tudo || afecta(["estudantes", "perfis", "unidades", "configuracoes"]) ? lerEstudantes().then(function (l) { t._lista = JSON.stringify(l); }) : (t._lista = _inc.t._lista, null),
         tudo || afecta(["configuracoes"]) ? lerConfig().then(function (c) { t._config = JSON.stringify(c.data || null); }) : (t._config = _inc.t._config, null)
       ])).then(function () {
-        _inc.quem = quem; _inc.marca = r.marca; _inc.t = t;
+        _inc.quem = quem; _inc.marca = r.marca; _inc.hora = r.hora; _inc.t = t;
         var o = { _config: { data: JSON.parse(t._config) } };
         tabs.forEach(function (n) { o[n] = Array.from(t[n].values()).map(function (v) { return JSON.parse(v.d); }); });
         if (soLista) o.estudantes = JSON.parse(t._lista);

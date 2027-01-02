@@ -58,25 +58,25 @@ declare
 begin
   if (select public.meu_perfil()) is null then raise exception 'Sessão sem perfil activo.' using errcode = '42501'; end if;
   -- Primeira leitura, ou marca de outra base (depois de repor uma cópia): o ecrã lê tudo e fica com esta marca.
-  if p_marca is null or p_marca > tecto then return jsonb_build_object('marca', marca, 'completo', true); end if;
+  if p_marca is null or p_marca > tecto then return jsonb_build_object('marca', marca, 'hora', extract(epoch from now()), 'completo', true); end if;
   mudou := public.tabelas_mudadas(p_marca);
   for t in select jsonb_object_keys(depende) loop
     continue when mudou is not null and not (depende->t ?| mudou);
     execute format('select count(*) n, coalesce(sum(mudanca), 0) sm, coalesce(sum(resumo), 0) sr, count(*) filter (where mudanca >= $1 and mudanca < $2) novas from public.%I', t) into r using p_marca, tecto;
     linhas := '[]';
     if r.novas between 1 and 1000 then
-      execute format('select jsonb_agg(jsonb_build_object(''id'', id, ''m'', mudanca, ''r'', resumo, ''d'', dados) order by criado_em, id) from public.%I where mudanca >= $1 and mudanca < $2', t) into linhas using p_marca, tecto;
+      execute format('select jsonb_agg(jsonb_build_object(''id'', id, ''m'', mudanca, ''r'', resumo, ''c'', extract(epoch from criado_em), ''d'', dados) order by criado_em, id) from public.%I where mudanca >= $1 and mudanca < $2', t) into linhas using p_marca, tecto;
     end if;
     tabelas := tabelas || jsonb_build_object(t, jsonb_build_object('n', r.n, 'sm', r.sm, 'sr', r.sr, 'linhas', linhas, 'reler', r.novas > 1000));
   end loop;
-  return jsonb_build_object('marca', marca, 'completo', false, 'mudou', to_jsonb(mudou), 'tabelas', tabelas);
+  return jsonb_build_object('marca', marca, 'hora', extract(epoch from now()), 'completo', false, 'mudou', to_jsonb(mudou), 'tabelas', tabelas);
 end $$;
 
--- Só quando o resumo não bate certo: o que esta pessoa vê agora, sem os dados. [id, mudanca]
+-- Só quando o resumo não bate certo ou volta uma linha antiga: o que esta pessoa vê agora, sem os dados, pela ordem da leitura inteira. [id, mudanca]
 create or replace function public.ids_visiveis(p_tabela text) returns jsonb language plpgsql stable set search_path = public as $$
 declare r jsonb; begin
   if p_tabela <> all (array['estudantes','pagamentos','fechos','registos','cursos','emolumentos','estagios','leads','mensagens']) then raise exception 'Tabela desconhecida.' using errcode = '22023'; end if;
-  execute format('select coalesce(jsonb_agg(jsonb_build_array(id, mudanca)), ''[]'') from public.%I', p_tabela) into r; return r;
+  execute format('select coalesce(jsonb_agg(jsonb_build_array(id, mudanca) order by criado_em, id), ''[]'') from public.%I', p_tabela) into r; return r;
 end $$;
 
 revoke all on function public.marca_mudanca(), public.regista_mudanca(), public.tabelas_mudadas(bigint), public.mudancas_desde(bigint), public.ids_visiveis(text) from public, anon, authenticated;
