@@ -1,6 +1,6 @@
 # Fichas das falhas da versão 59
 
-Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; o estado final é o que a Frente 02 confirmou até 2 Jan 2027, 05h45.
+Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; o estado final é o que a Frente 02 confirmou até 2 Jan 2027, 08h30.
 «Confirmada» quer dizer que passou na equipa de testes, no ambiente indicado. **Nenhuma correcção da v59 está no site publicado.**
 Limite da 018: a Direcção, num pedido directo à base com um número inventado ou marcado como importado, passa sem conferência de preço; é assim que se repõem cópias e se importa histórico.
 Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5» é a versão 59 antes das correcções. «v57» é o código publicado.
@@ -68,7 +68,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Confirmada no c0184f5 (N-52a a N-52c) |
 | Evidência posterior | Ensaio próprio no ecrã: 20.000 Kz de inscrição recusados; 1 Kz só entra depois de confirmado como parte |
 | Teste de regressão | N-52a a N-52c; `test/precos-app.test.js` |
-| Estado final | Corrigida no ecrã e, com a 018, também na base: a Frente 02 passou-a na réplica e em pedidos directos pela internet; repete na versão final da 018 |
+| Estado final | Corrigida no ecrã e, com a 018, também na base: a Frente 02 passou-a na réplica e em pedidos directos pela internet; repetida na versão final da 018, 12 de 12 nos dois ambientes |
 
 ## N-53
 
@@ -133,7 +133,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02: colocado com «0 de 70000 Kz confirmados» |
 | Evidência posterior | Ensaio próprio: o menu antigo já não coloca |
 | Teste de regressão | N-57a, N-57b |
-| Estado final | Corrigida no ecrã e, com a 018, também na base: a Frente 02 passou-a na réplica e em pedidos directos pela internet; repete na versão final da 018 |
+| Estado final | Corrigida no ecrã e, com a 018, também na base: a Frente 02 passou-a na réplica e em pedidos directos pela internet; repetida na versão final da 018, 12 de 12 nos dois ambientes |
 
 ## N-58
 
@@ -211,7 +211,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: o nome novo deixa nota, presença, prova e aviso no antigo |
 | Evidência posterior | Réplica com a 017, pelo ecrã: nome novo na turma, na disciplina e na unidade; notas, presenças e provas ligadas; o pagamento guarda a unidade da época |
 | Teste de regressão | `test/nomes.test.js`; `supabase/testes/017_identificadores.teste.sql` |
-| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica, com interrupções. Pela internet não há ensaio próprio |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica, com interrupções; pela internet, duas vezes |
 
 ## N-64
 
@@ -224,7 +224,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: 0 estudantes na turma e 14 fichas com ela |
 | Evidência posterior | Importação de 1.200 estudantes e de 600 pagamentos com a resposta perdida a meio: nada em falta nem repetido, 20 dias fechados. Navegador fechado a meio: o lote aparece «Incompleto» e retira-se por inteiro. Turma com a resposta perdida: ecrã igual à base |
 | Teste de regressão | `supabase/testes/017_interrupcoes.sh`; ensaio de interrupção |
-| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica, com interrupções. Pela internet não há ensaio próprio |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica, com interrupções; pela internet, uma vez em ddc895d, falta a segunda |
 
 ## N-65
 
@@ -328,7 +328,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Ensaio de duas sessões da Frente 02; existe também na v57 |
 | Evidência posterior | Texto mudado; por repetir pela Frente 02 |
 | Teste de regressão | Ensaio de duas sessões da Frente 02 |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez na réplica, em 1db97e2. Falta uma segunda passagem |
+| Estado final | Corrigida na v59; confirmada pela Frente 02 na réplica, em 1db97e2 e ddc895d, e pela internet, em ddc895d |
 
 ## N-73
 
@@ -470,10 +470,10 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Causa | O fim da sessão vinha com a hora da base e era comparado com o relógio do computador. Com o relógio mais de uma hora adiantado, a sessão parecia sempre acabada e era renovada a cada pedido, até o serviço recusar por excesso (429). Essa recusa era tratada como fim da sessão |
 | Correcção | O fim da sessão conta-se pelo relógio do computador. Uma diferença de 5 minutos ou mais mostra um aviso com o desvio, na entrada e em cada renovação. Um 429 é para esperar e repetir; uma renovação recusada de vez continua a levar à entrada. Enquanto a sessão não volta, nenhum pedido segue com a chave pública: a gravação fica na fila. A fila passa a ser repetida a cada 90 segundos; antes só seguia quando a pessoa saía e voltava à janela ou a internet caía e regressava |
 | Evidência anterior | Frente 02, em 44ff57a, com o relógio 3 horas adiantado: 134 renovações em 1,5 minutos pela internet e a Directora na entrada. Réplica da Frente 01: 12 renovações na entrada e 12 a cada actualização da página; com um 429, fora. O código da v57 e da v58 é igual neste ponto, lido e não medido |
-| Evidência posterior | Réplica da Frente 01: 3 horas adiantado, 3 horas atrasado e certo, zero renovações a mais; 429 durante 33 segundos, a pessoa continua dentro e a alteração feita na espera chega à base sozinha; 400, volta à entrada. Entrada simulada, não a do serviço verdadeiro |
+| Evidência posterior | Réplica da Frente 01: 3 horas adiantado, 3 horas atrasado e certo, zero renovações a mais; 429 durante 33 segundos, a pessoa continua dentro e a alteração feita na espera chega à base sozinha; 400, volta à entrada. Frente 02, pela internet, com a entrada verdadeira: 3 horas adiantado e 3 horas atrasado |
 | Teste de regressão | `test/relogio.test.js`; relógio adiantado, na Frente 02 |
 | Limite | O aviso não corrige o relógio nem impede de trabalhar: a data dos registos continua a ser a do computador. Depois de actualizar a página, só volta na renovação seguinte |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 (caea905) e confirmada pela Frente 02 em ddc895d, na réplica e pela internet |
 
 ## N-84
 
@@ -486,4 +486,17 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, no midas-staging, com recibos de ensaio em minúsculas. A importação não muda as letras do número |
 | Evidência posterior | `test/conta-corrente.test.js`: falha sem a correcção e passa com ela |
 | Teste de regressão | `test/conta-corrente.test.js`; CON-02, na Frente 02 |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 (caea905) e confirmada pela Frente 02 em ddc895d, na réplica e pela internet |
+
+## N-85
+
+| Campo | |
+|---|---|
+| Gravidade | Grave com muitos dados: pode deixar todas as Secretarias sem sistema. Hoje, com zero estudantes, não tem efeito |
+| Responsável | Frente 01 e 03 |
+| Causa | Cada página aberta relê todos os estudantes, pagamentos e registos a cada 90 segundos e sempre que se volta à janela. O plano gratuito do Supabase dá 5 GB de saída por mês à organização inteira (base oficial e midas-staging juntas) e uma máquina partilhada. Passado o limite, o serviço pode recusar todos os pedidos (402) |
+| Correcção | Por fazer. Duas saídas: ler só o que mudou desde a última leitura, ou um plano pago, que só a Direcção decide. A 019 alivia uma parte, a lista da turma |
+| Evidência anterior | Frente 02: a midas-staging parou duas vezes a 2 Jan, com 9.500 a 13.500 estudantes e poucas pessoas; a causa exacta não está confirmada. Conta da Frente 01: 10.000 pagamentos fazem cerca de 6 MB por leitura, 0,35 MB comprimidos no laboratório, com dados repetitivos. Um computador aberto 8 horas por dia, 22 dias, faz cerca de 7.000 leituras: pelo menos 2,5 GB por mês. Dois computadores esgotam os 5 GB. O consumo verdadeiro não foi medido; vê-se no painel do Supabase |
+| Evidência posterior | Nenhuma |
+| Teste de regressão | Por criar: consumo de um dia de trabalho com 500 estudantes e 10.000 pagamentos |
+| Estado final | Aberta. O código é igual na v57, na v58 e na v59. Tem de ficar resolvida antes dos estudantes reais |

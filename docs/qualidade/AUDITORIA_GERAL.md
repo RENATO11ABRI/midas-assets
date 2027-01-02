@@ -162,8 +162,9 @@ As 33 correcções da auditoria foram verificadas uma a uma: são as falhas sem 
 | N-80 | P1 | Repor uma cópia dizia «restaurado» antes de acabar e podia ficar a meio sem aviso (Frente 02) | Corrigida na v59: andamento à vista, continua depois de interrompida e só diz que acabou quando a base confirma; confirmada pela Frente 02 |  |  |
 | N-81 | P2 | No telemóvel, «Devedores» prendia com milhares de fichas (Frente 02) | Corrigida na v59: 200 linhas com a nota do que falta; totais e CSV com a lista toda; confirmada pela Frente 02 |  |  |
 | N-82 | P2 | «Guardar fecho» fechava a unidade que estivesse na lista quando a base respondia, e não a pedida (Frente 02) | Corrigida na v59: vale o que estava no ecrã no clique, com os campos parados; confirmada pela Frente 02 em 44ff57a |  |  |
-| N-83 | P2 | Com o relógio do computador adiantado mais de uma hora, a sessão era renovada a cada pedido até o serviço recusar, e a pessoa voltava à entrada (Frente 02) | Corrigida na v59: o fim conta-se pelo relógio local, com aviso do desvio; excesso de pedidos é para esperar; a fila repete a cada 90 segundos. Falta a confirmação da Frente 02 |  |  |
-| N-84 | P3 | Devolução de um recibo importado em minúsculas mostrava «Conta a conferir» sem diferença de dinheiro (Frente 02) | Corrigida na v59: a comparação ignora maiúsculas. Falta a confirmação da Frente 02 |  |  |
+| N-83 | P2 | Com o relógio do computador adiantado mais de uma hora, a sessão era renovada a cada pedido até o serviço recusar, e a pessoa voltava à entrada (Frente 02) | Corrigida na v59: o fim conta-se pelo relógio local, com aviso do desvio; excesso de pedidos é para esperar; a fila repete a cada 90 segundos. Confirmada pela Frente 02 em ddc895d |  |  |
+| N-84 | P3 | Devolução de um recibo importado em minúsculas mostrava «Conta a conferir» sem diferença de dinheiro (Frente 02) | Corrigida na v59: a comparação ignora maiúsculas. Confirmada pela Frente 02 em ddc895d |  |  |
+| N-85 | P1 | Cada página aberta relê tudo a cada 90 segundos; com muitos dados, esgota o plano gratuito da base e pode parar todas as unidades (Frente 01 e 02) | Aberta em todas as versões. Tem de ficar resolvida antes dos estudantes reais |  |  |
 
 ## Melhoria P4
 
