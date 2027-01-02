@@ -1,14 +1,14 @@
 // Percurso completo no navegador, com contextos separados (como computadores diferentes), na base de testes LOCAL.
 // Uso: node supabase/staging/local/testes-navegador.mjs [pasta-das-imagens]   (precisa de arrancar.sh e testes-base.mjs antes)
 import fs from "node:fs"; import { createRequire } from "node:module";
-const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = "http://localhost:8790", IMG = process.argv[2] || DIR + "/imagens";
+const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = process.env.BASE || "http://localhost:8790", IMG = process.argv[2] || DIR + "/imagens";
 const { chromium } = createRequire(DIR + "/")("playwright-core"); fs.mkdirSync(IMG, { recursive: true });
 const contas = Object.fromEntries(JSON.parse(fs.readFileSync(DIR + "/contas.json", "utf8")).contas.map((c) => [c.login, c]));
 const res = [], erros = []; const ok = (id, nome, c, o) => { res.push({ id, nome, ok: !!c }); console.log(c ? "passa" : "FALHA", id, nome, c ? "" : "→ " + JSON.stringify(o)?.slice(0, 300)); };
 const br = await chromium.launch({ executablePath: process.env.CHROMIUM || "/opt/pw-browsers/chromium", args: ["--no-proxy-server"] });
 async function sessao(nome, movel) {
   const cx = await br.newContext({ locale: "pt-PT", timezoneId: "Africa/Luanda", acceptDownloads: true, ...(movel ? { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } }) });
-  const p = await cx.newPage(); p.setDefaultTimeout(8000);
+  const p = await cx.newPage(); p.setDefaultTimeout(30000);
   p.on("pageerror", (e) => erros.push(nome + ": " + e.message)); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text())) erros.push(nome + ": " + m.text()); });
   p.on("dialog", (d) => d.accept()); return p;
 }

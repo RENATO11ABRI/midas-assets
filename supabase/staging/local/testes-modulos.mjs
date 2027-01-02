@@ -2,15 +2,15 @@
 // pelos ecrãs e com cada perfil em sessão própria, na base de testes LOCAL.
 // Uso: node supabase/staging/local/testes-modulos.mjs [pasta-das-imagens]   (precisa de arrancar.sh e testes-base.mjs antes; xlsx@0.18.5 em MIDAS_TESTES_DIR)
 import fs from "node:fs"; import { createRequire } from "node:module";
-const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = "http://localhost:8790", IMG = process.argv[2] || DIR + "/imagens", req = createRequire(DIR + "/");
+const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = process.env.BASE || "http://localhost:8790", API = process.env.API || B, IMG = process.argv[2] || DIR + "/imagens", req = createRequire(DIR + "/");
 const { chromium } = req("playwright-core"), XLSX = req("xlsx"); fs.mkdirSync(IMG, { recursive: true });
 const contas = Object.fromEntries(JSON.parse(fs.readFileSync(DIR + "/contas.json", "utf8")).contas.map((c) => [c.login, c]));
 const E = Object.fromEntries(fs.readFileSync(DIR + "/env", "utf8").trim().split("\n").map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
-const base = async (q) => (await fetch(B + "/rest/v1/" + q, { headers: { apikey: E.SERVICE, Authorization: "Bearer " + E.SERVICE } })).json();
+const base = async (q) => (await fetch(API + "/rest/v1/" + q, { headers: { apikey: E.ANON, Authorization: "Bearer " + E.SERVICE } })).json();
 const res = []; const passo = async (id, nome, f) => { let c, o; try { o = await f(); c = o === undefined || o === true; } catch (e) { o = e.message.split("\n")[0]; c = false; } res.push({ id, nome, ok: c }); console.log(c ? "passa" : "FALHA", id, nome, c ? "" : "→ " + JSON.stringify(o)?.slice(0, 400)); };
 const br = await chromium.launch({ executablePath: process.env.CHROMIUM || "/opt/pw-browsers/chromium", args: ["--no-proxy-server"] });
 const pronto = (p) => p.waitForSelector("#app:not([hidden])"), esp = (p, ms = 900) => p.waitForTimeout(ms);
-async function entrar(l) { const p = await (await br.newContext({ locale: "pt-PT", timezoneId: "Africa/Luanda", acceptDownloads: true })).newPage(); p.setDefaultTimeout(8000); p.avisos = [];
+async function entrar(l) { const p = await (await br.newContext({ locale: "pt-PT", timezoneId: "Africa/Luanda", acceptDownloads: true })).newPage(); p.setDefaultTimeout(30000); p.avisos = [];
   await p.route(/cdn\.jsdelivr\.net.*xlsx/, (r) => r.fulfill({ path: req.resolve("xlsx/dist/xlsx.full.min.js"), contentType: "text/javascript" }));
   await p.goto(B + "/"); await p.fill("#loginUser", l); await p.fill("#loginPass", contas[l].senha); await p.click(".login-btn"); await pronto(p); return p; }
 const novo = async (p) => { await p.reload(); await pronto(p); };
@@ -44,7 +44,7 @@ const DISC = "Anatomia " + m, pauta = async (p) => { await acad(p, "notas"); awa
 const nota = (p, k, x) => p.fill(`.acad-nota[data-est="${id}"][data-k="${k}"]`, x);
 await passo("NOT-01", "Nota acima de 20 é recusada e nada fica gravado", async () => { await pauta(pr); await nota(pr, "p1", "25"); await pr.click('[data-acad="guardarNotas"]'); await esp(pr); return (await base(`registos?select=id&dados->>tipo=eq.nota&dados->>estudanteId=eq.${id}`)).length === 0; });
 await passo("NOT-02", "O Professor lança as notas, sem poder publicar", async () => { await pr.reload(); await pr.waitForSelector("#app:not([hidden])"); await pauta(pr); await nota(pr, "p1", "14"); await nota(pr, "p2", "12"); await nota(pr, "exame", "13"); if (await pr.$('[data-acad="publicarPauta"]')) return "tem botão de publicar"; await pr.click('[data-acad="guardarNotas"]'); await esp(pr); const l = await base(`registos?select=dados&dados->>tipo=eq.nota&dados->>estudanteId=eq.${id}`); return (l.length === 1 && l[0].dados.p1 === 14 && !l[0].dados.publicada) || l; });
-const al = await (await br.newContext({ locale: "pt-PT", timezoneId: "Africa/Luanda", viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true })).newPage(); al.setDefaultTimeout(8000); let resposta = null;
+const al = await (await br.newContext({ locale: "pt-PT", timezoneId: "Africa/Luanda", viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true })).newPage(); al.setDefaultTimeout(30000); let resposta = null;
 al.on("response", async (r) => { if (/rpc\/portal_dados/.test(r.url())) { try { resposta = await r.json(); } catch { /* fechada */ } } });
 let num, senha = "SenhaFicticia2027"; const portal = async () => { await al.goto(B + "/portal.html"); await al.fill("#pNum", num); await al.fill("#pSenha", senha); await al.click("#pForm button"); await al.waitForSelector("[data-vista=pagamentos]"); };
 await passo("NOT-03", "Antes de publicada, a nota não chega ao portal do estudante", async () => { await novo(z); await z.evaluate((n) => { V._opState.tab = "acesso"; V._opState.busca = n; App.navigate("operacao"); }, NOME); await z.click('[data-op="acesso-criar"]'); await z.waitForSelector(".op-senha strong"); const a = await z.$$eval(".op-senha strong", (l) => l.map((x) => x.textContent).slice(-2)); num = a[0]; await al.goto(B + "/portal.html"); await al.fill("#pNum", num); await al.fill("#pSenha", a[1]); await al.click("#pForm button"); await al.fill("#pBI", BI); await al.fill("#pNova", senha); await al.fill("#pNova2", senha); await al.click("#pGuardarSenha"); await al.waitForSelector("[data-vista=pagamentos]"); await esp(al, 300); return resposta.registos.filter((r) => r.tipo === "nota").length === 0; });
