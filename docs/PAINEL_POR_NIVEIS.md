@@ -1,10 +1,10 @@
 # Painel por níveis
 
-Actualizado a 2 Jan 2027, 05h10, pela Frente 01, depois da volta completa da Frente 02 na v59 (f69d4f0) e da confirmação da N-81.
+Actualizado a 2 Jan 2027, 06h00, pela Frente 01, depois da confirmação da N-82 e do registo das N-83 e N-84.
 
 Níveis: 0 por desenvolver · 1 código · 2 funciona na demonstração · 3 integrado com a base de testes · 4 validado entre sessões e perfis · 5 validado para produção · 6 publicado.
 Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na secção «Nível 5» de `qualidade/TESTES.md`.
-**Na v59, que não está publicada, 34 das 44 funções estão no nível 5, 6 no nível 4 e 4 em validação pendente (4, 9, 10 e 27). Na v58, a publicada, são 17 no nível 5, 6 no nível 4 e 21 pendentes.** A classificação é da Frente 02. Nenhuma está no nível 6. O site publicado não está pronto para estudantes reais.
+**Na v59, que não está publicada, 33 das 44 funções estão no nível 5, 6 no nível 4 e 5 em validação pendente (4, 10, 12, 22 e 27). Na v58, a publicada, são 17 no nível 5, 6 no nível 4 e 21 pendentes.** A classificação é da Frente 02. Nenhuma está no nível 6. O site publicado não está pronto para estudantes reais.
 
 | N.º | Funcionalidade | Nível | O que falta para subir |
 |---|---|---|---|
@@ -16,10 +16,10 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 | 6 | Talão provisório e recibo definitivo | 5 | Entrada em funcionamento com dados reais |
 | 7 | Anulação com motivo | 5 | Entrada em funcionamento com dados reais |
 | 8 | Recusa de pagamentos repetidos | 5 | Entrada em funcionamento com dados reais |
-| 9 | Fecho de caixa por unidade | Validação pendente | Confirmar a N-82 |
+| 9 | Fecho de caixa por unidade | 5 na v59 (pendente na v58) | Publicar a v59, com ordem do Director |
 | 10 | Tabela de preços, bolsas e descontos | Validação pendente | Confirmar a 018 na versão final |
 | 11 | Permissões por perfil e por unidade | 5 na v59 (pendente na v58) | Publicar a v59, com ordem do Director |
-| 12 | Entrada da equipa e gestão de contas | 5 na v59 (pendente na v58) | Publicar a v59, com ordem do Director |
+| 12 | Entrada da equipa e gestão de contas | Validação pendente | Confirmar a N-83 |
 | 13 | Entrada do estudante com número e senha | 5 na v59 (pendente na v58) | Publicar a v59, com ordem do Director |
 | 14 | Passagem de módulo | 5 na v59 (pendente na v58) | Publicar a v59, com ordem do Director |
 | 15 | Transferência entre unidades | 5 | Entrada em funcionamento com dados reais |
@@ -29,7 +29,7 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 | 19 | Presenças de aula | 5 na v59 (pendente na v58) | Publicar a v59, com ordem do Director |
 | 20 | Programa de indicação | 5 | Entrada em funcionamento com dados reais |
 | 21 | Inventário | 5 | Entrada em funcionamento com dados reais |
-| 22 | Conta do estudante com os oito valores | 5 na v59 (pendente na v58) | Publicar a v59, com ordem do Director |
+| 22 | Conta do estudante com os oito valores | Validação pendente | Confirmar a N-84 |
 | 23 | Devedores e dívida vencida | 5 na v59 (pendente na v58) | Publicar a v59, com ordem do Director |
 | 24 | Devoluções e despesas | 5 | Entrada em funcionamento com dados reais |
 | 25 | Reimpressão numerada e comprovativos | 5 | Entrada em funcionamento com dados reais |
@@ -57,9 +57,9 @@ Os níveis 4 e 5 são os que a Frente 02 validou; provas de cada função na sec
 
 | Nível | v59, em testes | v58, publicada |
 |---|---|---|
-| 5 — validadas para produção | 34 | 17 |
+| 5 — validadas para produção | 33 | 17 |
 | 4 — validadas entre sessões e perfis | 6 | 6 |
-| Validação pendente — com falha nova | 4 | 21 |
+| Validação pendente — com falha nova | 5 | 21 |
 | 3 — ligadas à base de testes | 0 | 0 |
 | 2 — só na demonstração | 0 | 0 |
 | 1 — código incompleto | 0 | 0 |

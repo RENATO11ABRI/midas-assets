@@ -545,7 +545,7 @@
     var devs = registosDe("devolucao", est.id), extraDe = {}, devEx = 0;
     D.pagamentosDeEstudante(est.id).forEach(function (p) {
       if (p.anulado || !D.pagamentoConfirmado(p) || !p.recibo) return;
-      var l = linhas(p); if (l.length && l.every(function (x) { return (!c && D._valorCurso({ emolumento: x.texto, valorPago: x.valor }) ? "inscricao" : tipoDaLinha(x.texto)) === "extra"; })) extraDe[p.recibo] = Number(p.valorPago) || 0;
+      var l = linhas(p); if (l.length && l.every(function (x) { return (!c && D._valorCurso({ emolumento: x.texto, valorPago: x.valor }) ? "inscricao" : tipoDaLinha(x.texto)) === "extra"; })) extraDe[String(p.recibo || "").trim().toUpperCase()] = Number(p.valorPago) || 0;
     });
     devs.forEach(function (r) { var k = String(r.reciboOrigem || "").trim().toUpperCase(), v = Math.min(Number(r.valor) || 0, extraDe[k] || 0); if (v) { extraDe[k] -= v; devEx += v; } });
     var o = { linhas: ls, devolvidoExtra: devEx, descontoFicha: est.desconto, faltas: D.faltasCobradas(est.id),

@@ -1,6 +1,6 @@
 # Fichas das falhas da versão 59
 
-Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; o estado final é o que a Frente 02 confirmou até 2 Jan 2027, 05h10.
+Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; o estado final é o que a Frente 02 confirmou até 2 Jan 2027, 06h00.
 «Confirmada» quer dizer que passou na equipa de testes, no ambiente indicado. **Nenhuma correcção da v59 está no site publicado.**
 Limite da 018: a Direcção, num pedido directo à base com um número inventado ou marcado como importado, passa sem conferência de preço; é assim que se repõem cópias e se importa histórico.
 Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5» é a versão 59 antes das correcções. «v57» é o código publicado.
@@ -458,5 +458,32 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Correcção | O pedido fica com o que estava no ecrã no clique. Os campos param e o botão diz «A fechar…». Quem sai da página não perde o pedido, e um segundo fecho durante a espera é recusado com aviso. A mensagem final diz o dia e a unidade |
 | Evidência anterior | Frente 02, em 6a7a465, pela internet, com 9.000 fichas: pedido o fecho da unidade A, mudada a lista 0,3 s depois, fechou a B. O mesmo código está na v57 e na v58 |
 | Evidência posterior | Réplica da Frente 01, com 2,5 s de atraso por resposta: 7 de 7, com mudança de unidade e de dia, saída e regresso, segundo pedido e falta de internet |
-| Teste de regressão | Por acrescentar na Frente 02 |
+| Teste de regressão | Ensaio do fecho na Frente 02, seis pontos |
+| Estado final | Corrigida na v59 (44ff57a) e confirmada pela Frente 02: 6 de 6 na réplica e 6 de 6 pela internet |
+
+## N-83
+
+| Campo | |
+|---|---|
+| Gravidade | Média: a pessoa volta à entrada a meio do trabalho; não se viu perda de dados |
+| Responsável | Frente 01 |
+| Causa | O fim da sessão vinha com a hora da base e era comparado com o relógio do computador. Com o relógio mais de uma hora adiantado, a sessão parecia sempre acabada e era renovada a cada pedido, até o serviço recusar por excesso (429). Essa recusa era tratada como fim da sessão |
+| Correcção | O fim da sessão conta-se pelo relógio do computador. Uma diferença de 5 minutos ou mais mostra um aviso com o desvio, na entrada e em cada renovação. Um 429 é para esperar e repetir; uma renovação recusada de vez continua a levar à entrada. Enquanto a sessão não volta, nenhum pedido segue com a chave pública: a gravação fica na fila. A fila passa a ser repetida a cada 90 segundos; antes só seguia quando a pessoa saía e voltava à janela ou a internet caía e regressava |
+| Evidência anterior | Frente 02, em 44ff57a, com o relógio 3 horas adiantado: 134 renovações em 1,5 minutos pela internet e a Directora na entrada. Réplica da Frente 01: 12 renovações na entrada e 12 a cada actualização da página; com um 429, fora. O código da v57 e da v58 é igual neste ponto, lido e não medido |
+| Evidência posterior | Réplica da Frente 01: 3 horas adiantado, 3 horas atrasado e certo, zero renovações a mais; 429 durante 33 segundos, a pessoa continua dentro e a alteração feita na espera chega à base sozinha; 400, volta à entrada. Entrada simulada, não a do serviço verdadeiro |
+| Teste de regressão | `test/relogio.test.js`; relógio adiantado, na Frente 02 |
+| Limite | O aviso não corrige o relógio nem impede de trabalhar: a data dos registos continua a ser a do computador. Depois de actualizar a página, só volta na renovação seguinte |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-84
+
+| Campo | |
+|---|---|
+| Gravidade | Baixa: aviso «Conta a conferir» sem diferença de dinheiro |
+| Responsável | Frente 01 |
+| Causa | A devolução procurava o recibo de origem em maiúsculas, mas o recibo ficava com as letras com que foi importado. Os recibos feitos no sistema são todos em maiúsculas |
+| Correcção | A comparação ignora maiúsculas e minúsculas dos dois lados |
+| Evidência anterior | Frente 02, no midas-staging, com recibos de ensaio em minúsculas. A importação não muda as letras do número |
+| Evidência posterior | `test/conta-corrente.test.js`: falha sem a correcção e passa com ela |
+| Teste de regressão | `test/conta-corrente.test.js`; CON-02, na Frente 02 |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |

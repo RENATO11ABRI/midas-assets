@@ -36,8 +36,45 @@
     return;
   }
 
+  /* O relógio do computador não manda na sessão. A base marca o fim da sessão pela hora dela: com o computador
+     adiantado, a biblioteca julgava-a sempre acabada e renovava-a a cada pedido, até o serviço recusar por excesso
+     e a pessoa voltar à entrada. Aqui o fim conta-se pelo relógio do computador, a partir da resposta. */
+  var MINUTOS_RELOGIO = 5;
+  // Minutos de avanço do computador (negativo: atraso), pela hora a que a base emitiu a sessão.
+  function desvioRelogio(token) {
+    try { var iat = JSON.parse(atob(String(token).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).iat; return iat ? Math.round((Date.now() / 1000 - iat) / 60) : 0; } catch (e) { return 0; }
+  }
+  function avisarRelogio(min) {
+    var f = document.getElementById("relogioFaixa"), n = Math.abs(min);
+    if (n < MINUTOS_RELOGIO) { if (f) f.remove(); return; }
+    if (!f) { f = document.createElement("div"); f.id = "relogioFaixa"; f.setAttribute("role", "alert"); document.body.appendChild(f); }
+    var t = n < 120 ? n + " minutos" : n < 2880 ? Math.round(n / 60) + " horas" : Math.round(n / 1440) + " dias";
+    f.textContent = "O relógio deste computador está " + (min > 0 ? "adiantado" : "atrasado") + " cerca de " + t + ". Acerte a data e a hora antes de registar pagamentos ou presenças. ";
+    var b = document.createElement("button"); b.type = "button"; b.textContent = "Fechar"; b.onclick = function () { f.remove(); }; f.appendChild(b);
+  }
+  function pedirRede(url, opts) {
+    var u = String((url && url.url) || url), cab = (opts && opts.headers) || {};
+    // Sem sessão válida a biblioteca segue com a chave pública, e a base recusava a gravação de vez.
+    // Conta como falta de ligação: o que está por enviar fica na fila até a sessão voltar.
+    if (_user && /\/(rest|storage)\/v1\//.test(u) && (typeof cab.get === "function" ? cab.get("Authorization") : cab.Authorization) === "Bearer " + cfg.supabaseAnonKey)
+      return Promise.reject(new TypeError("Failed to fetch: sessão por renovar"));
+    return window.fetch(url, opts).then(function (r) {
+      if (u.indexOf("/auth/v1/token") < 0) return r;
+      // Excesso de pedidos é para esperar, não é o fim da sessão.
+      if (r.status === 429 && u.indexOf("grant_type=refresh_token") >= 0) return new Response(JSON.stringify({ message: "Demasiados pedidos de sessão." }), { status: 503, headers: { "Content-Type": "application/json" } });
+      if (!r.ok) return r;
+      return r.clone().json().then(function (j) {
+        if (!j || !j.access_token || !j.expires_in) return r;
+        j.expires_at = Math.floor(Date.now() / 1000) + j.expires_in;
+        avisarRelogio(desvioRelogio(j.access_token));
+        return new Response(JSON.stringify(j), { status: r.status, headers: r.headers });
+      }, function () { return r; });
+    });
+  }
+
   var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true }
+    auth: { persistSession: true, autoRefreshToken: true },
+    global: { fetch: pedirRede }
   });
   window.sb = sb;
 
@@ -230,6 +267,7 @@
     sb.auth.refreshSession().then(function (res) {
       _aRenovar = false;
       if (res && !res.error) { toast("Sessão renovada. A sincronizar…", "ok"); flushOutbox().then(notificarSync); }
+      else if (res && res.error && res.error.name === "AuthRetryableFetchError") fail("Ainda não foi possível renovar a sessão. O que falta enviar está guardado e segue quando o serviço responder.");
       else { fail("A sessão expirou. Inicie sessão novamente para sincronizar."); }
     }).catch(function () { _aRenovar = false; fail("A sessão expirou. Inicie sessão novamente para sincronizar."); });
   }
@@ -1596,7 +1634,8 @@
   });
   // Sondagem periódica (silenciosa) enquanto a app está visível.
   setInterval(function () {
-    if (document.visibilityState === "visible") rehidratarQuentes(false);
+    // O que ficou na fila por falha do serviço segue também aqui, sem esperar que a pessoa saia e volte à janela.
+    if (document.visibilityState === "visible") (outboxLer().length ? flushOutbox() : Promise.resolve()).then(function () { rehidratarQuentes(false); });
   }, 90000);
 
 })(window);
