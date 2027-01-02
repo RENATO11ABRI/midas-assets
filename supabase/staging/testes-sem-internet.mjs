@@ -1,5 +1,5 @@
-// Matrícula e pagamentos feitos sem internet, pelos ecrãs, que chegam à base quando a ligação volta. Com a 018, o pagamento não pode ser recusado por a ficha ainda não estar na base.
-// Uso: BASE, API, MIDAS_TESTES_DIR, SECRETARIA (com o caixa aberto hoje). Só dados fictícios.
+// Matrícula e pagamentos feitos sem internet, pelos ecrãs, que chegam à base quando a ligação volta. Com a 018, o pagamento não pode ser recusado por a ficha ainda não estar na base. Numa réplica nova, correr antes local/abrir-direccao.mjs (grava a tabela de preços).
+// Uso: BASE, API, MIDAS_TESTES_DIR, SECRETARIA (com o caixa aberto hoje). Só dados fictícios. Numa réplica nova, correr antes local/abrir-direccao.mjs (grava a tabela de preços).
 import fs from "node:fs"; import { createRequire } from "node:module";
 const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", B = process.env.BASE || "http://localhost:8790", API = process.env.API || B, SEC = process.env.SECRETARIA || "sec-viana", UN = process.env.UNIDADE || "Viana", { chromium } = createRequire(DIR + "/")("playwright-core");
 const C = Object.fromEntries(JSON.parse(fs.readFileSync(DIR + "/contas.json")).contas.map((c) => [c.login, c])), E = Object.fromEntries(fs.readFileSync(DIR + "/env", "utf8").trim().split("\n").map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));

@@ -1,0 +1,5 @@
+// Primeira entrada da Direcção numa réplica nova: é ela que grava a tabela de preços (emolumentos). Sem isso a base não tem preço para conferir e os ensaios de preços falham todos.
+import fs from "node:fs"; import { createRequire } from "node:module";
+const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", { chromium } = createRequire(DIR + "/")("playwright-core"), C = JSON.parse(fs.readFileSync(DIR + "/contas.json")).contas.find((c) => c.login === "directora");
+const br = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--no-proxy-server"] }), p = await br.newPage(); await p.goto((process.env.BASE || "http://localhost:8790") + "/"); await p.fill("#loginUser", "directora"); await p.fill("#loginPass", C.senha); await p.click(".login-btn"); await p.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await p.waitForTimeout(3000);
+console.log("emolumentos:", await p.evaluate(() => MidasData.emolumentos().length), "· por enviar:", await p.evaluate(() => MidasSync.pendentes())); await br.close();

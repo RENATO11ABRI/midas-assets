@@ -1,4 +1,4 @@
-// N-52d e N-57b com a 018: pedidos directos à base, com a sessão verdadeira de cada perfil. Uso: BASE, API, MIDAS_TESTES_DIR, UNIDADE e SECRETARIA (caixa aberto hoje). Só dados fictícios.
+// N-52d e N-57b com a 018: pedidos directos à base, com a sessão verdadeira de cada perfil. Uso: BASE, API, MIDAS_TESTES_DIR, UNIDADE e SECRETARIA (caixa aberto hoje). Só dados fictícios. Numa réplica nova, correr antes local/abrir-direccao.mjs (grava a tabela de preços).
 import fs from "node:fs";
 const DIR = process.env.MIDAS_TESTES_DIR || "/tmp/midas-testes", API = process.env.API || process.env.BASE || "http://localhost:8790", UN = process.env.UNIDADE || "Viana", SEC = process.env.SECRETARIA || "sec-viana";
 const C = Object.fromEntries(JSON.parse(fs.readFileSync(process.env.CONTAS || DIR + "/contas.json")).contas.map((c) => [c.login, c])), E = Object.fromEntries(fs.readFileSync(DIR + "/env", "utf8").trim().split("\n").map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
