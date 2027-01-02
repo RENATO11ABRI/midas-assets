@@ -620,3 +620,16 @@ As fichas seguintes vêm do teste do Director à v59 publicada, a 2 Jan 2027. Ex
 | Evidência posterior | Réplica: 17 de 17. Ecrã: a recusa é dita e a despesa não fica na lista |
 | Teste de regressão | `022_despesas_caixa_fechado.teste.sql`, `t_desp` |
 | Estado final | Corrigida. Por validar pela Frente 02, por aplicar e por publicar |
+
+## N-95
+
+| Campo | |
+|---|---|
+| Gravidade | Média: um lote dado como retirado ainda tinha 102 de 120 linhas na base, durante cerca de um minuto. Existe na v59, pelo código |
+| Responsável | Frente 01 |
+| Causa | O segundo toque em Reverter só olhava para as linhas do ecrã, e não para os pedidos ainda na fila |
+| Correcção | Antes de marcar «Revertido», o ecrã pergunta à base quantas linhas do lote ainda lá estão. Sem resposta, di-lo e não marca |
+| Evidência anterior | INT-3d da Frente 02 |
+| Evidência posterior | Laboratório: 3 de 3, com a resposta cortada a meio |
+| Teste de regressão | INT-3d, `t_rev` |
+| Estado final | Corrigida. Por repetir pela Frente 02 e por publicar |

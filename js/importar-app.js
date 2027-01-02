@@ -118,10 +118,10 @@
         l.estado = ficam ? "Retirado em parte" : "Revertido"; l.revertidoPor = P.nome(); l.revertidoEm = D.now(); l.naoRemovidos = ficam;
         D.saveRegisto(l);
       }
-      return { lote: l, ficam: ficam, motivo: r.motivo, porEnviar: r.porEnviar };
+      return { lote: l, ficam: ficam, motivo: r.motivo, porEnviar: r.porEnviar, semResposta: r.semResposta };
     }
     var nada = { recusadas: 0, porEnviar: 0, motivo: "" };
-    Object.defineProperty(lote, "fim", { configurable: true, value: D.apagarLote ? D.apagarLote(fora).then(fechar) : Promise.resolve(fechar(nada)) });
+    Object.defineProperty(lote, "fim", { configurable: true, value: D.apagarLote ? D.apagarLote(fora, id, presos).then(fechar) : Promise.resolve(fechar(nada)) });
     return lote;
   };
 
@@ -209,6 +209,7 @@
         try { var l = D.reverterLote(rv); } catch (e) { C.toast(e.message, "err"); return; }
         st.ocupado = "A retirar um lote."; refresh();
         l.fim.then(function (r) {
+          if (r.semResposta) return ["Sem resposta da base: não se sabe se o lote saiu todo. Quando a ligação voltar, carregue outra vez em Reverter para confirmar.", "err", 10000];
           if (r.porEnviar) return ["Sem resposta da base para " + r.porEnviar + " linha(s). Ficam na fila; quando a ligação voltar, carregue outra vez em Reverter para confirmar.", "err", 10000];
           if (r.ficam) return [r.ficam + " linha(s) deste lote não saíram porque já estão em uso" + (r.motivo ? ": " + r.motivo : " (pagamentos ou registos).") + " Retire primeiro o que as usa e volte a reverter.", "err", 10000];
           return ["Lote revertido.", "ok"];

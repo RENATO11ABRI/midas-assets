@@ -1024,12 +1024,22 @@
   // Um pagamento nunca se apaga da base.
   D.deletePagamento = function () { toast("Um pagamento não se apaga: anula-se com motivo.", "err"); return null; };
   // Reversão de um lote importado: apaga na base as linhas desse lote.
-  D.apagarLote = function (fora) {
+  // «Revertido» só com a base a dizer que já não tem linhas do lote: as que esperam na fila não estão no ecrã, mas ainda lá estão (INT-3d).
+  D.apagarLote = function (fora, lote, presos) {
     var l = [];
     ["pagamentos", "fechos", "registos", "estudantes"].forEach(function (t) { (fora[t] || []).forEach(function (id) { l.push(deleteRow(t, id, true)); }); });
     return Promise.all(l).then(function (r) {
       var nao = r.filter(function (x) { return x && x.recusada; }), o = { recusadas: nao.length, motivo: nao.length ? nao[0].motivo : "", porEnviar: r.filter(function (x) { return x && x.fila; }).length };
       return nao.length ? rehidratarQuentes(true, true).then(function () { return o; }) : o;
+    }).then(function (o) {
+      if (o.porEnviar) return o;
+      return Promise.all(["pagamentos", "fechos", "registos", "estudantes"].map(function (t) {
+        return Promise.resolve(sb.from(t).select("id", { count: "exact", head: true }).eq("dados->>lote", lote).neq("id", lote)).catch(function (e) { return { error: e }; });
+      })).then(function (q) {
+        if (q.some(function (x) { return x.error; })) o.semResposta = true;
+        o.porEnviar = o.semResposta ? 1 : Math.max(0, q.reduce(function (s, x) { return s + (x.count || 0); }, 0) - o.recusadas - (presos || 0));
+        return o;
+      });
     });
   };
   // Pagamento novo: o recibo só aparece depois de a base responder. Recusa da base =
