@@ -3,7 +3,7 @@
 -- ESTADO: POR APLICAR na base oficial e no midas-staging. Ensaiada só na réplica.
 -- Ordem da Direcção de 2 Jan 2027, 11h59 (ponto 3). Corre depois da 018. Não depende da 020.
 --
--- 1) Um pagamento novo sem «formaPagamento» é recusado, seja quem for.
+-- 1) Um pagamento novo sem «formaPagamento», ou com uma que não está na lista da configuração, é recusado, seja quem for.
 -- 2) Um artigo paga-se por inteiro: o que falta do preço, ou nada. A mensalidade só por meses inteiros, sem excepção (31 Dez 2026).
 -- 3) Em partes, só a Direcção autoriza:
 --      registado pela Direcção: o pagamento leva «parcialMotivo»;
@@ -12,7 +12,8 @@
 --    Quem paga depois tudo o que ficou a faltar não precisa de autorização nova.
 -- 4) A base escreve «parcial» no pagamento: motivo, autorizadoPor, autorizadoEm, registadoPor, valorRecebido, saldoPendente, artigo e linhas.
 --    O que o ecrã mandar nesse campo não conta, e depois de gravado não muda.
--- Dívida anterior e artigos sem preço configurado entram como até aqui: não há um preço com que comparar.
+-- 5) Fora da Direcção, o artigo tem de existir na tabela; e a data vem em AAAA-MM-DD.
+-- Dívida anterior e artigos da tabela sem preço configurado entram como até aqui: não há um preço com que comparar.
 -- Importação de histórico e reposição de cópias, só pela Direcção, entram como estavam (a mesma regra da 018).
 -- Não altera dados. Reverter: reverter/021_reverter.sql.
 -- ============================================================================
@@ -119,6 +120,12 @@ begin
   return r;
 end $$;
 
+-- Frase do erro da forma de pagamento; vazio se está na lista da configuração. Espaços, mudanças de linha e números não contam como forma.
+create or replace function public.erro_forma_pagamento(p_forma jsonb) returns text language sql stable set search_path = public as $$
+  select case when jsonb_typeof(p_forma) is distinct from 'string' or (p_forma #>> '{}') !~ '[[:alpha:]]' then 'Indique a forma de pagamento.'
+    when jsonb_typeof(c.l) = 'array' and c.l <> '[]'::jsonb and not c.l @> jsonb_build_array(p_forma) then format('A forma de pagamento «%s» não está na lista do sistema.', left(p_forma #>> '{}', 40)) else '' end
+  from (select (select dados->'formasPagamento' from public.configuracoes where id = 1) as l) c $$;
+
 create or replace function public.confere_integral() returns trigger language plpgsql security definer set search_path = public as $$
 declare e jsonb; l jsonb; f jsonb; erro text; motivo text; a jsonb; aid text; quem text; n int; dir boolean;
 begin
@@ -126,14 +133,23 @@ begin
   if tg_op = 'UPDATE' then
     -- O que ficou escrito sobre o pagamento em partes não muda, e a forma de pagamento não se apaga.
     new.dados := (new.dados - 'parcial' - 'parcialMotivo' - 'autorizacaoParcialId') || coalesce((select jsonb_object_agg(x.key, x.value) from jsonb_each(old.dados) x where x.key in ('parcial', 'parcialMotivo', 'autorizacaoParcialId')), '{}'::jsonb);
-    if coalesce(trim(old.dados->>'formaPagamento'), '') <> '' and coalesce(trim(new.dados->>'formaPagamento'), '') = '' then new.dados := new.dados || jsonb_build_object('formaPagamento', old.dados->'formaPagamento'); end if;
+    if new.dados->'formaPagamento' is distinct from old.dados->'formaPagamento' and public.erro_forma_pagamento(new.dados->'formaPagamento') <> '' then
+      new.dados := (new.dados - 'formaPagamento') || case when old.dados ? 'formaPagamento' then jsonb_build_object('formaPagamento', old.dados->'formaPagamento') else '{}'::jsonb end; end if;
     return new;
   end if;
   dir := public.e_direccao();
   if public.aa_sim(new.dados->'anulado') then return new; end if;
   if dir and (new.dados->>'importado' = 'true' or coalesce(trim(new.dados->>'recibo'),'') <> '' or coalesce(trim(new.dados->>'talao'),'') <> '') then return new; end if;
   if exists (select 1 from public.pagamentos where id = new.id) then return new; end if;               -- reenvio
-  if coalesce(trim(new.dados->>'formaPagamento'), '') = '' then raise exception 'Indique a forma de pagamento.' using errcode = '22023'; end if;
+  erro := public.erro_forma_pagamento(new.dados->'formaPagamento');
+  if erro <> '' then raise exception '%', erro using errcode = '22023'; end if;
+  if coalesce(new.dados->>'data', '') !~ '^\d{4}-\d{2}-\d{2}([T ]|$)' then raise exception 'Data do pagamento inválida: use AAAA-MM-DD.' using errcode = '22023'; end if;
+  -- Um nome inventado («Insc.», «1.ª parte») fugia à conta do que falta: fora da Direcção, o artigo tem de existir na tabela.
+  if not dir then
+    select l.nome into quem from public.aa_linhas(new.dados) l where public.aa_tipo_linha(l.texto) = 'extra' and public.aa_artigo(l.texto) is null
+      and not exists (select 1 from public.emolumentos m where public.aa_norm(m.dados->>'nome') = public.aa_norm(l.nome)) limit 1;
+    if found then raise exception 'O artigo «%» não está na tabela de preços. Escolha um artigo da lista.', left(coalesce(quem, ''), 40) using errcode = '22023'; end if;
+  end if;
 
   motivo := trim(coalesce(new.dados->>'parcialMotivo', '')); aid := nullif(trim(coalesce(new.dados->>'autorizacaoParcialId', '')), '');
   new.dados := new.dados - 'parcial' - 'parcialMotivo' - 'autorizacaoParcialId';
@@ -202,5 +218,5 @@ create trigger guarda_autorizacao_parcial_mudar before update on public.registos
 create trigger guarda_autorizacao_parcial_apagar before delete on public.registos for each row when (old.dados->>'tipo' = 'autorizacao_parcial') execute function public.guarda_autorizacao_parcial();
 create index if not exists pagamentos_autorizacao_idx on public.pagamentos ((dados->>'autorizacaoParcialId')) where dados ? 'autorizacaoParcialId';
 
-revoke all on function public.erro_mensalidade(jsonb, jsonb), public.falta_no_pagamento(jsonb, jsonb), public.confere_integral(), public.guarda_autorizacao_parcial() from public, anon, authenticated;
+revoke all on function public.erro_forma_pagamento(jsonb), public.erro_mensalidade(jsonb, jsonb), public.falta_no_pagamento(jsonb, jsonb), public.confere_integral(), public.guarda_autorizacao_parcial() from public, anon, authenticated;
 commit;
