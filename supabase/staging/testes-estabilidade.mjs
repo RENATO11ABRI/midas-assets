@@ -13,7 +13,7 @@ const entrar = async (l) => { const p = await (await br.newContext({ locale: "pt
 const api = async (l, m, q, c, pref = "return=representation") => { const k = cab[l], r = await fetch((process.env.API || k.url) + "/rest/v1/" + q, { method: m, headers: { apikey: k.apikey, authorization: k.authorization, "content-type": "application/json", Prefer: pref }, body: c === undefined ? undefined : JSON.stringify(c) }); const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = t; } return { s: r.status, d }; };
 const todos = async (l, q) => { const o = []; for (let i = 0; ; i += 1000) { const r = await api(l, "GET", q + `&order=id&limit=1000&offset=${i}`); o.push(...r.d); if (r.d.length < 1000) return o; } };
 const M = Date.now().toString(36).slice(-5), hoje = new Date(Date.now() + 3600e3).toISOString().slice(0, 10), mais = (n) => new Date(Date.now() + 3600e3 + n * 864e5).toISOString().slice(0, 10);
-let nb = 0; const bi = () => "00" + String(Date.now()).slice(-5) + String(nb++ % 100).padStart(2, "0") + "LA0" + String(10 + (nb % 90));
+let nb = 0; const bi = () => "0" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0") + "LA" + String(nb++ % 1000).padStart(3, "0"); // ao acaso: pela hora, repetiam-se entre corridas
 const avisos = (p) => p.evaluate(() => [...document.querySelectorAll(".toast,.modal")].map((e) => e.textContent.trim().slice(0, 140)).join(" | "));
 const recarregar = async (p) => { await p.reload(); await p.waitForSelector("#app:not([hidden])", { timeout: 45000 }); await p.waitForTimeout(2500); };
 const ficha = (o) => ({ estado: "ativo", periodo: "Manhã", unidade: "Zango 2", contacto: "9" + String(Date.now()).slice(-8), dataMatricula: hoje, ...o });

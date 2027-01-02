@@ -337,10 +337,85 @@ Receitas do mês, por forma de pagamento, por unidade e por curso, pela internet
 **Resultados que pareciam bons ou maus e não eram:**
 
 - Estabilidade, 1.ª corrida pela internet, 33 de 34: a N-52d «passou» porque o dia do Zango 2 estava fechado. Repetida com a unidade certa, falha, como se esperava. Na repetição, a N-56b falhou porque paga no Zango 2; na 1.ª corrida passou.
-- CON-02: três contas têm devoluções de ensaio sem recibo de origem, feitas antes de o campo ser obrigatório. A diferença é de 0 Kz e o ecrã diz «Conta a conferir».
+- CON-02: uma conta tem uma devolução de ensaio sem recibo de origem, feita antes de o campo ser obrigatório. Nas outras, a devolução tem origem, mas o recibo de ensaio tem letras minúsculas e a conta não o reconhecia: era uma falha pequena do sistema, a N-84. A diferença é de 0 Kz em todas. *(Corrigido a 2 de Janeiro: antes dizia que a causa era a mesma em todas.)*
 - DEL-01: o guião lia o ecrã antes de a base responder. Nesse intervalo o ecrã diz que está a perguntar e não deixa marcar «Presente».
 - BOL-02: o guião supunha 12.500 Kz; outro ensaio tinha mudado a mensalidade deste curso fictício para 11.111 Kz.
 - Semana, 1.ª corrida: o guião gerou telefones de oito dígitos e o sistema recusou-os.
+
+## v59: versão final, com a 018 (2 Jan 2027, das 04h00 às @@FIM@@ UTC)
+
+Duas versões: **44ff57a** (018 e N-82) e **ddc895d** (mais a N-83 e a N-84). Só dados fictícios. Na internet, a `midas-staging` chegou a 13.458 fichas de estudante.
+
+| Ensaio | Réplica | Internet |
+|---|---|---|
+| `testes-base.mjs` | 138 de 138 (136 em algumas bases), 44ff57a e ddc895d | não se aplica |
+| `testes-estabilidade.mjs` | 34 de 34, 44ff57a | 33 de 34 no 44ff57a; a N-56b paga no Zango 2, que tem o dia fechado. Em Viana: @@N56@@ |
+| `testes-volume.mjs`, 500 e 10.000 | 12 de 12 em 44ff57a e 12 de 12 em ddc895d; 47.115.000 Kz iguais | não repetido |
+| `testes-bolsas-relatorios.mjs` | 15 de 15, 44ff57a | 15 de 15, 44ff57a |
+| `testes-modulos.mjs` | 27 de 27, 44ff57a | 26 de 27, 44ff57a; a CON-02 apanhou a N-84 |
+| `testes-importacao-operacao.mjs` | 22 de 22, 44ff57a | 22 de 22, 44ff57a |
+| `testes-precos-base.mjs` | 12 de 12, ddc895d | 12 de 12, 44ff57a |
+| `testes-operacao-sessoes.mjs` | 57 de 57, ddc895d | 57 de 57, 44ff57a |
+| `testes-erros.mjs` | 17 de 17, ddc895d | 17 de 17, ddc895d |
+| `testes-navegador.mjs` | 23 de 23, 44ff57a | no f69d4f0 |
+| `testes-interrupcoes.mjs` | 22 de 22 em 44ff57a e em ddc895d, com corte de energia na base | INT-3a, INT-5a a INT-5d passam; INT-3c: @@INT@@ |
+| `testes-duas-sessoes.mjs` | 36 de 36, ddc895d | ddc895d: 28 de 35 com a base lenta; repetidas as que falharam, só a N-76c ficou por repetir |
+| `testes-reposicao.mjs` | 7 de 7 em 44ff57a; 7 de 7 em ddc895d | 7 de 7, ddc895d |
+| `testes-fecho.mjs` (novo, N-82) | 6 de 6 em 44ff57a e ddc895d | 6 de 6, 44ff57a; 6 de 6, ddc895d |
+| `testes-relogio.mjs` (novo, N-83 e N-84) | 5 de 5, ddc895d | 5 de 5, ddc895d |
+| `testes-sem-internet.mjs` (novo) | 3 de 3, ddc895d | 3 de 3 em 44ff57a e ddc895d |
+| `testes-sem-espaco.mjs` (novo, N-72) | 2 de 2, ddc895d | 2 de 2, ddc895d |
+| `testes-devedores.mjs` (N-81) | 18 de 18, ddc895d | 18 de 18, duas vezes, em 6a7a465 |
+| `testes-semana.mjs`, sete dias | 122 de 122, 0 Kz, em 44ff57a e ddc895d | 118 de 122, ddc895d; as outras 4 somavam dinheiro de outros ensaios e foram conferidas à parte: 0 Kz |
+
+**Falhas desta volta:**
+
+| N.º | Gravidade | O quê | Estado |
+|---|---|---|---|
+| N-82 | Média | Mudar a unidade logo depois de «Guardar fecho» fechava a outra unidade | Corrigida em 44ff57a e confirmada nos dois ambientes |
+| N-83 | Média | Com o relógio do computador adiantado mais de uma hora, a sessão renovava-se quase em cada pedido (134 em minuto e meio); o serviço de entrada recusava por excesso e a pessoa ficava fora. Existe também na v58 publicada, pelo código | Corrigida em caea905 e confirmada nos dois ambientes |
+| N-84 | Pequena | Devolução sobre um recibo importado com letras minúsculas: a conta dizia «Conta a conferir», com 0 Kz de diferença | Corrigida em caea905 e confirmada nos dois ambientes |
+
+**A 018 fecha a N-52d e a N-57b:** a base recusa preços acima da tabela e colocações com o estágio por pagar, também em pedidos directos. Só confere preços se a tabela de emolumentos estiver preenchida: numa base acabada de criar está vazia até a Direcção entrar a primeira vez. A oficial já tem os 26.
+
+**Por ensaiar, e porquê:** o corte de energia no servidor da base (INT-3b) só se faz na réplica, porque a `midas-staging` não se pode desligar. Telemóvel físico. Os 10.000 pagamentos pela internet.
+
+**Resultados que pareciam falhas do sistema e eram do guião:**
+
+- MOD-02, APT-01, N-75f e N-76c colocavam estudantes com o estágio por pagar ou sem tipo de estágio. A 018 recusa, e bem. Os guiões passam agora pela ordem certa.
+- SIT-01: a marca sorteada tinha «kz» e o teste procurava «Kz» no ecrã.
+- RED-01: lia o ecrã três segundos depois de a ligação voltar. O recibo tinha chegado à base, uma só vez e com número.
+- INT-5d: lia o curso e os estudantes em dois pedidos, e a gravação entrou no meio.
+- INT-3c: o limite de 150 s não chega para dez entradas com 9.500 fichas (`LIMITE=600`).
+- Semana pela internet, 1.ª corrida: 107 de 109; no dia 7 o guião adiantava o relógio, e foi assim que apareceu a N-83.
+- Semana pela internet, 2.ª corrida: D3-10 e D7-12 a D7-14 comparavam o total de todas as unidades, e outros ensaios tinham recebido no mesmo dia. Só com as três unidades da semana: entradas 565.500 Kz (225.000, 176.500 e 164.000), saídas 38.000 Kz, saldo 527.500 Kz; fechos e Excel também 565.500 Kz. O guião conta agora só as suas unidades.
+- INT-3c: lia a base 3,5 segundos depois de «Reverter», com quatro fichas ainda a sair. O lote ficou «Revertido» e a base com zero fichas. O guião espera agora pelo fim.
+- N-52c, N-53d, N-54c: o guião tirava os BI de teste das horas, e repetiam-se entre corridas; a base recusava, e bem. São agora ao acaso.
+
+**Capacidade da base de testes: um aviso, não uma falha de dados.** A `midas-staging` é gratuita. Com 9.500 a 13.500 estudantes e duas ou três pessoas a abrir o sistema ao mesmo tempo, houve paragens:
+
+- Das 05h20 às 05h38, com dois conjuntos de ensaios ao mesmo tempo: 25 pedidos cancelados por demora; uma tabela de 26 linhas levou 31 segundos. Não conta como uso normal.
+- Às 06h30, com um só conjunto a correr: dois pedidos cancelados, outros com 10 a 13 segundos. Uma entrada passou dos 45 segundos (N-76c). Os dados dessa situação chegaram à base.
+- Às 06h41, sem outro trabalho a correr: o serviço de entrada respondeu 504 e um pedido de uma linha levou 36 segundos. Sem bloqueios nem consultas presas, 160 MB de dados e tudo em memória. Aponta para o limite da máquina gratuita, que é partilhada; a causa exacta vê-se no painel do Supabase e não foi confirmada.
+- O pedido que mais pesa é `lista_turma`. A Frente 03 tem a 019 pronta (274 para 17 ms por página, na réplica), ainda por aplicar. Falta repetir a mesma carga depois dela.
+- Quando a base cancela a gravação de uma turma, o ecrã avisa («A ligação falhou a meio. A base guarda tudo ou nada…») e o formulário fica aberto. Nada se perde em silêncio (N-69, visto com um erro 500 provocado na réplica).
+
+Antes de haver milhares de estudantes reais, esta medição tem de ser repetida. A base oficial também está no plano gratuito.
+
+## Nível 5: proposta para a v59 (ddc895d)
+
+Mesmo critério: passou pela internet com os perfis reais e também na réplica. **38 de 44**, se a Frente 01 aceitar. Substitui a proposta do f69d4f0, abaixo. Na v58 publicada continuam 17.
+
+| N.º | Estava de fora por | Prova na réplica e pela internet |
+|---|---|---|
+| 4 | N-52d | `testes-precos-base.mjs`, 12 de 12 |
+| 10 | N-52d | `testes-precos-base.mjs`, 12 de 12 |
+| 12 | N-83 | `testes-relogio.mjs`, REL-01 a REL-04 |
+| 22 | N-84 | `testes-relogio.mjs`, REL-05 |
+| 23 | N-81 | `testes-devedores.mjs`, 18 de 18 |
+| 27 | N-57b | `testes-precos-base.mjs` e operação, 57 de 57 |
+
+A 9 (fecho) tem agora a semana completa pela internet e `testes-fecho.mjs`. Continuam no nível 4, pelos motivos já escritos: 3, 28, 31, 36, 37 e 39.
 
 ## Nível 5: proposta para a v59 (f69d4f0)
 
