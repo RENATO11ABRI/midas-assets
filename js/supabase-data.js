@@ -180,6 +180,75 @@
     });
   }
 
+  /* ---- Ler só o que mudou (N-85, migração 020; docs/LEITURA_INCREMENTAL.md) ----
+     A cópia guarda o texto de cada linha tal como a base o deu: o que o ecrã muda depois não lhe toca.
+     Cópia e marca só trocam no fim de uma leitura completa: se um pedido falhar a meio, fica tudo como estava. */
+  var INC = ["estudantes", "pagamentos", "fechos", "registos", "cursos", "emolumentos", "estagios", "leads", "mensagens"];
+  var _inc = { ha: null, quem: "", marca: null, t: null };
+  function pedir(fazer, renovada) {
+    return fazer().then(function (res) {
+      if (!res.error) return res.data;
+      if (!renovada && ehErroAuth(res.error)) return refrescarSessao().then(function (ok) { if (ok) return pedir(fazer, true); var x = new Error(res.error.message); x.supa = res.error; throw x; });
+      var e = new Error(res.error.message || "Falha ao ler"); e.supa = res.error; e.estado = res.status; throw e;
+    });
+  }
+  function porLinhas(m, linhas) { linhas.forEach(function (l) { m.set(l.id, { m: l.mudanca, r: l.resumo, d: JSON.stringify(l.dados) }); }); }
+  function lerInteira(table) {
+    var m = new Map();
+    function pagina(de) {
+      return pedir(function () { return sb.from(table).select("id,dados,mudanca,resumo").order("criado_em", { ascending: true }).order("id", { ascending: true }).range(de, de + 999); })
+        .then(function (l) { porLinhas(m, l || []); return (l || []).length === 1000 ? pagina(de + 1000) : m; });
+    }
+    return pagina(0);
+  }
+  // Junta o que mudou; se a soma não der a da base (eliminados, transferidos, permissões), pergunta que linhas se vêem e acerta.
+  // Uma linha antiga que volta a ver-se (transferência desfeita) entraria no fim: também aí se pergunta, porque a resposta traz a ordem (N-91).
+  function acertarTabela(table, velha, x, hora) {
+    if (x.reler) return lerInteira(table);
+    var m = new Map(velha), sm = 0, sr = 0, volta = x.linhas.some(function (l) { return !velha.has(l.id) && l.c < hora; });
+    porLinhas(m, x.linhas.map(function (l) { return { id: l.id, mudanca: l.m, resumo: l.r, dados: l.d }; }));
+    m.forEach(function (v) { sm += v.m; sr += v.r; });
+    if (!volta && m.size === x.n && sm === x.sm && sr === x.sr) return Promise.resolve(m);
+    return pedir(function () { return sb.rpc("ids_visiveis", { p_tabela: table }); }).then(function (ids) {
+      var ve = new Map(ids), faltam = [];
+      Array.from(m.keys()).forEach(function (id) { if (!ve.has(id)) m.delete(id); });
+      ve.forEach(function (n, id) { var c = m.get(id); if (!c || c.m !== n) faltam.push(id); });
+      if (faltam.length > 1000) return lerInteira(table);
+      function parte(i) {
+        if (i >= faltam.length) { var o = new Map(); ve.forEach(function (n, id) { if (m.has(id)) o.set(id, m.get(id)); }); return o; }
+        return pedir(function () { return sb.from(table).select("id,dados,mudanca,resumo").in("id", faltam.slice(i, i + 100)); }).then(function (l) { porLinhas(m, l || []); return parte(i + 100); });
+      }
+      return parte(0);
+    });
+  }
+  // Devolve { tabela: linhas, _config: resposta }, sempre em objectos novos, ou null se a base ainda não tiver a 020.
+  function lerMudancas() {
+    if (_inc.ha === false) return Promise.resolve(null);
+    var quem = [_perfil.id, _perfil.perfil, _perfil.unidade].join("|"), novo = _inc.quem !== quem || !_inc.t;
+    var soLista = ["professor", "delegado"].indexOf(_perfil.perfil) >= 0, tabs = INC.filter(function (t) { return !soLista || t !== "estudantes"; });
+    return pedir(function () { return sb.rpc("mudancas_desde", { p_marca: novo ? null : _inc.marca }); }).then(function (r) {
+      _inc.ha = true;
+      var tudo = novo || r.completo, mudou = tudo ? null : r.mudou, t = {};
+      function afecta(nomes) { return !mudou || nomes.some(function (n) { return mudou.indexOf(n) >= 0; }); }
+      return Promise.all(tabs.map(function (n) {
+        return (tudo ? lerInteira(n) : r.tabelas[n] ? acertarTabela(n, _inc.t[n], r.tabelas[n], _inc.hora) : Promise.resolve(_inc.t[n])).then(function (m) { t[n] = m; });
+      }).concat([
+        !soLista ? null : tudo || afecta(["estudantes", "perfis", "unidades", "configuracoes"]) ? lerEstudantes().then(function (l) { t._lista = JSON.stringify(l); }) : (t._lista = _inc.t._lista, null),
+        tudo || afecta(["configuracoes"]) ? lerConfig().then(function (c) { t._config = JSON.stringify(c.data || null); }) : (t._config = _inc.t._config, null)
+      ])).then(function () {
+        _inc.quem = quem; _inc.marca = r.marca; _inc.hora = r.hora; _inc.t = t;
+        var o = { _config: { data: JSON.parse(t._config) } };
+        tabs.forEach(function (n) { o[n] = Array.from(t[n].values()).map(function (v) { return JSON.parse(v.d); }); });
+        if (soLista) o.estudantes = JSON.parse(t._lista);
+        return o;
+      });
+    }, function (e) {
+      // A base ainda sem a 020: lê-se tudo, como sempre se leu.
+      if (_inc.ha === null && (e.estado === 404 || (e.supa && e.supa.code === "PGRST202"))) { _inc.ha = false; return null; }
+      throw e;
+    });
+  }
+
   /* ---- Fila de sincronização offline (outbox) ----------------------- */
   var OUTBOX_KEY = "midas_outbox_v1";
   // Sem espaço no navegador, a fila continua em memória e a pessoa é avisada: nunca se perde em silêncio.
@@ -743,7 +812,7 @@
     });
   }
   function hydrate() {
-    var db = D.db();
+    var db = D.db(), inicio = null;
     return lerConfig()
       .then(function (res) {
         if (res.data && res.data.dados) {
@@ -752,7 +821,8 @@
         }
         return pushConfig(); // primeiro arranque: grava as predefinições
       })
-      .then(function () { return Promise.all([
+      .then(lerMudancas)
+      .then(function (o) { inicio = o; return o ? [o.cursos, o.emolumentos, o.estudantes, o.pagamentos, o.fechos, o.estagios, o.leads, o.mensagens] : Promise.all([
         fetchAllSeguro("cursos"), fetchAllSeguro("emolumentos"),
         lerEstudantes(), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), fetchAllSeguro("estagios"), fetchAllSeguro("leads"), fetchAllSeguro("mensagens")
       ]); })
@@ -791,8 +861,8 @@
       })
       .then(function () {
         // Módulos novos: se a tabela ainda não existir, os registos ficam só neste navegador.
-        return fetchAllSeguro("registos")
-          .then(function (rows) { _registosTabela = true; db.registos = marcarTabela("registos", rows || []); })
+        return (inicio ? Promise.resolve(inicio.registos) : fetchAllSeguro("registos"))
+          .then(function (rows) { inicio = null; _registosTabela = true; db.registos = marcarTabela("registos", rows || []); })
           .catch(function () { _registosTabela = false; if (!Array.isArray(db.registos)) db.registos = []; })
           .then(function () { D.acertarUnidades(); });
       })
@@ -1552,7 +1622,8 @@
     var db = D.db();
     // fetchAllSeguro: se falhar (token expirado e sem renovação), LANÇA — assim
     // os db.* NÃO são substituídos por vazio (a cache/ecrã ficam intactos).
-    return _leitura = Promise.all([lerEstudantes(), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), _registosTabela ? fetchAllSeguro("registos") : null, lerConfig(), Promise.all(MORNAS.map(fetchAllSeguro))])
+    return _leitura = lerMudancas().then(function (o) { return o ? [o.estudantes, o.pagamentos, o.fechos, _registosTabela ? o.registos : null, o._config, MORNAS.map(function (t) { return o[t]; })]
+      : Promise.all([lerEstudantes(), fetchAllSeguro("pagamentos"), fetchAllSeguro("fechos"), _registosTabela ? fetchAllSeguro("registos") : null, lerConfig(), Promise.all(MORNAS.map(fetchAllSeguro))]); })
       .then(function (r) {
         if (!forcar && aEscrever()) return false;
         // Guarda anti-anomalia: NUNCA substituir uma cache não-vazia por VAZIO
