@@ -342,12 +342,13 @@
       </div>
       <div>
         <h4>Contactos</h4>
-        <a href="#" data-wa hidden>WhatsApp</a>
+        <a href="tel:+244930863482">Secretaria-Geral: 930 863 482</a>
+        <a href="#" data-wa hidden>WhatsApp: 927 507 021</a>
         <a href="#polos">Polos: Zango · Cazenga · Viana</a>
         <a href="inscricao.html">Pré-matrícula online</a>
       </div>
     </div>
-    <div class="wrap copy">© 2027 Grupo Midas Angola · Todos os direitos reservados</div>
+    <div class="wrap copy">© <span id="ano">2027</span> Grupo Midas Angola · Todos os direitos reservados</div>
   </footer>
 
   <!-- Botão flutuante WhatsApp -->
@@ -358,9 +359,10 @@
   <script>
     /* Preenche os links de WhatsApp a partir de um número central.
        ↓↓↓ Troque o número (formato internacional, sem +, sem espaços) ↓↓↓ */
+    document.getElementById("ano").textContent = Math.max(2027, new Date().getFullYear());
     (function(){
-      var WHATSAPP = ""; // ex.: "244923000000"  ·  vazio = os botões de WhatsApp não aparecem
-      var MSG = encodeURIComponent("Olá! Tenho interesse nos cursos da Midas . Podem dar-me mais informações?");
+      var WHATSAPP = "244927507021"; // ex.: "244923000000"  ·  vazio = os botões de WhatsApp não aparecem
+      var MSG = encodeURIComponent("Olá! Tenho interesse nos cursos do Grupo Midas Angola. Podem dar-me mais informações?");
       var links = document.querySelectorAll('[data-wa]');
       if (WHATSAPP) {
         var href = "https://wa.me/" + WHATSAPP + "?text=" + MSG;

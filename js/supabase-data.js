@@ -986,10 +986,15 @@
 
   D.saveEstudante = function (est) { var r = quiet(base.saveEstudante, [est]); gravarFicha(r); return r; };
   D.deleteEstudante = function (id) {
+    if (window.MidasPerfil && !window.MidasPerfil.direccao()) {
+      toast("Não foi eliminado: este perfil não tem permissão. Nada mudou.", "err");
+      return Promise.resolve({ recusada: true, motivo: "sem permissão" });
+    }
     var lx = quiet(base.deleteEstudante, [id]);
+    // A cópia para a reciclagem sai logo, antes do pedido de eliminar: fechar a página a meio não a perde (N-88).
+    if (_lixoTabela) { if (lx) upsertRow("lixo", lx); } else pushConfig();
     return Promise.resolve(deleteRow("estudantes", id)).then(function (r) {
-      if (r && r.recusada) return r;
-      if (_lixoTabela) { if (lx) upsertRow("lixo", lx); } else pushConfig();
+      if (r && r.recusada && lx && _lixoTabela) deleteRow("lixo", lx.id);
       return r;
     });
   };

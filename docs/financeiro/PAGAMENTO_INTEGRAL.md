@@ -20,6 +20,12 @@ Ordem da Direcção de 2 de Janeiro de 2027, 11h59, ponto 3. **Estado: ensaiada 
    - Serve uma vez, para um artigo. Anulado o pagamento, volta a servir. Retira-se com `revogada: true`; depois de usada não se elimina.
 3. **Quem paga o que faltava** não precisa de autorização; outra parte precisa de uma nova. Nesse caso `parcial` leva `completa: true` e `saldoPendente: 0`.
 
+## Nos ecrãs
+
+- Nova Matrícula e Pagamentos: à Direcção aparece o campo do motivo quando o valor não chega; a Secretaria é mandada pedir autorização. Uma matrícula pode ficar gravada sem pagamento.
+- Académico, Excepções, «Pagamentos em partes autorizados»: criar, ver se foi usada e retirar.
+- O talão e o recibo mostram o saldo, o motivo e quem autorizou.
+
 ## Fica de fora
 
 - **Dívida anterior** e artigos **sem preço configurado**: não há preço com que comparar. Entram como até aqui, com forma de pagamento.

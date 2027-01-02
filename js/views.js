@@ -232,6 +232,7 @@
         soDir(V._f("valorMatricula", "Valor da matrícula (Kz)", "number", e.valorMatricula)) +
         V._f("valorPago", "Valor pago (Kz)", "number", e.valorPago) +
         V._fselect("formaPagamento", "Forma de pagamento (obrigatória se houver valor pago)", db.formasPagamento, e.formaPagamento) +
+        V._motivoParcial() +
         '<div class="field"><label>Tipo de pagamento (emolumento)</label>' +
           '<select name="emolumentoId" id="matEmol">' + V.emolumentoOptions(e.emolumentoId || D.emolumentoPadrao("Inscrição")) + "</select></div>" +
         V._funcionarioSelect("funcionario", "Funcionário que recebeu", e.funcionario) +
@@ -474,7 +475,7 @@
     var msg = "Olá, " + e.nome + ". Aqui é a Secretaria do " + s.instituicao +
       ".\n\n" + linhaVenc +
       "\n\nPedimos que regularize o pagamento para manter a sua situação académica em dia.\n\n" +
-      s.instituicao + " — " + s.sistema + ".";
+      s.instituicao + " — " + C._sistema(s) + ".";
     var url = U.whatsappURL(num, msg);
     if (!url) { C.toast("Contacto inválido.", "err"); return; }
     window.open(url, "_blank");
@@ -505,7 +506,7 @@
       body:
         '<div id="fichaDoc">' +
         '<div class="print-only" style="text-align:center;margin-bottom:14px"><h2 style="color:#053565;margin:0">' +
-          U.esc(D.db().settings.razaoSocial || D.db().settings.instituicao) + "</h2><div>Ficha do Estudante — " + U.esc(D.db().settings.anoLetivo) + "</div></div>" +
+          U.esc(D.db().settings.razaoSocial || D.db().settings.instituicao) + "</h2><div>Ficha do Estudante — " + U.esc(U.hoje().slice(0, 4)) + "</div></div>" +
         '<h3 style="color:var(--blue-600,#053565)">' + U.esc(e.nome) + " · " + U.esc(e.matricula) + " " + C.estadoBadge(e.estado) + "</h3>" +
         (cursoEmFalta ? '<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--danger-bg);color:var(--danger);font-weight:600">⚠️ Curso removido ou não encontrado — não é possível calcular o saldo em falta.</div>' : "") +
         '<div class="dl mb">' +
@@ -815,6 +816,7 @@
           '<div id="payItens"></div>' +
           '<div class="pay-item-add"><button type="button" class="btn btn-light btn-sm" id="payAddItem">+ Adicionar emolumento</button>' +
             '<span class="pay-total">Total: <strong id="payTotal">' + U.moeda(0) + "</strong></span></div></div>" +
+        V._motivoParcial() +
         '<div class="field"><label>Mês de referência</label><input type="month" name="mesReferencia" id="payMesRef">' +
           '<span class="help" id="payMesRefHelp" hidden>Obrigatório para propinas.</span></div>' +
         '<div class="field"><label>Forma de pagamento</label><select name="formaPagamento">' +
@@ -922,9 +924,9 @@
             return;
           }
           var btn = document.getElementById("savePag");
-          // Pagamento em partes: quem recebe confirma o que fica a faltar.
-          var parte = payE && D.erroValorArtigo && !D.erroValorArtigo(payE, itens) ? D.faltaNoArtigo(payE, itens) : "";
-          if (parte && btn.dataset.parteOk !== parte) { btn.dataset.parteOk = parte; btn.textContent = "Confirmar pagamento em partes"; C.toast(parte + " Se for um pagamento em partes, carregue outra vez.", "err"); return; }
+          // Pagamento em partes: só com autorização da Direcção.
+          var ap = payE && !D.erroValorArtigo(payE, itens) ? D.autorizarPartes(payE, itens, fd.get("motivoParcial")) : {};
+          if (ap.erro) { V.pedirMotivoParcial(document.getElementById("formPag"), ap); C.toast(ap.erro, "err"); return; }
           // Data antiga: a Direcção confirma antes de gravar, para um ano trocado não passar.
           var dataP = fd.get("data") || "", atras = dataP ? Math.round((Date.parse(U.hoje()) - Date.parse(dataP)) / 86400000) : 0;
           if (atras > 7 && btn.dataset.dataOk !== dataP && (!window.MidasPerfil || window.MidasPerfil.direccao())) {
@@ -938,7 +940,7 @@
           var registar = function (est, novo) {
             if (btn) { btn.disabled = true; btn.textContent = "A registar…"; }
             V._criarPagamento(est, {
-              itens: itens, emPartes: !!btn && !!btn.dataset.parteOk,
+              itens: itens, motivoParcial: fd.get("motivoParcial"),
               mesReferencia: fd.get("mesReferencia"),
               formaPagamento: fd.get("formaPagamento"), funcionario: fd.get("funcionario"),
               data: fd.get("data") ? fd.get("data") + "T" + new Date().toTimeString().slice(0, 8) : U.agoraISO(),
@@ -1010,6 +1012,15 @@
   };
 
   // Delega na camada de dados (lógica de dinheiro centralizada e testável).
+  // Campo do motivo: aparece só à Direcção, quando o valor não chega para o artigo todo.
+  V._motivoParcial = function () {
+    return '<div class="field full" data-motivo-parcial hidden><label>Motivo do pagamento em partes <span class="req">*</span></label>' +
+      '<input name="motivoParcial" maxlength="200"><span class="help">Fica no pagamento, com o seu nome, o valor recebido e o saldo por pagar.</span></div>';
+  };
+  V.pedirMotivoParcial = function (form, ap) {
+    var c = form.querySelector("[data-motivo-parcial]");
+    if (c && ap.direccao) { c.hidden = false; c.querySelector("input").focus(); }
+  };
   V._criarPagamento = function (est, extra) { return D.criarPagamento(est, extra); };
 
   /* =======================================================================
@@ -1440,8 +1451,8 @@
       '<div class="field" style="align-self:end"><button type="button" class="btn btn-light btn-sm" id="logoRemover">Remover logótipo</button></div>' +
       '<div class="fieldset-title">Ano lectivo e moeda</div>' +
       '<div class="field"><label>Ano lectivo activo</label><select name="anoLectivo">' +
-        U.optionList(["2024/2025", "2025/2026", "2026/2027", "2027/2028"], s.anoLectivo) + "</select></div>" +
-      f("anoLetivo", "Ano nos documentos (ex.: 2026)", s.anoLetivo) +
+        U.optionList([-2, -1, 0, 1].map(function (n) { var y = Number(U.hoje().slice(0, 4)) + n; return y + "/" + (y + 1); }), s.anoLectivo) +
+        '</select><span class="help">O ano dos documentos é o da data de emissão e muda sozinho.</span></div>' +
       '<div class="field"><label>Moeda</label><input value="Kwanza (Kz)" readonly disabled title="O sistema usa apenas o Kwanza angolano (Kz)"><input type="hidden" name="moeda" value="Kz"></div>' +
       '<div class="field"><label>Casas decimais</label><select name="casasDecimais">' +
         U.optionList(["0", "1", "2"], String(s.casasDecimais == null ? 2 : s.casasDecimais)) + "</select></div>" +
