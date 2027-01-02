@@ -312,7 +312,7 @@
     var estadoOpts = U.optionList(D.estadosLead(), l.estado || "Novo Lead");
     var respOpts = '<option value="">—</option>' + U.optionList(db.funcionarios || [], l.responsavel || "");
     var cursoOpts = '<option value="">—</option>' + U.optionList(D.cursosParaEscolher(l.curso).map(function (c) { return c.nome; }), l.curso || "");
-    var periodoOpts = '<option value="">—</option>' + U.optionList(db.periodos || [], l.periodo || "");
+    var periodoOpts = '<option value="">—</option>' + U.optionList((db.periodos || []).concat(l.periodo && (db.periodos || []).indexOf(l.periodo) < 0 ? [l.periodo] : []), l.periodo || "");
     var origemOpts = '<option value="">—</option>' + U.optionList(D.origensLead(), l.origem || "");
 
     var hist = (l.historico || []).map(function (h) {

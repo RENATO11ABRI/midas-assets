@@ -27,7 +27,12 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Método não suportado." }, 405);
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
+  try {
+    const texto = await req.text();
+    if (texto.length > 5000) return json({ error: "O pedido é demasiado grande." }, 413);
+    body = JSON.parse(texto);
+  } catch { return json({ error: "Pedido inválido." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Pedido inválido." }, 400);
 
   // Honeypot: se o campo invisível "website" vier preenchido, é um robô.
   if ((body.website || "").toString().trim() !== "") return json({ ok: true });
@@ -58,6 +63,10 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL")!;
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const sb = createClient(url, key);
+  // Três pré-matrículas por telefone em 24 horas chegam para uma família; o resto é repetição.
+  const ontem = new Date(Date.now() - 864e5).toISOString();
+  const { count } = await sb.from("leads").select("id", { count: "exact", head: true }).eq("dados->>telefone", lead.telefone).gte("criado_em", ontem).neq("id", lead.id);
+  if ((count || 0) >= 3) return json({ error: "Já recebemos o seu pedido. A nossa equipa vai contactá-lo." }, 429);
   const { error } = await sb.from("leads").insert({ id: lead.id, dados: lead });
   if (error && error.code !== "23505") return json({ error: "Não foi possível registar agora. Tente mais tarde." }, 500);
 

@@ -535,7 +535,7 @@
     // Listas de escolha: os cursos activos, mais os inactivos que ainda têm estudantes ou registos.
     cursosParaEscolher: function (manter) {
       var db = this.load(), uso = {};
-      (db.estudantes || []).concat(db.registos || [], db.leads || []).forEach(function (x) { if (x && x.curso) uso[x.curso] = 1; if (x && x.cursoId) uso[x.cursoId] = 1; });
+      (db.estudantes || []).concat(db.registos || [], db.leads || [], db.pagamentos || []).forEach(function (x) { if (x && x.curso) uso[x.curso] = 1; if (x && x.cursoId) uso[x.cursoId] = 1; });
       return this.cursosOrdenados().filter(function (c) { return c.estado !== "inativo" || c.nome === manter || uso[c.nome] || uso[c.id]; });
     },
     cursosOrdenados: function () {

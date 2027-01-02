@@ -42,7 +42,7 @@
     var resumo = itens ? (itens.length === 1 ? itens[0].emolumento : itens.map(function (it) { return it.emolumento; }).join(" + ")) : (extra.emolumento || "Outros");
     var novo = { estudanteId: est.id, valorPago: valor, emolumento: resumo, mesReferencia: extra.mesReferencia || "", formaPagamento: extra.formaPagamento || "",
       data: extra.data || D.now(), chaveOperacao: extra.chaveOperacao || "", referencia: extra.referencia || "" };
-    if (valor > 0 && !novo.formaPagamento) return Promise.reject(new Error("Indique a forma de pagamento."));
+    if (valor > 0 && !String(novo.formaPagamento).trim()) return Promise.reject(new Error("Indique a forma de pagamento."));
     var erroV = D.erroValorArtigo && est && est.id ? D.erroValorArtigo(est, itens || [{ emolumentoId: extra.emolumentoId, emolumento: extra.emolumento, categoria: extra.categoria, valorPago: extra.valorPago }]) : "";
     if (erroV) return Promise.reject(new Error(erroV));
     if (est && est.id && D.autorizarPartes) {
