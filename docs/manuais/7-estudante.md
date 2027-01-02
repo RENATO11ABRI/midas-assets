@@ -18,8 +18,8 @@ O portal serve para consultar. Não se paga nem se muda nada por lá.
 
 1. Abra **midas26.com/portal.html** no telemóvel.
 2. Escreva o número de estudante e a senha provisória. Carregue em **Entrar**.
-3. Escreva o número do seu BI.
-4. Escolha uma senha nova, com 8 caracteres ou mais, e repita-a.
+3. Escreva o número do seu BI, tal como está no documento.
+4. Escolha uma senha nova, com 8 caracteres ou mais, com letras e números, e repita-a.
 5. Carregue em **Guardar e entrar**.
 
 Da próxima vez, basta o número de estudante e a senha que escolheu.
@@ -88,7 +88,9 @@ Abra o portal pelo menos uma vez por semana. É lá que ficam as datas de provas
 
 | Problema | Solução |
 | Esqueci a senha | Vá à Secretaria com o BI. A Direcção repõe-na e recebe uma provisória |
-| O BI não é aceite | O número na ficha pode estar errado. Leve o BI à Secretaria |
+| «O número do BI não coincide com a sua ficha» | Veja se o escreveu bem. Se estiver certo, leve o BI à Secretaria |
+| «O BI foi escrito errado demasiadas vezes» | Leve o BI à Secretaria e peça uma senha provisória nova |
+| «Sem ligação à internet» | Espere pela rede e tente de novo |
 | O portal fechou sozinho | Fecha ao fim de 15 minutos parado. Entre outra vez |
 | Paguei e não aparece | Leve o comprovativo à Secretaria da sua unidade |
 | Os meus dados estão errados | Peça a correcção na Secretaria |

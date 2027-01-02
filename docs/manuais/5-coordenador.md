@@ -35,7 +35,7 @@ resumo: Turmas, disciplinas e horários de um lado; hospitais, presenças e aula
 2. Preencha o nome, o curso, a unidade, o horário, o módulo e a data de início das aulas.
 3. Marque os estudantes e escolha o delegado.
 
-! Ao remover uma turma, as aulas dela saem do horário. Leia o aviso antes de confirmar.
+Pode mudar o nome de uma turma que já tem aulas, notas ou presenças: tudo fica ligado a ela. Uma turma com estudantes ou histórico não se remove.
 
 ! A data de início das aulas decide quando começam as mensalidades. Confirme-a com a Secretaria antes de guardar.
 
@@ -43,7 +43,7 @@ resumo: Turmas, disciplinas e horários de um lado; hospitais, presenças e aula
 
 [cp-op-disciplinas|Disciplinas por curso e módulo, com carga horária e professor.]
 
-Em **Operação › Disciplinas**, use **Nova disciplina** ou **Editar**. Registe todas as disciplinas do módulo: o estudante só passa com nota positiva em todas.
+Em **Operação › Disciplinas**, use **Nova disciplina** ou **Editar**. Registe todas as disciplinas do módulo: o estudante só passa com nota positiva em todas. Se mudar o nome de uma disciplina, as notas, as provas e o horário vão com ela.
 
 ## Horários
 
@@ -91,6 +91,8 @@ Vale para as duas coordenações.
 2. Escolha o hospital e a data.
 3. Marque **Presente**, **Falta** ou **Justificada** em cada linha.
 4. Carregue em **Guardar presenças** e espere pela mensagem verde.
+
+Se mudar de hospital, de data ou de separador sem guardar, aparece «Há dados por guardar». Carregue em **Guardar e continuar**.
 
 | Faltas | O que acontece |
 | Cada falta, mesmo justificada | 250 Kz e conta para o limite |

@@ -44,6 +44,12 @@ O seu menu tem um só ecrã, **Académico e Estágios**, com três separadores: 
 
 Pode voltar à mesma pauta noutro dia e completar.
 
+[prof-por-guardar|O aviso aparece se sair da pauta sem guardar.|62]
+
+Se mudar de turma ou de separador com notas por guardar, o sistema pergunta. Carregue em **Guardar e continuar**.
+
+! Ao fim de 15 minutos parado, a sessão fecha e as notas por guardar perdem-se. O ecrã de entrada avisa: volte a lançá-las.
+
 ## Como o sistema calcula
 
 | Caso | Resultado |
@@ -74,6 +80,7 @@ Quem marca as presenças da aula é o delegado da turma. Peça-lhe que as grave 
 | A minha turma não aparece | Fale com a Secretaria da unidade: a turma ainda não foi criada |
 | Falta um estudante na pauta | O estudante não está nessa turma. Avise a Secretaria |
 | As caixas das notas estão bloqueadas | A pauta já foi publicada |
+| Dois professores lançam na mesma pauta | Cada um grava só as notas que escreveu. Se mudarem a mesma nota, fica a última |
 | Abri a pauta e as notas não estão lá | Confirme o módulo e o nome exacto da disciplina |
 | Posso lançar pelo telemóvel? | Sim. Deite o telemóvel para ver todas as colunas |
 

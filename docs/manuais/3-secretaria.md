@@ -41,7 +41,7 @@ resumo: Como inscrever, cobrar, entregar recibos e responder ao estudante, sem s
 
 1. Abra **Estudantes** e procure o nome e o BI. Se a pessoa já existir, não faça outra ficha.
 2. Abra **Nova Matrícula**.
-3. Preencha os dados do estudante. O nome, a data de nascimento, o BI e o contacto são obrigatórios. Copie o número do BI com cuidado: o estudante usa-o para entrar no portal.
+3. Preencha os dados do estudante. O nome, a data de nascimento, o documento e o contacto são obrigatórios. Escolha primeiro o tipo de documento: **BI**, **Passaporte** ou **Outro**. Copie o número com cuidado: o estudante usa-o para entrar no portal.
 
 [sec-matricula-1|Dados do estudante, com um exemplo fictício.]
 
@@ -55,6 +55,14 @@ resumo: Como inscrever, cobrar, entregar recibos e responder ao estudante, sem s
 8. Carregue em **Imprimir ficha**. Sai em duas vias: uma assinada para o arquivo, outra para o estudante.
 
 [sec-matricula-3|A ficha pronta, com os três números no canto do ecrã.]
+
+| Se o sistema recusar a matrícula | Faça |
+| «O BI tem 9 algarismos, 2 letras e 3 algarismos» | Compare com o BI, por exemplo 001234567LA041. Se for outro documento, mude o tipo |
+| «Já existe um estudante com este documento» | Abra a ficha que o sistema indica. Não crie outra |
+| A data da matrícula está vazia ou no futuro | Escreva a data certa |
+| O valor passa do preço oficial | Corrija o valor pago. Nada foi gravado |
+
+O desconto e os valores do curso só a Direcção os muda. Se o candidato tiver bolsa, fale com a Direcção antes de gravar.
 
 ! Os 17.500 Kz já incluem o cartão e a t-shirt. Não some outros 7.500 Kz.
 
@@ -73,6 +81,10 @@ resumo: Como inscrever, cobrar, entregar recibos e responder ao estudante, sem s
 O sistema dá um **talão provisório**. Entregue-o e explique que o recibo sai depois de a Direcção confirmar.
 
 [sec-pagar-talao|O talão diz que não é recibo.|60]
+
+## Pagar em partes
+
+Se o valor for menor do que o preço, o sistema diz quanto falta. Confirme com o estudante e carregue em **Confirmar pagamento em partes**. Se foi engano, corrija o valor.
 
 ## Juntar o comprovativo
 
@@ -96,7 +108,21 @@ Da segunda impressão em diante, o recibo sai marcado como reimpressão e numera
 | O pagamento já existe | Veja os recibos do estudante. Não tente outra vez com outro mês só para passar |
 | «Preço por configurar» | Não cobre. Peça o preço à Direcção |
 | Falta o mês de referência | Escolha o mês que está a ser pago |
+| A data tem mais de 7 dias | Corrija-a. Se estiver certa, peça à Direcção que registe o pagamento |
+| O valor passa do preço oficial | Corrija o valor |
 | «Sem ligação à base» | Nada foi gravado. Espere pela Internet e repita |
+| «…ficou guardado e será enviado» | O pagamento está guardado neste computador e segue quando a Internet voltar. **Não o registe outra vez** |
+
+## Se o menu mostrar «Recusas»
+
+[sec-recusas|Um pagamento feito sem Internet que a base não aceitou.|66]
+
+Um registo feito sem Internet pode ser recusado quando a ligação volta. O canto do menu mostra então **Recusas**, com o número de casos.
+
+1. Carregue em **Recusas** e leia o motivo.
+2. Se for dinheiro, avise a Direcção: o pagamento **não está no sistema**.
+3. Resolva a causa e carregue em **Tentar de novo**.
+4. Carregue em **Já tratei disto** só depois de o caso estar resolvido. Fica registado quem o retirou.
 
 # Corrigir um engano
 
@@ -116,7 +142,7 @@ Se o caixa desse dia já estiver fechado, só a Direcção pode anular. Nenhum p
 [sec-devedores|«Dívida vencida» é o que já devia estar pago. «Prestações futuras» ainda não se cobra.]
 
 1. Abra **Devedores**.
-2. Comece por quem tem mais dívida vencida.
+2. Comece por quem tem mais dívida vencida: aparece no topo. Se a lista disser «A mostrar 200 de…», use a pesquisa ou o **Exportar CSV** para ver os restantes.
 3. Carregue em **WhatsApp**. A mensagem já vem escrita: leia-a antes de enviar.
 4. Quando o estudante pagar, carregue em **Pagar** na mesma linha.
 
@@ -144,19 +170,21 @@ Use **Académico e Estágios › Situação** para responder depressa. Para ver 
 3. Preencha o início das aulas. A primeira mensalidade vence no dia 10 do mês seguinte.
 4. Marque os estudantes e escolha o delegado.
 
-Só pode criar, editar e remover turmas da sua unidade. Ao remover uma turma, as aulas dela saem do horário: leia o aviso antes de confirmar.
+Só pode criar, editar e remover turmas da sua unidade. Uma turma com estudantes, notas ou presenças não se remove. O nome pode mudar: as notas e as presenças vão com ela.
 
 # Dar entrada no portal ao estudante
 
-[sec-entrada-criada|O número e a senha provisória aparecem uma só vez. Aqui a senha está tapada.]
+[sec-entrada-criada|O nome, o número e a senha provisória aparecem uma só vez. Aqui a senha está tapada.]
 
 1. Confirme a identidade do estudante com o BI.
 2. Abra **Operação › Entrada dos estudantes** e escreva o nome.
 3. Veja se a coluna «BI na ficha» diz **Sim**. Se disser «Falta», complete a ficha primeiro.
 4. Carregue em **Criar entrada**.
-5. Entregue o número e a senha provisória ao próprio estudante e carregue em **Já entreguei**.
+5. Confirme que o nome no cartão é o do estudante à sua frente. Entregue-lhe o número e a senha provisória e carregue em **Já entreguei**.
 
-Se o estudante esquecer a senha, confirme o BI e peça à Direcção que a reponha.
+O cartão sai do ecrã quando procurar outro estudante. Entregue os dados antes de passar ao seguinte.
+
+Se o estudante esquecer a senha, ou se o portal disser que errou o BI demasiadas vezes, confirme o BI e peça à Direcção que a reponha.
 
 # Documentos
 
@@ -186,7 +214,7 @@ A Secretaria consulta, e a Direcção coloca. Diga ao estudante que precisa de t
 - **Stock:** em **Finanças e Stock › Stock**, registe cada uniforme, fascículo ou cartão entregue em **Entrada ou saída**.
 - **Despesas:** registe-as no próprio dia, com o número da factura.
 - **Indicações:** registe quem indicou e quem foi indicado. O bónus vem com 10.000 Kz. Só a Direcção o muda e o paga.
-- **Importar do Excel:** só aceita linhas da sua unidade. Não importe estudantes reais sem ordem da Direcção.
+- **Importar do Excel:** um ficheiro de cada vez, só com linhas da sua unidade. Espere que o lote diga «Importado». Não importe estudantes reais sem ordem da Direcção.
 - **CRM WhatsApp:** guarde os contactos de quem pediu informações e ainda não se inscreveu.
 
 # Conferir o dia
@@ -200,10 +228,11 @@ A Secretaria consulta, e a Direcção coloca. Diga ao estudante que precisa de t
 
 # Se a Internet falhar
 
-1. Não repita o registo várias vezes.
-2. Escreva numa folha: hora, nome, contacto, o que pagou, valor, forma e referência.
-3. Não entregue recibos feitos à mão. Diga ao estudante que o recibo sai quando o sistema voltar.
-4. Quando o menu disser **Online**, procure o estudante para ver se o pagamento ficou gravado. Só depois registe o que falta.
+1. **Matrículas:** não se fazem sem Internet. Escreva os dados numa folha: hora, nome, contacto, o que pagou, valor, forma e referência.
+2. **Pagamentos:** se já o registou e apareceu «ficou guardado e será enviado», não o repita. O menu mostra quantos estão «por enviar».
+3. Não feche o navegador nem termine a sessão enquanto houver algo «por enviar».
+4. O talão sai com «Número por atribuir». Não o entregue: diga ao estudante que o documento sai quando o sistema voltar. Não faça recibos à mão.
+5. Quando o menu disser **Online**, sem nada «por enviar», abra a conta do estudante e veja se o pagamento já tem número TAL. Só depois registe o que falta.
 
 O Manual de Recuperação e Contingência traz uma folha pronta para imprimir.
 

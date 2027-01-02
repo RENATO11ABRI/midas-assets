@@ -21,19 +21,21 @@ Vale para cortes de Internet ou de energia.
 
 1. Veja o canto do menu: **Online** ou **Offline**.
 2. Tente a Internet do telemóvel antes de passar ao papel.
-3. Sem ligação, o sistema **não emite** matrículas, talões, recibos nem fechos de caixa. Nada disso fica gravado.
-4. Escreva cada operação na folha de registo que está no fim deste manual.
-5. Não faça recibos à mão. Entregue ao estudante uma nota assinada que diga que o recibo sairá quando o sistema voltar.
-6. Não receba dinheiro em mão. Transferência e depósito continuam a funcionar; o TPA depende da rede.
+3. Sem ligação, o sistema **não faz** matrículas, confirmações nem fechos de caixa. Nada disso fica gravado.
+4. Um pagamento registado sem ligação é diferente: fica guardado nesse computador, sem número, e segue sozinho quando a Internet voltar. O menu mostra quantos estão «por enviar». **Não o registe outra vez** e não feche o navegador.
+5. Escreva cada operação na folha de registo que está no fim deste manual. Assinale as que já ficaram guardadas no computador.
+6. Não faça recibos à mão. Entregue ao estudante uma nota assinada que diga que o recibo sairá quando o sistema voltar.
+7. Não receba dinheiro em mão. Transferência e depósito continuam a funcionar; o TPA depende da rede.
 
 ## Quando voltar
 
-1. Espere pelo estado **Online** sem «por enviar».
-2. Se a falha aconteceu a meio de um registo, procure primeiro o estudante: o pagamento pode ter ficado gravado.
-3. Registe as operações da folha pela ordem em que aconteceram, com a data certa.
-4. Risque cada linha da folha depois de a registar e escreva o número do talão.
-5. A Direcção confirma os pagamentos e fecha o caixa do dia.
-6. Arquive a folha com o fecho desse dia.
+1. Espere pelo estado **Online** sem «por enviar». O sistema tenta enviar sozinho a cada 90 segundos.
+2. Se o menu mostrar **Recusas**, abra a lista: diz que registo não entrou e porquê. Avise a Direcção se for um pagamento.
+3. Procure primeiro cada estudante da folha: o pagamento pode já estar gravado, com número TAL.
+4. Registe só as operações que faltam, pela ordem em que aconteceram, com a data certa.
+5. Risque cada linha da folha depois de a registar e escreva o número do talão.
+6. A Direcção confirma os pagamentos e fecha o caixa do dia.
+7. Arquive a folha com o fecho desse dia.
 
 # O sistema não abre
 
@@ -61,7 +63,7 @@ Se o problema começou logo depois de uma publicação nova, o apoio técnico re
 
 | Cópia | Quando | Onde fica | Para que serve |
 | Interna | Todos os dias, 03h15 | Dentro da própria base | Erros e dados apagados |
-| Externa, cifrada | Todos os dias, 03h40 | Repositório privado `midas-copias`, no GitHub: a base durante 90 dias, os ficheiros sem prazo | Perda total da base |
+| Externa, cifrada | Prevista para todos os dias, 03h40. Por agora, pedida à mão | Repositório privado `midas-copias`, no GitHub: a base durante 90 dias, os ficheiros sem prazo | Perda total da base |
 | Manual | Quando a Direcção quiser | Computador da Direcção | Segurança extra |
 
 A cópia externa repõe-se sozinha numa base vazia e compara-se com a original. Se não forem iguais, a tarefa falha e o GitHub avisa por correio electrónico o dono da conta. A primeira foi feita e reposta a 1 de Janeiro de 2027.
@@ -70,7 +72,9 @@ A cópia externa repõe-se sozinha numa base vazia e compara-se com a original. 
 
 A recuperação completa foi ensaiada a 1 de Janeiro de 2027 com dados fictícios: 19 tabelas e 66 ficheiros voltaram iguais, e cada ficheiro ficou ligado ao mesmo estudante e recibo. O ensaio repete-se no dia 1 de cada mês.
 
-! **Por confirmar.** A primeira cópia automática da madrugada ainda não foi observada a correr sozinha.
+A cópia interna correu sozinha pela primeira vez a 2 de Janeiro de 2027, às 03h15.
+
+! **A cópia externa automática falhou na primeira noite, a 2 de Janeiro de 2027**, e a causa está por apurar. Até nova indicação, o apoio técnico pede-a à mão, todos os dias, em **Actions › Cópia de segurança diária › Run workflow**, e confirma que fica a verde.
 
 ## Fazer uma cópia manual
 
@@ -82,12 +86,27 @@ A recuperação completa foi ensaiada a 1 de Janeiro de 2027 com dados fictício
 
 O ficheiro tem dados pessoais. Não o envie por WhatsApp nem por correio electrónico.
 
+## Repor uma cópia manual
+
+Só com ordem do Director-Geral e com o apoio técnico ao lado. Não apaga nada, mas os dados do ficheiro passam por cima dos actuais.
+
+1. Em **Configurações › Dados (backup)**, carregue em **Importar backup** e escolha o ficheiro.
+2. Escreva IMPORTAR e confirme.
+3. Deixe a página aberta. A janela mostra a percentagem.
+
+[dg-repor-fim|Só está reposta quando a janela diz «Cópia reposta».|66]
+
+| O que aparece | Faça |
+| «Cópia reposta» | A base confirmou. Confira o número de estudantes e de pagamentos |
+| «Cópia reposta, com linhas recusadas» | Descarregue a lista das recusadas e entregue-a ao apoio técnico |
+| «Reposição incompleta» | Carregue em **Continuar a reposição**, no mesmo computador. Até lá, a base tem uma parte da cópia e outra dos dados antigos |
+
 # Verificação da Direcção
 
 ## Todas as semanas
 
 1. Abra o repositório `midas-copias` no GitHub, separador **Actions**.
-2. A tarefa da última madrugada deve estar a verde.
+2. Tem de haver uma cópia a verde com a data de ontem ou de hoje.
 3. Se estiver a vermelho, ou se chegou um aviso por correio, chame o apoio técnico no mesmo dia.
 
 ## Todos os meses

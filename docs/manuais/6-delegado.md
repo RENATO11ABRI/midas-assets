@@ -54,7 +54,9 @@ Abra a mesma turma e a mesma data, mude a marca e guarde outra vez. Se for de um
 | Pergunta | Resposta |
 | Falta um colega na lista | Ainda não está na turma. Avise a Secretaria |
 | Não há aula prática para escolher | A coordenação ainda não a registou |
-| Aparece «Nada para guardar» | Não marcou ninguém |
+| Aparece «Nada para guardar» | Não marcou ninguém, ou já estava tudo guardado |
+| Aparece «Há dados por guardar» | Carregue em **Guardar e continuar**. Com «Sair sem guardar», perde as marcas |
+| A sessão fechou antes de guardar | As marcas perderam-se. Entre e marque outra vez |
 | Estou sem Internet | Escreva os nomes num papel e marque quando a ligação voltar |
 | Faltei à aula | Peça ao professor que indique quem anota as presenças e marque depois |
 
