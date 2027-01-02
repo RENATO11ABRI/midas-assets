@@ -342,14 +342,14 @@ Receitas do mês, por forma de pagamento, por unidade e por curso, pela internet
 - BOL-02: o guião supunha 12.500 Kz; outro ensaio tinha mudado a mensalidade deste curso fictício para 11.111 Kz.
 - Semana, 1.ª corrida: o guião gerou telefones de oito dígitos e o sistema recusou-os.
 
-## v59: versão final, com a 018 (2 Jan 2027, das 04h00 às @@FIM@@ UTC)
+## v59: versão final, com a 018 (2 Jan 2027, das 04h00 às 07h20 UTC)
 
 Duas versões: **44ff57a** (018 e N-82) e **ddc895d** (mais a N-83 e a N-84). Só dados fictícios. Na internet, a `midas-staging` chegou a 13.458 fichas de estudante.
 
 | Ensaio | Réplica | Internet |
 |---|---|---|
 | `testes-base.mjs` | 138 de 138 (136 em algumas bases), 44ff57a e ddc895d | não se aplica |
-| `testes-estabilidade.mjs` | 34 de 34, 44ff57a | 33 de 34 no 44ff57a; a N-56b paga no Zango 2, que tem o dia fechado. Em Viana: @@N56@@ |
+| `testes-estabilidade.mjs` | 34 de 34, 44ff57a | 33 de 34 no 44ff57a; a N-56b paga no Zango 2, que tem o dia fechado. Em Viana: por repetir, a base parou |
 | `testes-volume.mjs`, 500 e 10.000 | 12 de 12 em 44ff57a e 12 de 12 em ddc895d; 47.115.000 Kz iguais | não repetido |
 | `testes-bolsas-relatorios.mjs` | 15 de 15, 44ff57a | 15 de 15, 44ff57a |
 | `testes-modulos.mjs` | 27 de 27, 44ff57a | 26 de 27, 44ff57a; a CON-02 apanhou a N-84 |
@@ -358,7 +358,7 @@ Duas versões: **44ff57a** (018 e N-82) e **ddc895d** (mais a N-83 e a N-84). S�
 | `testes-operacao-sessoes.mjs` | 57 de 57, ddc895d | 57 de 57, 44ff57a |
 | `testes-erros.mjs` | 17 de 17, ddc895d | 17 de 17, ddc895d |
 | `testes-navegador.mjs` | 23 de 23, 44ff57a | no f69d4f0 |
-| `testes-interrupcoes.mjs` | 22 de 22 em 44ff57a e em ddc895d, com corte de energia na base | INT-3a, INT-5a a INT-5d passam; INT-3c: @@INT@@ |
+| `testes-interrupcoes.mjs` | 22 de 22 em 44ff57a e em ddc895d, com corte de energia na base | INT-3a, INT-5a a INT-5d passam; INT-3c: passou uma vez no ddc895d; a 2.ª leu cedo demais e ficou por repetir |
 | `testes-duas-sessoes.mjs` | 36 de 36, ddc895d | ddc895d: 28 de 35 com a base lenta; repetidas as que falharam, só a N-76c ficou por repetir |
 | `testes-reposicao.mjs` | 7 de 7 em 44ff57a; 7 de 7 em ddc895d | 7 de 7, ddc895d |
 | `testes-fecho.mjs` (novo, N-82) | 6 de 6 em 44ff57a e ddc895d | 6 de 6, 44ff57a; 6 de 6, ddc895d |
@@ -378,7 +378,7 @@ Duas versões: **44ff57a** (018 e N-82) e **ddc895d** (mais a N-83 e a N-84). S�
 
 **A 018 fecha a N-52d e a N-57b:** a base recusa preços acima da tabela e colocações com o estágio por pagar, também em pedidos directos. Só confere preços se a tabela de emolumentos estiver preenchida: numa base acabada de criar está vazia até a Direcção entrar a primeira vez. A oficial já tem os 26.
 
-**Por ensaiar, e porquê:** o corte de energia no servidor da base (INT-3b) só se faz na réplica, porque a `midas-staging` não se pode desligar. Telemóvel físico. Os 10.000 pagamentos pela internet.
+**Por ensaiar, e porquê:** pela internet faltam três repetições, porque a base parou: a N-56b em Viana, a segunda passagem da INT-3c e a N-76c (nesta, os dados chegaram à base, mas a entrada passou dos 45 segundos). As três passam na réplica. o corte de energia no servidor da base (INT-3b) só se faz na réplica, porque a `midas-staging` não se pode desligar. Telemóvel físico. Os 10.000 pagamentos pela internet.
 
 **Resultados que pareciam falhas do sistema e eram do guião:**
 
@@ -397,6 +397,7 @@ Duas versões: **44ff57a** (018 e N-82) e **ddc895d** (mais a N-83 e a N-84). S�
 - Das 05h20 às 05h38, com dois conjuntos de ensaios ao mesmo tempo: 25 pedidos cancelados por demora; uma tabela de 26 linhas levou 31 segundos. Não conta como uso normal.
 - Às 06h30, com um só conjunto a correr: dois pedidos cancelados, outros com 10 a 13 segundos. Uma entrada passou dos 45 segundos (N-76c). Os dados dessa situação chegaram à base.
 - Às 06h41, sem outro trabalho a correr: o serviço de entrada respondeu 504 e um pedido de uma linha levou 36 segundos. Sem bloqueios nem consultas presas, 160 MB de dados e tudo em memória. Aponta para o limite da máquina gratuita, que é partilhada; a causa exacta vê-se no painel do Supabase e não foi confirmada.
+- Às 07h13, depois de 25 minutos parada, respondia em 0,8 segundos. Bastou um ensaio, com cerca de 40 chamadas a `lista_turma`, para voltar a parar às 07h15: 40 segundos por pedido.
 - O pedido que mais pesa é `lista_turma`. A Frente 03 tem a 019 pronta (274 para 17 ms por página, na réplica), ainda por aplicar. Falta repetir a mesma carga depois dela.
 - Quando a base cancela a gravação de uma turma, o ecrã avisa («A ligação falhou a meio. A base guarda tudo ou nada…») e o formulário fica aberto. Nada se perde em silêncio (N-69, visto com um erro 500 provocado na réplica).
 
