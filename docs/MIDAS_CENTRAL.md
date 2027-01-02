@@ -145,6 +145,21 @@ São conjuntos diferentes, com verificações que em parte se repetem: **não se
 3. Frente 03: acompanhar a cópia diária; feitas a 1 Jan 2027 a primeira cópia externa, as 006 a 009 e a correcção dos 14 registos de preços na base oficial.
 4. Director: decisões em aberto.
 
+## Auditoria funcional, piloto e Fase 8 (2 Jan 2027)
+
+Pedido do Director às 12h08. Quatro etapas: **Fase 7** (prioridade absoluta), **piloto** numa unidade, **Fase 8** e **Fase 9**. As duas últimas são só planeamento: ninguém desenvolve sem autorização expressa da Direcção-Geral.
+
+| ID | Entrega | Documento | Estado |
+|---|---|---|---|
+| MIDAS-REL-020 | Inventário: 17 menus, 44 submenus, 44 funções por nível | `auditoria/INVENTARIO_FUNCIONAL.md` | entregue, por rever pela Frente 01 |
+| MIDAS-REL-021 | Integração: 17 achados e comparação com 11 departamentos | `auditoria/AUDITORIA_INTEGRACAO.md` | entregue, por rever |
+| MIDAS-REL-022 | Plano do piloto no Zango 2 (escolha do Director, 2 Jan, 12h28): 12 condições, 10 dias úteis, 0 Kz | `PLANO_DO_PILOTO.md` | unidade escolhida; resto do plano por aprovar |
+| MIDAS-REL-023 | Fase 8: nove pacotes, dependências, riscos, esforço | `FASE_8_PLANO_ESTRATEGICO.md` | por aprovar; não autoriza desenvolvimento |
+
+- **Níveis:** em vigor, 38 de 44 no nível 5. Pela conta da Frente 02, descem a 1, 2 e 4 (N-86 a N-88), a 6, 16 e 30 (N-93), a 20 e 21 (AUD-17) e a 24 (AUD-05) até as correcções serem publicadas: 29 no nível 5, 15 no nível 4, nenhuma no nível 6. A Frente 01 fecha o número.
+- **Antes do piloto (P0):** AUD-01, 02, 04, 05, 07 e 08. O AUD-05 é novo: a Secretaria consegue, por pedido directo, mudar ou apagar despesas com o dia fechado. Confirmado pela Frente 03 e corrigido na migração 022 (PR 111), por validar e por aplicar.
+- **Partes deste documento por actualizar:** a tabela das alterações à base (010 e 012 a 019), o progresso por módulo, os problemas críticos, os testes e a confirmação de alinhamento ainda descrevem a v55. Cabe à Frente 01.
+
 ## Confirmação de alinhamento
 
 A sincronização só está concluída com as três linhas preenchidas **pela própria frente** e com a mesma versão de referência.
@@ -178,6 +193,7 @@ Cada commit indica o ID da tarefa. Quem altera `js/`, `css/` ou `index.html` sob
 | Falhas e testes | `qualidade/AUDITORIA_GERAL.md`, `qualidade/VERIFICACOES_AUDITORIA.md`, `qualidade/TESTES.md`, `qualidade/EVIDENCIAS.md`, `REGISTO_DE_ERROS.md`, `RISCOS.md` |
 | Identidade visual | `design/DESIGN_SYSTEM.md` |
 | Publicação: o que falta e como voltar atrás | `PUBLICACAO.md` |
+| Auditoria funcional, piloto e Fase 8 | `auditoria/INVENTARIO_FUNCIONAL.md`, `auditoria/AUDITORIA_INTEGRACAO.md`, `PLANO_DO_PILOTO.md`, `FASE_8_PLANO_ESTRATEGICO.md` |
 | Infra-estrutura | `infraestrutura/REPOSITORIO_PRIVADO.md`, `infraestrutura/MIDAS_CRM.md`, `supabase/staging/README.md` |
 | Permissões, cópias, base | `VALIDACAO_PERMISSOES.md`, `COPIAS_DE_SEGURANCA.md`, `SUPABASE.md`, `RAMOS.md` |
 | Histórico das fases 1 a 5 | `MIDAS_MASTER_IMPLEMENTATION.md`, `PAINEL_DE_PROGRESSO.md` |
