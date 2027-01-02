@@ -160,3 +160,9 @@ test("Sessão guardada: só abre sem senha com actividade há menos de 15 minuto
   s[k] = String(Date.now() - 14 * 60000); assert.equal(P.sessaoCaducou(), false);
   s[k] = String(Date.now() - 15 * 60000); assert.equal(P.sessaoCaducou(), true);
 });
+
+test("N-84: devolução de um recibo importado com letras minúsculas abate no emolumento certo", () => {
+  const e = novo(); paga(e, "Uniforme / Túnica", 20000, { recibo: "rec-2026-84a" });
+  D.saveRegisto({ tipo: "devolucao", estudanteId: e.id, valor: 5000, reciboOrigem: "REC-2026-84A" });
+  conta(e);
+});
