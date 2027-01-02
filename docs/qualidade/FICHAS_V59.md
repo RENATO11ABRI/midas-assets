@@ -1,7 +1,8 @@
 # Fichas das falhas da versão 59
 
-Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; a evidência posterior é ainda da equipa que corrigiu.
-**Nenhuma falha está fechada.** O estado final só passa a «fechada» quando a Frente 02 repetir o teste de regressão em sessões e perfis diferentes.
+Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; o estado final é o que a Frente 02 confirmou até 2 Jan 2027, 05h10.
+«Confirmada» quer dizer que passou na equipa de testes, no ambiente indicado. **Nenhuma correcção da v59 está no site publicado.**
+Limite da 018: a Direcção, num pedido directo à base com um número inventado ou marcado como importado, passa sem conferência de preço; é assim que se repõem cópias e se importa histórico.
 Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5» é a versão 59 antes das correcções. «v57» é o código publicado.
 
 ## N-48
@@ -15,7 +16,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Confirmada pela Frente 02 no código c0184f5 (N-48a a N-48f) |
 | Evidência posterior | Ensaio próprio: 500 estudantes em 0,4 s; dívida 124.250.000 Kz igual antes e depois |
 | Teste de regressão | N-48a a N-48f; `test/data.test.js` |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-49
 
@@ -28,7 +29,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Confirmada no c0184f5 (N-49a, N-49b) |
 | Evidência posterior | Ensaio próprio: recusa, com a contagem do que depende do curso |
 | Teste de regressão | N-49a, N-49b |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-50
 
@@ -41,7 +42,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Confirmada no c0184f5 (N-50a, N-50b) |
 | Evidência posterior | Ensaio próprio: recusa, com a contagem |
 | Teste de regressão | N-50a, N-50b; `test/nomes.test.js` |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-51
 
@@ -54,7 +55,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Confirmada no c0184f5 (N-51a a N-51c) |
 | Evidência posterior | Ensaio próprio: recusa, e o caixa de hoje continua a trabalhar |
 | Teste de regressão | N-51a a N-51c; `test/data.test.js` |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-52
 
@@ -63,11 +64,11 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Gravidade | Grave |
 | Responsável | Frente 01 (ecrã), 03 (base) |
 | Causa | O valor do artigo era livre no acto do pagamento |
-| Correcção | O ecrã recusa acima do preço oficial; em partes só depois de confirmar. A base ainda não compara com a tabela: **parte aberta** |
+| Correcção | O ecrã recusa acima do preço oficial; em partes só depois de confirmar. A 018 faz a base recusar o que passa a tabela de Finanças, também num pedido directo |
 | Evidência anterior | Confirmada no c0184f5 (N-52a a N-52c) |
 | Evidência posterior | Ensaio próprio no ecrã: 20.000 Kz de inscrição recusados; 1 Kz só entra depois de confirmado como parte |
 | Teste de regressão | N-52a a N-52c; `test/precos-app.test.js` |
-| Estado final | Corrigida no ecrã; aberta na base |
+| Estado final | Corrigida no ecrã e, com a 018, também na base: a Frente 02 passou-a na réplica e em pedidos directos pela internet; repete na versão final da 018 |
 
 ## N-53
 
@@ -80,7 +81,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Confirmada no c0184f5 (N-53a a N-53d) |
 | Evidência posterior | Ensaio próprio: segunda Secretaria recusada, 0 fichas criadas |
 | Teste de regressão | N-53a a N-53d |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-54
 
@@ -93,7 +94,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Confirmada no c0184f5 (N-54a a N-54c) |
 | Evidência posterior | Ensaio próprio: «123» recusado |
 | Teste de regressão | N-54a a N-54c |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-55
 
@@ -106,7 +107,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Confirmada no c0184f5 (N-55a, N-55b) |
 | Evidência posterior | Ensaio próprio: data de 2028 recusada |
 | Teste de regressão | N-55a, N-55b |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-56
 
@@ -119,7 +120,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02: tabela `estagios` e registos «colocacao» separados |
 | Evidência posterior | Ensaio próprio: o separador mostra as mesmas colocações e leva a Académico e Estágios |
 | Teste de regressão | N-56 |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-57
 
@@ -128,11 +129,11 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Gravidade | Grave |
 | Responsável | Frente 01 (ecrã), 03 (base) |
 | Causa | O menu antigo gravava sem avaliar os requisitos |
-| Correcção | O menu antigo deixou de gravar e a base recusa linhas novas. A base ainda não verifica o pagamento na colocação: **parte aberta** |
+| Correcção | O menu antigo deixou de gravar e a base recusa linhas novas. A 018 faz a base recusar uma colocação por pagar, com mensalidade em atraso ou de estudante suspenso |
 | Evidência anterior | Frente 02: colocado com «0 de 70000 Kz confirmados» |
 | Evidência posterior | Ensaio próprio: o menu antigo já não coloca |
 | Teste de regressão | N-57a, N-57b |
-| Estado final | Corrigida no ecrã; aberta na base |
+| Estado final | Corrigida no ecrã e, com a 018, também na base: a Frente 02 passou-a na réplica e em pedidos directos pela internet; repete na versão final da 018 |
 
 ## N-58
 
@@ -145,7 +146,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02: entraram «Estágio Curricular» de 1 Kz e «Artigo Inventado» de 777 Kz |
 | Evidência posterior | Ensaio próprio: o separador já não existe |
 | Teste de regressão | N-58 |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-59
 
@@ -158,7 +159,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02: aceites 123456, aaaaaaaa, 12345678 e password1 |
 | Evidência posterior | `password1` cumpre a regra e continua aceite; as outras três são recusadas |
 | Teste de regressão | N-59 |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-60
 
@@ -171,7 +172,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | 20 tipos de pagamento |
 | Evidência posterior | 26 tipos; os 20 anteriores iguais; 0 pagamentos |
 | Teste de regressão | N-60 |
-| Estado final | Aplicada na base oficial; falta a confirmação da Frente 02 |
+| Estado final | Aplicada na base oficial; a Frente 02 confirmou os seis tipos na base de testes. Na oficial conferiu-se só por leitura |
 
 ## N-61
 
@@ -184,7 +185,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02: 11.618 linhas no ecrã, só 10.676 diferentes; 172.783.046 Kz contra 171.691.548 Kz na base |
 | Evidência posterior | Ensaio próprio: 10.000 pagamentos da mesma hora, 10.000 diferentes, 0 Kz de diferença |
 | Teste de regressão | `testes-volume.mjs` |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica com 10.000 pagamentos, e pela internet com 2.000, em 2b55654 |
 
 ## N-62
 
@@ -197,7 +198,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02: o separador do navegador fechava com 500 estudantes e 10.000 pagamentos |
 | Evidência posterior | Ensaio próprio: 0,4 s, com a janela aberta |
 | Teste de regressão | `testes-volume.mjs` |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica com 10.000 pagamentos, e pela internet com 2.000, em 2b55654 |
 
 ## N-63
 
@@ -210,7 +211,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: o nome novo deixa nota, presença, prova e aviso no antigo |
 | Evidência posterior | Réplica com a 017, pelo ecrã: nome novo na turma, na disciplina e na unidade; notas, presenças e provas ligadas; o pagamento guarda a unidade da época |
 | Teste de regressão | `test/nomes.test.js`; `supabase/testes/017_identificadores.teste.sql` |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica, com interrupções. Pela internet não há ensaio próprio |
 
 ## N-64
 
@@ -223,7 +224,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: 0 estudantes na turma e 14 fichas com ela |
 | Evidência posterior | Importação de 1.200 estudantes e de 600 pagamentos com a resposta perdida a meio: nada em falta nem repetido, 20 dias fechados. Navegador fechado a meio: o lote aparece «Incompleto» e retira-se por inteiro. Turma com a resposta perdida: ecrã igual à base |
 | Teste de regressão | `supabase/testes/017_interrupcoes.sh`; ensaio de interrupção |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica, com interrupções. Pela internet não há ensaio próprio |
 
 ## N-65
 
@@ -236,7 +237,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Reproduzida pela Frente 02 no 82be8e7: energia cortada na importação de 120 estudantes deixa 11 ou 36, e o lote diz «Importado» |
 | Evidência posterior | O lote só diz «Importado» no fim. Navegador sem espaço e sem rede: aviso no ecrã; gravado uma vez quando a rede volta. **Limite:** se a página for fechada à força nesse estado, o que falta enviar perde-se |
 | Teste de regressão | Ensaio de interrupção |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-66
 
@@ -249,7 +250,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, na v57: 0 presenças à vista depois de mudar o nome, e 2 linhas ao marcar de novo |
 | Evidência posterior | 2 de 2 visíveis e ligadas |
 | Teste de regressão | `test/nomes.test.js`; ensaio de duas sessões |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-67
 
@@ -262,7 +263,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, na v57: 2 linhas em 5 de 5 tentativas |
 | Evidência posterior | 1 presença por estudante; 1 nota com as duas provas |
 | Teste de regressão | Ensaio de duas sessões |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-68
 
@@ -275,7 +276,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Lida no código. A Frente 02 não a conseguiu reproduzir na v57 |
 | Evidência posterior | Com a pauta aberta e uma nota escrita, outra pessoa muda a 1.ª prova de 14 para 17: fica 17, e a nota escrita entra também |
 | Teste de regressão | Ensaio de duas sessões |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir. Não confirmada na v57 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet. Não confirmada na v57 |
 
 ## N-69
 
@@ -288,7 +289,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Réplica da Frente 01, antes da correcção: o estudante juntado e o nome novo perdiam-se. Frente 02, na v57: ao mudar de turma, o estudante ficava em duas listas |
 | Evidência posterior | As duas alterações ficam |
 | Teste de regressão | Ensaio de duas sessões |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-70
 
@@ -301,7 +302,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, na v57: o texto escrito desaparece |
 | Evidência posterior | Pauta, importação, matrícula e configurações: o texto fica depois de sair da janela e voltar |
 | Teste de regressão | Ensaio de duas sessões e de foco da janela |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-71
 
@@ -314,7 +315,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, na v57 e no 82be8e7: fica o último valor, sem aviso |
 | Evidência posterior | Ficha e registo: aviso só a quem grava depois, também quando estava sem rede; sem aviso falso à mesma pessoa |
 | Teste de regressão | Ensaio de interrupções da Frente 02 |
-| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez no ad80cf9 e está a repetir |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-72
 
@@ -327,7 +328,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Ensaio de duas sessões da Frente 02; existe também na v57 |
 | Evidência posterior | Texto mudado; por repetir pela Frente 02 |
 | Teste de regressão | Ensaio de duas sessões da Frente 02 |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59; a Frente 02 passou-a uma vez na réplica, em 1db97e2. Falta uma segunda passagem |
 
 ## N-73
 
@@ -340,7 +341,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, no ad80cf9 (INT-7d): turma na base e lote «Revertido». Não ensaiada na v57 |
 | Evidência posterior | Réplica da Frente 01: turma em uso, depois livre, e rede cortada; o lote só diz «Revertido» quando nada ficou |
 | Teste de regressão | INT-7d, no ensaio de interrupções da Frente 02 |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica (INT-7d) |
 
 ## N-74
 
@@ -405,7 +406,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, pela internet, em 2b55654: gráfico com 56.740.900 Kz e recebido de 57.199.400 Kz; faltavam 458.500 Kz. O mesmo código está na v57 e na v58 |
 | Evidência posterior | Réplica da Frente 01: 31 cursos, 16 meses e 5.000 pagamentos; mês, curso e unidade somam os 67.500.000 Kz recebidos |
 | Teste de regressão | REC-03, com nove ou mais cursos com receita; test/turmas-dashboard.test.js |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-79
 
@@ -418,7 +419,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, IMP-22, pela internet, em 2b55654: dois ficheiros seguidos com a gravação atrasada 4 segundos; só o primeiro na base, nenhum aviso. Não existe na v57 nem na v58, que importam de uma vez no navegador: nasceu na correcção da N-64 e nunca foi publicada |
 | Evidência posterior | Réplica da Frente 01, num ecrã de telemóvel simulado: 12 de 12, com gravação atrasada, saída do ecrã, ficheiro que chega com a confirmação aberta, recusa da base, nova tentativa e reversão. Os 21 ensaios de importação anteriores continuam a passar |
 | Teste de regressão | IMP-22, no ensaio da Frente 02 |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet |
 
 ## N-80
 
@@ -432,7 +433,7 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência posterior | Réplica da Frente 01: 18 de 18, com fecho brusco, internet a cair, paragem longa, desistência, ficheiro errado e uma recusa em 1.300 fichas (21 pedidos). Base esvaziada e reposta com 6.303 linhas: todas voltaram, recibos anulados incluídos. Por medir pela internet |
 | Teste de regressão | RPC-01 e RPC-02, na Frente 02; REP-01 |
 | Limite | A reposição não é uma só operação: se parar, a base fica com parte da cópia até se continuar. Quem alterar uma ficha ainda por repor perde essa alteração. Um pagamento com mais de um ano que já não esteja na base é recusado e fica na lista; para recuperar uma base perdida usa-se a cópia externa |
-| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+| Estado final | Corrigida na v59 e confirmada pela Frente 02 em f69d4f0, na réplica e pela internet; a reposição interrompida passou também pela internet em 6a7a465 |
 
 ## N-81
 
@@ -445,4 +446,17 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência anterior | Frente 02, em f69d4f0, ecrã emulado de 375 px: 979 devedores 3,1 s; 1.979 devedores 18,3 s; pela internet, com 8.872 fichas, mais de 4 minutos sem responder. O código é igual na v57 e na v58, lido e não medido |
 | Evidência posterior | Réplica da Frente 01, mesmo ecrã emulado: 8.528 devedores abertos em 0,7 s; 7 de 7, com pesquisa de uma ficha fora das 200 e CSV com todos. Não medido num telemóvel verdadeiro |
 | Teste de regressão | `test/turmas-dashboard.test.js`; abertura dos menus no telemóvel, na Frente 02 |
+| Estado final | Corrigida na v59 (6a7a465) e confirmada pela Frente 02 pela internet: 18 de 18, duas vezes, no telemóvel emulado e no computador |
+
+## N-82
+
+| Campo | |
+|---|---|
+| Gravidade | Média: fecha um caixa que ninguém pediu e deixa aberto o que se pediu; não altera pagamentos |
+| Responsável | Frente 01 |
+| Causa | «Guardar fecho» espera pela base e só depois lia o dia, a unidade e o funcionário no ecrã. Quem mudasse a lista durante a espera fechava a unidade errada |
+| Correcção | O pedido fica com o que estava no ecrã no clique. Os campos param e o botão diz «A fechar…». Quem sai da página não perde o pedido, e um segundo fecho durante a espera é recusado com aviso. A mensagem final diz o dia e a unidade |
+| Evidência anterior | Frente 02, em 6a7a465, pela internet, com 9.000 fichas: pedido o fecho da unidade A, mudada a lista 0,3 s depois, fechou a B. O mesmo código está na v57 e na v58 |
+| Evidência posterior | Réplica da Frente 01, com 2,5 s de atraso por resposta: 7 de 7, com mudança de unidade e de dia, saída e regresso, segundo pedido e falta de internet |
+| Teste de regressão | Por acrescentar na Frente 02 |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
