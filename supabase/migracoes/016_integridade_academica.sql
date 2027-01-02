@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 016 — Integridade académica: cursos, unidades, BI e datas (N-48 a N-52, N-54 a N-57)
--- ESTADO: POR APLICAR na base oficial. Só réplica e midas-staging. Corre depois da 015 e da publicação da v59:
+-- ESTADO: APLICADA na base oficial a 2 Jan 2027 (015 e 016 cerca das 10h25; 017 a 019 às 10h51 e 10h52), com autorização do Director às 10h20.
 -- a v57 e a v58 mudam o nome do curso gravando a linha, o que esta migração recusa quando há estudantes.
 --
 -- 1) Mudar o nome de um curso é uma só operação (renomear_curso): estudantes, turmas, disciplinas e o resto acompanham.

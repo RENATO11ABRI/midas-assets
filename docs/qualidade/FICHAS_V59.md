@@ -1,7 +1,7 @@
 # Fichas das falhas da versão 59
 
 Pedidas pela Direcção a 1 Jan 2027, 18h22. Redigidas pela Frente 01; o estado final é o que a Frente 02 confirmou até 2 Jan 2027, 10h20.
-«Confirmada» quer dizer que passou na equipa de testes, no ambiente indicado. **Nenhuma correcção da v59 está no site publicado.**
+«Confirmada» quer dizer que passou na equipa de testes, no ambiente indicado. **A v59 está publicada desde 2 Jan 2027, 10h22, com 015 a 019 na base oficial.**
 Limite da 018: a Direcção, num pedido directo à base com um número inventado ou marcado como importado, passa sem conferência de preço; é assim que se repõem cópias e se importa histórico.
 Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5» é a versão 59 antes das correcções. «v57» é o código publicado.
 

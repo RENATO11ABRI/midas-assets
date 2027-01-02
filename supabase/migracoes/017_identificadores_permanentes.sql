@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 017 — Identificadores permanentes e operações completas (directiva de 1 Jan 2027, 18h22, prioridade 1; N-63 e N-64)
--- ESTADO: POR APLICAR na base oficial. Só réplica e midas-staging. Corre depois da 016, com a v59 publicada.
+-- ESTADO: APLICADA na base oficial a 2 Jan 2027 (015 e 016 cerca das 10h25; 017 a 019 às 10h51 e 10h52), com autorização do Director às 10h20.
 --
 -- 1) Cada linha passa a guardar cursoId, unidadeId, turmaId e disciplinaId. A base preenche-os ao gravar. Nas fichas, turmas,
 --    notas, presenças e horários o nome é um rótulo que a base mantém igual ao actual. Em pagamentos, fechos, despesas,
