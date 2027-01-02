@@ -69,7 +69,7 @@ select teste10.v('Declaração', 2, teste10.reg('d1','{"tipo":"documento","estud
 select teste10.v('Certificado não usa a contagem das declarações', 2, teste10.reg('d2','{"tipo":"documento","estudanteId":"t10_z","tipoDocumento":"Certificado"}'), '^-$');
 select teste10.v('Certificado que passa a declaração ganha número', 2, teste10.alt('registos','d2','{"tipoDocumento":"Declaração"}'), 'DEC-2026-000002$');
 select teste10.v('Número da declaração não muda', 1, teste10.alt('registos','d1','{"numero":"DEC-2026-000009"}'), '^ERRO O número');
-select teste10.v('Estágio', 1, teste10.reg('e1','{"tipo":"colocacao","estudanteId":"t10_z"}'), '^EST-2026-000001$');
+select teste10.v('Estágio', 1, teste10.reg('e1','{"tipo":"colocacao","estudanteId":"t10_z","importado":true}'), '^EST-2026-000001$');
 select teste10.v('Estágio do módulo antigo segue a mesma contagem', 1, 'insert into public.estagios(id,dados) values (''e2'',''{"estudanteId":"t10_z"}'') returning dados->>''numero''', '^EST-2026-000002$');
 select teste10.v('Os outros registos ficam como estavam', 1, teste10.reg('a1','{"tipo":"aviso","titulo":"x"}'), '^-$');
 select teste10.v('Declaração apagada', 1, 'delete from public.registos where id = ''d2'' returning id', '^d2$');
