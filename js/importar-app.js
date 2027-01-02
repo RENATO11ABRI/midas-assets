@@ -129,14 +129,15 @@
   function cab() {
     var cats = Object.keys(I.CATEGORIAS).filter(podeCat);
     if (cats.indexOf(st.cat) < 0) st.cat = cats[0];
-    return '<div class="card mb"><div class="card-head"><h3>1. O que vai importar</h3></div><div class="fin-filtros" style="padding:0 0 6px">' +
+    return '<div class="card mb"><div class="card-head"><h3>1. O que vai importar</h3></div>' + (st.ocupado ? '<p class="fin-alerta" id="impOcupado" role="status">' + U.esc(st.ocupado) + " Os botões voltam quando acabar.</p>" : "") +
+      '<fieldset' + (st.ocupado ? " disabled" : "") + ' style="border:0;margin:0;padding:0;min-width:0"><div class="fin-filtros" style="padding:0 0 6px">' +
       '<label>Categoria <select id="impCat">' + cats.map(function (k) { return '<option value="' + k + '"' + (k === st.cat ? " selected" : "") + ">" + U.esc(I.CATEGORIAS[k].rotulo) + "</option>"; }).join("") + "</select></label>" +
       '<label>&nbsp;<button class="btn btn-light" id="impModelo" type="button">Descarregar o modelo oficial</button></label>' +
       '<label>Ficheiro (.xlsx, .csv) <input type="file" id="impFicheiro" accept=".xlsx,.xls,.csv,.txt"></label></div>' +
       '<div style="padding:0 0 16px"><label class="help" for="impTexto">Ou cole aqui as linhas copiadas do Excel, com a linha dos títulos:</label>' +
       '<textarea id="impTexto" rows="5" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px" placeholder="' + U.esc(I.CATEGORIAS[st.cat].campos.map(function (c) { return c.rot; }).join("    ")) + '">' + U.esc(st.texto) + "</textarea>" +
       '<div style="margin-top:10px"><button class="btn btn-primary" id="impVer" type="button">Pré-visualizar</button></div>' +
-      '<p class="help" style="margin-top:8px">Colunas deste modelo: ' + I.CATEGORIAS[st.cat].campos.map(function (c) { return U.esc(c.rot) + (c.req ? " *" : ""); }).join(" · ") + ". As marcadas com * são obrigatórias. As dívidas não se importam: o sistema calcula-as a partir dos pagamentos e da data de início das aulas.</p></div></div>";
+      '<p class="help" style="margin-top:8px">Colunas deste modelo: ' + I.CATEGORIAS[st.cat].campos.map(function (c) { return U.esc(c.rot) + (c.req ? " *" : ""); }).join(" · ") + ". As marcadas com * são obrigatórias. As dívidas não se importam: o sistema calcula-as a partir dos pagamentos e da data de início das aulas.</p></div></fieldset></div>";
   }
   function previa() {
     var r = st.res; if (!r) return "";
@@ -153,7 +154,7 @@
         probs.slice(0, 50).map(function (p) { return "<tr><td>" + p[0] + "</td><td>" + p[1] + "</td><td>" + p[2] + "</td></tr>"; }).join("") + "</tbody></table></div>" + U.avisoCorte(50, probs.length, "O relatório de erros leva todas.") +
         '<p style="margin:8px 0"><button class="btn btn-light btn-sm" id="impErros" type="button">Descarregar o relatório de erros (' + probs.length + ")</button></p>" : "") +
       (t.validas ? '<h4 style="margin:12px 0 6px">Primeiras linhas prontas</h4><div class="table-wrap"><table class="data"><thead><tr><th>Linha</th>' + cols.map(function (c) { return "<th>" + U.esc(c.rot) + "</th>"; }).join("") + "</tr></thead><tbody>" + r.validas.slice(0, 15).map(linha).join("") + "</tbody></table></div>" +
-        '<p style="margin:12px 0 0"><button class="btn btn-primary" id="impImportar" type="button">Importar ' + t.validas + " linhas</button></p>" : "") + "</div></div>";
+        '<p style="margin:12px 0 0"><button class="btn btn-primary" id="impImportar" type="button"' + (st.ocupado ? " disabled" : "") + '>Importar ' + t.validas + " linhas</button></p>" : "") + "</div></div>";
   }
   function lotes() {
     var l = D.registos("lote").filter(function (x) { return P.daMinhaUnidade(x.unidade) || P.direccao(); }).sort(function (a, b) { return String(a.criadoEm) < String(b.criadoEm) ? 1 : -1; }).map(function (x) {
@@ -167,45 +168,51 @@
     return C.pageHead("Importar do Excel", "Modelos oficiais, pré-visualização, erros, repetidos e reversão por lote") + '<div id="impRoot">' + cab() + previa() + lotes() + "</div>";
   };
   function refresh() { var r = document.getElementById("impRoot"); if (r) r.innerHTML = cab() + previa() + lotes(); }
+  // Uma importação ou reversão de cada vez; quem tenta outra é avisado (N-79).
+  function aEspera() { if (st.ocupado) C.toast(st.ocupado + " Espere que acabe e volte a escolher.", "err", 6000); return !!st.ocupado; }
   function lerFicheiro(f) {
-    st.ficheiro = f.name;
+    var vez = st.leitura = (st.leitura || 0) + 1, serve = function () { return vez === st.leitura && !aEspera(); };
     if (/\.(xlsx|xls)$/i.test(f.name)) {
       var pronto = window.XLSX ? Promise.resolve() : new Promise(function (ok, erro) { var s = document.createElement("script"); s.src = XLSX_URL; s.onload = ok; s.onerror = function () { erro(new Error("Não foi possível abrir ficheiros .xlsx sem internet. Copie as linhas do Excel e cole-as na caixa.")); }; document.head.appendChild(s); });
       pronto.then(function () { return f.arrayBuffer(); }).then(function (buf) {
         var wb = window.XLSX.read(buf, { type: "array", cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
         var linhas = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "", dateNF: "dd/mm/yyyy" }).filter(function (l) { return l.some(function (c) { return String(c).trim() !== ""; }); });
-        st.brutas = linhas; st.tabela = I.tabelaDe(st.cat, linhas); st.texto = ""; analisar(); refresh();
+        if (!serve()) return; st.ficheiro = f.name; st.brutas = linhas; st.tabela = I.tabelaDe(st.cat, linhas); st.texto = ""; analisar(); refresh();
       }).catch(function (e) { C.toast(e.message, "err"); });
-    } else f.text().then(function (t) { st.texto = t; st.brutas = I.lerTexto(t).todas; st.tabela = I.tabelaDe(st.cat, st.brutas); analisar(); refresh(); });
+    } else f.text().then(function (t) { if (!serve()) return; st.ficheiro = f.name; st.texto = t; st.brutas = I.lerTexto(t).todas; st.tabela = I.tabelaDe(st.cat, st.brutas); analisar(); refresh(); });
   }
   V.afterImportar = function () {
     var root = document.getElementById("impRoot"); if (!root || root._ligado) return; root._ligado = true;
     root.addEventListener("change", function (ev) {
+      if (/^imp(Cat|Ficheiro)$/.test(ev.target.id) && aEspera()) { refresh(); return; }
       if (ev.target.id === "impCat") { st.cat = ev.target.value; if (st.brutas) st.tabela = I.tabelaDe(st.cat, st.brutas); analisar(); refresh(); }
       if (ev.target.id === "impFicheiro" && ev.target.files[0]) lerFicheiro(ev.target.files[0]);
     });
     root.addEventListener("click", function (ev) {
-      var id = ev.target.id;
+      var id = ev.target.id, res = st.res, ficheiro = st.ficheiro;
+      if (/^imp(Ver|Importar)$/.test(id) && aEspera()) return;
       if (id === "impModelo") { var a = document.createElement("a"); a.href = "modelos/modelo-" + st.cat + ".xlsx"; a.download = "modelo-" + st.cat + ".xlsx"; document.body.appendChild(a); a.click(); a.remove(); }
       else if (id === "impVer") { st.texto = document.getElementById("impTexto").value; st.ficheiro = ""; st.brutas = st.texto.trim() ? I.lerTexto(st.texto).todas : null; st.tabela = st.brutas ? I.tabelaDe(st.cat, st.brutas) : null; analisar(); if (!st.tabela) C.toast("Cole as linhas ou escolha um ficheiro.", "err"); refresh(); }
       else if (id === "impErros") U.downloadText("erros-" + st.cat + ".csv", I.relatorioErros(st.res), "text/csv;charset=utf-8");
       else if (id === "impImportar") C.confirm("Importar " + st.res.totais.validas + " linhas de " + I.CATEGORIAS[st.cat].rotulo.toLowerCase() + "? Pode reverter o lote depois.", function () {
-        if (st.ocupado) return;
-        st.ocupado = true;
-        D.importarTudo(st.res, st.ficheiro, function (n, t) { if (t > 500) C.toast("A importar: " + n + " de " + t + " linhas. Não feche esta página.", "ok"); }).then(function () {
-          st.texto = ""; st.tabela = null; st.brutas = null; st.res = null; return ["Lote importado.", "ok"];
-        }, function (e) { analisar(); return [e.message, "err"]; }).then(function (m) { st.ocupado = false; C.toast(m[0], m[1]); refresh(); });
+        if (aEspera()) return;
+        st.ocupado = "A importar" + (ficheiro ? " «" + ficheiro + "»" : " as linhas coladas") + "."; refresh();
+        D.importarTudo(res, ficheiro, function (n, t) { if (t > 500) C.toast("A importar: " + n + " de " + t + " linhas. Não feche esta página.", "ok"); }).then(function () {
+          if (st.res === res) { st.texto = ""; st.tabela = null; st.brutas = null; st.res = null; } // só sai do ecrã o que entrou
+          else analisar(); // o ficheiro à espera pode repetir linhas que acabaram de entrar
+          return ["Lote importado" + (ficheiro ? ": " + ficheiro : "") + ".", "ok"];
+        }, function (e) { analisar(); return [e.message, "err"]; }).then(function (m) { st.ocupado = ""; C.toast(m[0], m[1]); refresh(); });
       });
       var rv = ev.target.getAttribute && ev.target.getAttribute("data-imp-reverter");
       if (rv) C.confirm("Reverter este lote? Tudo o que entrou nesta importação é retirado.", function () {
-        if (st.ocupado) return;
+        if (aEspera()) return;
         try { var l = D.reverterLote(rv); } catch (e) { C.toast(e.message, "err"); return; }
-        st.ocupado = true; refresh();
+        st.ocupado = "A retirar um lote."; refresh();
         l.fim.then(function (r) {
           if (r.porEnviar) return ["Sem resposta da base para " + r.porEnviar + " linha(s). Ficam na fila; quando a ligação voltar, carregue outra vez em Reverter para confirmar.", "err", 10000];
           if (r.ficam) return [r.ficam + " linha(s) deste lote não saíram porque já estão em uso" + (r.motivo ? ": " + r.motivo : " (pagamentos ou registos).") + " Retire primeiro o que as usa e volte a reverter.", "err", 10000];
           return ["Lote revertido.", "ok"];
-        }, function (e) { return [e.message, "err"]; }).then(function (m) { st.ocupado = false; C.toast(m[0], m[1], m[2]); refresh(); });
+        }, function (e) { return [e.message, "err"]; }).then(function (m) { st.ocupado = ""; C.toast(m[0], m[1], m[2]); refresh(); });
       }, { danger: true, yes: "Reverter" });
     });
   };

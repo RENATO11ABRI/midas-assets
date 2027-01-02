@@ -406,3 +406,16 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência posterior | Réplica da Frente 01: 31 cursos, 16 meses e 5.000 pagamentos; mês, curso e unidade somam os 67.500.000 Kz recebidos |
 | Teste de regressão | REC-03, com nove ou mais cursos com receita; test/turmas-dashboard.test.js |
 | Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
+
+## N-79
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o segundo ficheiro não entrava e ninguém era avisado; a base não perdia nem repetia linhas |
+| Responsável | Frente 01 |
+| Causa | Com uma importação ainda a gravar, o ecrã aceitava outro ficheiro e deixava confirmar, mas a confirmação não fazia nada. Ao acabar, a primeira importação limpava do ecrã o ficheiro da segunda |
+| Correcção | Enquanto uma importação ou reversão decorre, o ecrã diz qual é e os botões ficam parados, mesmo saindo e voltando. Quem tentar é avisado. A confirmação importa o ficheiro que foi confirmado, e só esse sai do ecrã. Um ficheiro que ficou à espera é conferido outra vez contra o que acabou de entrar. O aviso final diz o nome do ficheiro |
+| Evidência anterior | Frente 02, IMP-22, pela internet, em 2b55654: dois ficheiros seguidos com a gravação atrasada 4 segundos; só o primeiro na base, nenhum aviso. Não existe na v57 nem na v58, que importam de uma vez no navegador: nasceu na correcção da N-64 e nunca foi publicada |
+| Evidência posterior | Réplica da Frente 01, num ecrã de telemóvel simulado: 12 de 12, com gravação atrasada, saída do ecrã, ficheiro que chega com a confirmação aberta, recusa da base, nova tentativa e reversão. Os 21 ensaios de importação anteriores continuam a passar |
+| Teste de regressão | IMP-22, no ensaio da Frente 02 |
+| Estado final | Corrigida na v59; falta a confirmação da Frente 02 |
