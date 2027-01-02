@@ -1,5 +1,6 @@
 title: Manual da Secretaria
 sub: Um dia de trabalho, da primeira matrícula à última conferência
+versao: v58
 resumo: Como inscrever, cobrar, entregar recibos e responder ao estudante, sem sair do sistema.
 
 # O que faz e o que não faz
@@ -97,6 +98,7 @@ Da segunda impressão em diante, o recibo sai marcado como reimpressão e numera
 | «Preço por configurar» | Não cobre. Peça o preço à Direcção |
 | Falta o mês de referência | Escolha o mês que está a ser pago |
 | «Sem ligação à base» | Nada foi gravado. Espere pela Internet e repita |
+| «…ficou guardado e será enviado» | O pagamento está guardado neste computador e segue quando a Internet voltar. **Não o registe outra vez** |
 
 # Corrigir um engano
 
@@ -200,10 +202,11 @@ A Secretaria consulta, e a Direcção coloca. Diga ao estudante que precisa de t
 
 # Se a Internet falhar
 
-1. Não repita o registo várias vezes.
-2. Escreva numa folha: hora, nome, contacto, o que pagou, valor, forma e referência.
-3. Não entregue recibos feitos à mão. Diga ao estudante que o recibo sai quando o sistema voltar.
-4. Quando o menu disser **Online**, procure o estudante para ver se o pagamento ficou gravado. Só depois registe o que falta.
+1. **Matrículas:** não se fazem sem Internet. Escreva os dados numa folha: hora, nome, contacto, o que pagou, valor, forma e referência.
+2. **Pagamentos:** se já o registou e apareceu «ficou guardado e será enviado», não o repita. O menu mostra quantos estão «por enviar».
+3. Não feche o navegador nem termine a sessão enquanto houver algo «por enviar».
+4. O talão sai com «Número por atribuir». Não o entregue: diga ao estudante que o documento sai quando o sistema voltar. Não faça recibos à mão.
+5. Quando o menu disser **Online**, sem nada «por enviar», abra a conta do estudante e veja se o pagamento já tem número TAL. Só depois registe o que falta.
 
 O Manual de Recuperação e Contingência traz uma folha pronta para imprimir.
 

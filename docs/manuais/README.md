@@ -1,6 +1,6 @@
 # Os oito manuais do MIDAS OS (MIDAS-POR-010)
 
-Um manual por pessoa, com os ecrãs da v57. Os manuais 1 e 2 seguem a v58 (linha `versao:`). Cada `.md` é a fonte; `gerar.py` faz os PDF:
+Um manual por pessoa, com os ecrãs da v57. Os manuais 1, 2, 3 e 8 seguem a v58 (linha `versao:`). Cada `.md` é a fonte; `gerar.py` faz os PDF:
 
     python3 gerar.py <pasta de destino>        # os oito
     python3 gerar.py <pasta de destino> 3      # só o da Secretaria
