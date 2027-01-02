@@ -523,10 +523,10 @@ As fichas seguintes vêm do teste do Director à v59 publicada, a 2 Jan 2027. Ex
 | Gravidade | Média: uma inscrição incompleta passava sem ninguém ser avisado |
 | Responsável | Frente 01 |
 | Causa | O aviso de pagamento em partes não incluía a inscrição |
-| Correcção | Quem recebe é avisado do que falta e tem de confirmar; quem confirma vê o mesmo aviso. Recusar de todo depende de confirmação do Director |
+| Correcção | Directiva de 2 Jan, 11h59: em partes, só com autorização da Direcção, com motivo, responsável, valor recebido e saldo. A base impõe a mesma regra (021). Ver `docs/financeiro/PAGAMENTO_INTEGRAL.md` |
 | Evidência anterior | Teste do Director à v59: 1.000 e 5.000 Kz aceites sem aviso |
-| Evidência posterior | Laboratório: 5.000 Kz não grava ao primeiro toque, e a Direcção vê «Faltam 12.500 Kz» |
-| Teste de regressão | `test/precos-app.test.js`; `t_dir60` 87a a 87c |
+| Evidência posterior | Laboratório, com a 021: a Secretaria é recusada, não cria autorizações, paga com a autorização uma só vez e completa o saldo; a Direcção escreve o motivo |
+| Teste de regressão | `t_dir60` 87a a 87f, `t_aut` 1 a 9, `021_pagamento_integral.teste.sql` |
 | Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
 
 ## N-88
@@ -580,3 +580,29 @@ As fichas seguintes vêm do teste do Director à v59 publicada, a 2 Jan 2027. Ex
 | Evidência posterior | Laboratório: 16 de 16; a ordem é igual à de quem lê tudo |
 | Teste de regressão | LI-16, na Frente 02 |
 | Estado final | Corrigida em laboratório. Por repetir pela Frente 02 e por publicar |
+
+## N-92
+
+| Campo | |
+|---|---|
+| Gravidade | Alta: cada candidato do site chegava à Secretaria sem telefone e sem curso. Existe no site publicado; havia 0 pré-matrículas na base oficial |
+| Responsável | Frente 01 |
+| Causa | A `lead-submit` gravava «contacto», «cursoInteresse» e «mensagem»; o ecrã CRM lê «telefone», «curso» e «observacoes». Cada lado passava nos seus testes, e ninguém tinha feito o caminho inteiro |
+| Correcção | A função grava com os nomes do CRM. O ecrã também lê as pré-matrículas antigas. Reenviar depois de a internet falhar não cria outra |
+| Evidência anterior | Formulário aberto contra o `midas-staging` a 2 Jan, 12h06: linha sem telefone nem curso no ecrã da Secretaria |
+| Evidência posterior | Repetido às 12h15 com a função nova: telefone, curso e estado certos; resposta perdida e reenvio dão uma só linha |
+| Teste de regressão | `test/precos-app.test.js` |
+| Estado final | Corrigida. Por validar pela Frente 02 e por publicar |
+
+## N-93
+
+| Campo | |
+|---|---|
+| Gravidade | Média: um documento emitido em 2027 podia dizer 2026 |
+| Responsável | Frente 01 |
+| Causa | O ano dos documentos era um campo escrito à mão na configuração, e o nome do sistema trazia «2026» |
+| Correcção | O ano é o da emissão de cada documento, pela hora de Luanda. Um recibo de 2026 reimpresso continua com 2026. O campo saiu da configuração |
+| Evidência anterior | Configuração da base oficial lida a 2 Jan: «2026» |
+| Evidência posterior | `node --test` |
+| Teste de regressão | Por criar: reimpressão de um recibo de 2026 |
+| Estado final | Corrigida. Por validar pela Frente 02 e por publicar |

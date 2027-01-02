@@ -43,14 +43,15 @@ Deno.serve(async (req) => {
   const lead = {
     id: "lead_" + (/^[a-z0-9]{12,40}$/.test(chave) ? chave : Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
     nome,
-    contacto,
-    whatsapp: (body.whatsapp || "").toString().trim(),
-    cursoInteresse: (body.curso || "").toString().trim(),
-    periodo: (body.periodo || "").toString().trim(),
-    unidade: (body.unidade || "").toString().trim(),
-    mensagem: (body.mensagem || "").toString().slice(0, 1000),
-    estado: "Novo",
-    origem: "site",
+    // Os mesmos nomes que o ecrã «CRM WhatsApp» lê.
+    telefone: "+244" + contacto.replace(/\D/g, "").slice(-9),
+    whatsapp: (body.whatsapp || "").toString().trim().slice(0, 30),
+    curso: (body.curso || "").toString().trim().slice(0, 120),
+    periodo: (body.periodo || "").toString().trim().slice(0, 60),
+    unidade: (body.unidade || "").toString().trim().slice(0, 60),
+    observacoes: (body.mensagem || "").toString().slice(0, 1000),
+    estado: "Novo Lead",
+    origem: "Site",
     criadoEm: new Date().toISOString(),
   };
 

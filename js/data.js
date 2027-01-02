@@ -1203,8 +1203,6 @@
     dividaVencida: function (est) { return Math.max(0, this.saldoDevedor(est) - this.resumoCobranca(est).futuro); },
 
     // ---- Leads (pré-matrícula / funil) ------------------------------------
-    leads: function () { return this.load().leads || []; },
-    leadById: function (id) { return (this.load().leads || []).filter(function (l) { return l.id === id; })[0]; },
     saveLead: function (lead) {
       var db = this.load();
       if (!db.leads) db.leads = [];
@@ -1255,7 +1253,15 @@
       var n = this.normalizarTelefone(raw);
       return n ? n.replace(/\D/g, "") : "";
     },
-    leads: function () { return this.load().leads || []; },
+    // Pré-matrículas gravadas pela função antiga do site trazem «contacto», «cursoInteresse» e estado «Novo»: lêem-se com os nomes deste ecrã.
+    leads: function () {
+      var self = this;
+      return (this.load().leads || []).map(function (l) {
+        if (l.telefone || !l.contacto) return l;
+        return Object.assign({}, l, { telefone: self.normalizarTelefone(l.contacto) || l.contacto, curso: l.curso || l.cursoInteresse || "", observacoes: l.observacoes || l.mensagem || "", estado: !l.estado || l.estado === "Novo" ? "Novo Lead" : l.estado, origem: l.origem === "site" ? "Site" : l.origem });
+      });
+    },
+    leadById: function (id) { return this.leads().filter(function (l) { return l.id === id; })[0]; },
     leadById: function (id) {
       return this.leads().filter(function (l) { return l.id === id; })[0] || null;
     },

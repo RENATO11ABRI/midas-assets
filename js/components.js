@@ -289,7 +289,7 @@
         C._docItem("Mês de referência", U.mesRef(pag.mesReferencia)) +
         C._docItem("Forma de pagamento", pag.formaPagamento) +
         C._docItem("Observações", obs, true) +
-        [pag.parcial].filter(Boolean).map(function (x) { return C._docItem("Pagamento em partes", x.artigo + ": saldo por pagar " + U.moeda(x.saldoPendente) + ". Autorizado por " + x.autorizadoPor + ". Motivo: " + x.motivo, true); }).join("") +
+        [pag.parcial].filter(Boolean).map(function (x) { return C._docItem("Pagamento em partes", x.completa ? "Completa o que faltava. Nada por pagar." : x.artigo + ": saldo por pagar " + U.moeda(x.saldoPendente) + ". Autorizado por " + x.autorizadoPor + ". Motivo: " + x.motivo, true); }).join("") +
       "</div>" +
       C._itensRecibo(pag) +
       '<div class="doc-amount"><span class="k">' + (pag.itens && pag.itens.length > 1 ? "Total pago" : "Valor pago") +

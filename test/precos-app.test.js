@@ -231,4 +231,19 @@ test("pagamento em partes: a Secretaria precisa de autorização da Direcção, 
   await assert.rejects(paga(10000, { permitirRepetido: true }), /Só a Direcção autoriza/);
   const fim = await paga(preco - 10000, { permitirRepetido: true });
   assert.strictEqual(fim.parcial, undefined);
+  // Artigo que se repete: o saldo certo ou um novo inteiro.
+  const un = (v) => [{ emolumento: "Uniforme", categoria: "Uniforme", valorPago: v }], uni = D.precoArtigo("Uniforme", e).valor, op = { permitirRepetido: true, formaPagamento: "TPA do Midas" };
+  papel("admin");
+  await D.criarPagamento(e, Object.assign({ itens: un(uni - 5000), motivoParcial: "acordo" }, op));
+  papel("secretaria", e.unidade);
+  await assert.rejects(D.criarPagamento(e, Object.assign({ itens: un(7000) }, op)), /faltam só 5/);
+  await assert.rejects(D.criarPagamento(e, Object.assign({ itens: un(2000) }, op)), /Só a Direcção autoriza/);
+  assert.strictEqual((await D.criarPagamento(e, Object.assign({ itens: un(5000) }, op))).parcial.completa, true);
+  assert.strictEqual((await D.criarPagamento(e, Object.assign({ itens: un(uni) }, op))).parcial, undefined);
+});
+
+test("pré-matrícula do site antigo lê-se com telefone, curso e estado do CRM", () => {
+  D.load().leads = [{ id: "l1", nome: "TESTE", contacto: "923 000 777", cursoInteresse: "Farmácia", estado: "Novo", origem: "site" }];
+  const l = D.leadById("l1");
+  assert.deepStrictEqual([l.telefone, l.curso, l.estado, l.origem], ["+244923000777", "Farmácia", "Novo Lead", "Site"]);
 });

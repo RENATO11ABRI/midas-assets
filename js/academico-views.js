@@ -215,7 +215,8 @@
         { k: "motivo", label: "Motivo", type: "textarea", req: true },
         { k: "ate", label: "Válida até", type: "date" }
       ],
-      antes: function (o) { if (!(Number(o.valor) > 0)) throw new Error("Indique o valor mínimo a receber."); o.autorizadoPor = (D.auth() && (D.auth().nome || D.auth().user)) || "Direcção"; o.activa = true; if (!o.data) o.data = D.now(); } },
+      validar: function (o) { return !(Number(o.valor) > 0) ? "Indique o valor mínimo a receber." : String(o.motivo).trim().length < 5 ? "Escreva o motivo." : ""; },
+      antes: function (o) { o.autorizadoPor = (D.auth() && (D.auth().nome || D.auth().user)) || "Direcção"; if (!o.data) o.data = D.now(); } },
     turma: { tipo: "turma", titulo: "turma", pode: "turmas", defaults: { modulo: "1" },
       campos: [
         { k: "nome", label: "Nome da turma", req: true, help: "Ex.: Enfermagem · Manhã I · Zango 2 · Geração 2026" },
@@ -506,8 +507,8 @@
         tabela(["Estudante", "Artigo", "Mínimo", "Motivo", "Autorizou", "Data", "Estado", ""], D.registos("autorizacao_parcial").map(function (x) {
           var usada = D.autorizacaoUsada(x);
           return [U.esc(nomeEst(x.estudanteId)), U.esc(x.artigo), U.moeda(x.valor), U.esc(x.motivo), U.esc(x.autorizadoPor || ""), U.dataPT(x.data),
-            usada ? badge("Usada", "off") : !D.excepcaoActiva(x) ? badge(x.activa === false ? "Retirada" : "Fora do prazo", "off") : badge("Por usar", "info"),
-            pode("excepcoes") && !usada && x.activa !== false ? btn("Retirar", "terminarExcepcao", x.id) : ""];
+            usada ? badge("Usada", "off") : !D.autorizacaoActiva(x) ? badge(x.revogada ? "Retirada" : "Fora do prazo", "off") : badge("Por usar", "info"),
+            pode("excepcoes") && !usada && !x.revogada ? btn("Retirar", "terminarExcepcao", x.id) : ""];
         }), "Não há pagamentos em partes autorizados."),
         pode("excepcoes") ? btn("Autorizar pagamento em partes", "novo:autorizacao_parcial", "", "btn-primary") : "");
   };
@@ -745,7 +746,7 @@
     }
     if (a === "guardarNotas" && pode("lancarNotas")) { guardarNotas(false); return; }
     if (a === "publicarPauta" && pode("publicarNotas")) { guardarNotas(true); return; }
-    if (a === "terminarExcepcao" && pode("excepcoes")) { var x = D.registoById(id); x.activa = false; D.saveRegisto(x); V.acadRefresh(); return; }
+    if (a === "terminarExcepcao" && pode("excepcoes")) { var x = D.registoById(id); if (x.tipo === "autorizacao_parcial") x.revogada = true; else x.activa = false; D.saveRegisto(x); V.acadRefresh(); return; }
     if (a === "guardarCfg" && pode("config")) { guardarCfg(); return; }
   }
   function onChange(ev) {
