@@ -8,7 +8,7 @@
 -- Preços: não há aqui nenhuma lista. Vale o que a Direcção guardou em Finanças, Preços (configuracoes) e as suas regras
 --   e excepções (registos «preco»); se um artigo nunca foi mudado lá, vale o valor da tabela de emolumentos.
 --   Sem preço em nenhum dos dois, ou com valores diferentes para o mesmo artigo, o pagamento entra como até aqui.
--- Só se confere o que nasce: um pagamento novo; uma colocação nova, ou que muda de tipo ou de estudante.
+-- Só se confere o que nasce: um pagamento novo; uma colocação nova, que muda de tipo ou de estudante, ou que volta de uma desistência.
 --   Anulações, confirmações, devoluções, mudanças de estado e reenvios do mesmo registo não passam por aqui.
 -- Importação de histórico e reposição de cópias, só pela Direcção, entram como estavam: reconhecem-se por «importado» ou
 --   por já trazerem número, a mesma regra da 010. Um pagamento novo nunca traz número: é a base que lho dá.
@@ -230,7 +230,8 @@ begin
     end if;
     if new.dados->>'importado' = 'true' or coalesce(trim(new.dados->>'numero'),'') <> '' then return new; end if;
   else
-    if t = coalesce(old.dados->>'tipoEstagio', '') and new.dados->>'estudanteId' is not distinct from old.dados->>'estudanteId' and old.dados->>'tipo' = 'colocacao' then return new; end if;
+    if t = coalesce(old.dados->>'tipoEstagio', '') and new.dados->>'estudanteId' is not distinct from old.dados->>'estudanteId' and old.dados->>'tipo' = 'colocacao'
+      and not (old.dados->>'estado' = 'Desistiu' and new.dados->>'estado' is distinct from 'Desistiu') then return new; end if;   -- voltar de uma desistência é colocar de novo
     if current_setting('midas.repoe', true) = new.id then return new; end if;
   end if;
   select x.dados || jsonb_build_object('id', x.id) into e from public.estudantes x where x.id = new.dados->>'estudanteId';

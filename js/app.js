@@ -310,17 +310,23 @@
       if (window.MidasUsers && perfil !== "admin" && perfil !== "directora") {
         C.toast("Apenas o Administrador/Diretora pode fechar o caixa.", "err"); return;
       }
-      var btn = this; btn.disabled = true;
+      // O pedido fica com o que está no ecrã no momento do clique: a espera pela base pode levar segundos.
+      var pedido = { data: document.getElementById("fcData").value || hoje, func: document.getElementById("fcFunc").value || "", un: unidadeFecho(), obs: document.getElementById("fcObs").value || "" };
+      if (App._aFechar) { C.toast("Ainda está a fechar " + App._aFechar + ". Espere pela resposta.", "err"); return; }
+      App._aFechar = "o caixa de " + U.dataPT(pedido.data) + " (" + pedido.un + ")";
+      var btn = this, texto = btn.textContent, campos = [btn].concat(["fcData", "fcFunc", "fcUnidade", "fcObs"].map(function (i) { return document.getElementById(i); }));
+      var parar = function (sim) { campos.forEach(function (c) { c.disabled = sim; }); btn.textContent = sim ? "A fechar…" : texto; };
+      parar(true);
       // Traz os pagamentos mais recentes do servidor ANTES de fechar, para o
       // fecho não omitir recibos registados por outra secretária.
       var pronto = (window.MidasSync && window.MidasSync.rehidratar) ? window.MidasSync.rehidratar(false, true) : Promise.resolve();
-      pronto.then(function () { btn.disabled = false; gravarFecho(); });
+      pronto.then(function () { return gravarFecho(pedido); })
+        .catch(function (e) { C.toast("O fecho não foi gravado: " + (e && e.message ? e.message : e), "err"); })
+        .then(function () { App._aFechar = ""; parar(false); });
     };
-    function gravarFecho() {
-      // A pessoa mudou de página enquanto se actualizavam os pagamentos: não fecha nada.
-      if (!document.getElementById("fcData")) { C.toast("O fecho não foi gravado: a página mudou. Volte a Fecho de Caixa.", "err"); return; }
-      var data = document.getElementById("fcData").value || hoje;
-      var func = document.getElementById("fcFunc").value || "", un = unidadeFecho();
+    // Mudar de página durante a espera não muda nem perde o pedido: fecha-se o que foi pedido, e o aviso diz o dia e a unidade.
+    function gravarFecho(pedido) {
+      var data = pedido.data, func = pedido.func, un = pedido.un;
       var resumo = V._resumoCaixa(data, func, un);
       if (!resumo.recibos.length) { C.toast("Não há recibos para esta data, unidade e funcionário.", "err"); return; }
       var repetido = func ? "" : D.erroFecho(data, un);
@@ -334,14 +340,14 @@
         totais: resumo.totais, porEmol: resumo.porEmol, porFunc: resumo.porFunc,
         totalGeral: resumo.totalGeral, numRecibos: resumo.recibos.length,
         recibos: resumo.recibos.map(function (p) { return { recibo: D.numeroDoc(p), estudante: p.estudanteNome, valor: p.valorPago, forma: p.formaPagamento, funcionario: p.funcionario }; }),
-        observacoes: document.getElementById("fcObs").value || "",
+        observacoes: pedido.obs,
         estado: "fechado", fechadoPor: a.nome || a.user, fechadoEm: U.agoraISO()
       };
-      (func ? Promise.resolve("") : D.alocarNumero("caixa")).then(function (n) {
+      return (func ? Promise.resolve("") : D.alocarNumero("caixa")).then(function (n) {
         if (n) fecho.numero = n;
         return D.gravarFecho ? D.gravarFecho(fecho) : D.saveFecho(fecho);
       }).then(function () {
-        C.toast("Fecho de caixa " + (fecho.numero ? fecho.numero + " " : "") + "guardado (" + un + ").", "ok"); V.renderFechosGuardados();
+        C.toast("Fecho de caixa " + (fecho.numero ? fecho.numero + " " : "") + "guardado: " + U.dataPT(data) + " (" + un + ").", "ok"); V.renderFechosGuardados();
       }).catch(function (e) { C.toast(e.message, "err"); V.renderFechosGuardados(); });
     };
     // Constrói o documento de fecho a partir dos campos atuais.

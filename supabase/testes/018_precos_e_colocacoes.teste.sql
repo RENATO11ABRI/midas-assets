@@ -81,7 +81,11 @@ select teste.v('Mudar para um tipo que não pagou', $$update public.registos set
 select teste.v('Passar a colocação para quem não pagou', $$update public.registos set dados = dados || '{"estudanteId":"t18_d"}' where id = 't18_c1'$$, '22023 Não pode ser colocado');
 select teste.v('O pagamento é anulado depois', $$update public.pagamentos set dados = dados || '{"anulado":true,"valorPago":0,"valorOriginal":70000,"motivoAnulacao":"engano"}' where id = 't18_g1'$$, 'ok 1');
 select teste.v('… mudar o estado e a nota da colocação continua a funcionar', $$update public.registos set dados = dados || '{"estado":"Concluído","nota":15}' where id = 't18_c1'$$, 'ok 1');
+select teste.v('… desistir também', $$update public.registos set dados = dados || '{"estado":"Desistiu"}' where id = 't18_c1'$$, 'ok 1');
+select teste.v('… mas voltar da desistência sem pagamento não', $$update public.registos set dados = dados || '{"estado":"Em curso"}' where id = 't18_c1'$$, '22023 Não pode ser colocado: Estágio por pagar');
 select teste.v('Com a bolsa paga', teste.col('t18_c2', 't18_f', 'Curricular'), 'ok 1');
+select teste.v('… desistir e voltar, com o estágio pago', $$update public.registos set dados = dados || '{"estado":"Desistiu"}' where id = 't18_c2'$$, 'ok 1');
+select teste.v('… volta', $$update public.registos set dados = dados || '{"estado":"Em curso"}' where id = 't18_c2'$$, 'ok 1');
 select teste.v('Pago em duas partes', teste.col('t18_c3', 't18_a', 'Preliminar'), 'ok 1');
 select teste.v('Mensalidades em atraso e estágio por pagar', teste.col('t18_c4', 't18_d', 'Preliminar'), '22023 Não pode ser colocado: Estágio por pagar (0 de 35.000 Kz confirmados); Mensalidade em atraso.');
 select teste.v('Excepção fora do prazo', $$insert into public.registos(id, dados) values ('t18_x', '{"tipo":"excepcao","estudanteId":"t18_d","activa":true,"autorizadoPor":"Director","nota":"TESTE","ate":"2026-01-01"}')$$, 'ok 1');
