@@ -464,7 +464,7 @@ Pedida pela Direcção às 11h59 (pontos 2 a 5). Código do PR 110 no commit cdc
 | Semana simulada, sete dias | 122 de 122, 0 Kz de diferença |
 | Operação com vários perfis | 57 de 57 |
 | Duas sessões | 36 de 36 |
-| Interrupções, com corte de energia na base | 22 de 22, com a INT-3c repetida (1); a INT-3d, nova, falha |
+| Interrupções, com corte de energia na base | 22 de 22, com a INT-3c repetida (1); INT-3d, nova, passa no 57fc703 |
 | Estabilidade | 34 de 34 |
 | Módulos | 27 de 27 |
 | Navegação por perfil | 23 de 23 |
@@ -486,7 +486,7 @@ Pedida pela Direcção às 11h59 (pontos 2 a 5). Código do PR 110 no commit cdc
 | Ano dos documentos, `testes-ano.mjs` | 6 de 6, no a7800f0 |
 | `npm test` | 182 de 182 |
 
-**O que os ensaios encontraram nesta volta.** Todas as falhas abaixo foram corrigidas e repetidas, menos a INT-3d.
+**O que os ensaios encontraram nesta volta.** Todas as falhas abaixo foram corrigidas e repetidas.
 
 | Onde | Falha | Estado |
 |---|---|---|
@@ -500,11 +500,11 @@ Pedida pela Direcção às 11h59 (pontos 2 a 5). Código do PR 110 no commit cdc
 | Base, também na v59 | A Secretaria mudava o bónus de indicação por pagar; o mesmo indicado entrava duas vezes | Corrigida |
 | Base, também na v59 | A Secretaria alterava e eliminava movimentos de stock; a saída podia passar do que existe | Corrigida |
 | Ecrã de entrada e `verificar.html` | O rodapé dizia «© 2026» | Corrigida no a7800f0 |
-| Importação, também na v59 (pelo código) | Se a base deixa de responder enquanto se retira um lote, o segundo toque em Reverter diz «Lote revertido» com linhas ainda na base (INT-3d) | **Por corrigir, média** |
+| Importação, também na v59 (pelo código) | Se a base deixa de responder enquanto se retira um lote, o segundo toque em Reverter diz «Lote revertido» com linhas ainda na base (INT-3d) | Corrigida no 57fc703 |
 
 (1) Numa das corridas, 102 das 120 linhas de um lote retirado ficaram na base. Mais 26 repetições, 18 delas com o computador muito carregado, passaram todas. Cortando de propósito a resposta da base a meio, obtém-se o mesmo resultado: 102 linhas e o lote ainda «Importado». O ecrã avisa e guarda os pedidos, e as linhas saíram sozinhas ao fim de 67 segundos. O que interrompeu a base na primeira corrida não ficou apurado. Ao procurar a causa apareceu a INT-3d.
 
-**INT-3d.** O primeiro aviso está certo: «Sem resposta da base para 102 linha(s)… carregue outra vez em Reverter para confirmar.» Quem obedece antes de a fila sair recebe «Lote revertido», e o lote fica marcado assim, com 102 linhas na base. Nada se perde se o navegador continuar aberto. Causa provável: o segundo toque só olha para as linhas que ainda estão no ecrã, e não conta as que esperam na fila.
+**INT-3d, corrigida no 57fc703.** Repetidas nele a INT-3c, a INT-3d e a importação (22 de 22): o segundo toque já não diz «Revertido» enquanto houver linhas na base. Antes da correcção: o primeiro aviso está certo: «Sem resposta da base para 102 linha(s)… carregue outra vez em Reverter para confirmar.» Quem obedece antes de a fila sair recebe «Lote revertido», e o lote fica marcado assim, com 102 linhas na base. Nada se perde se o navegador continuar aberto. Causa provável: o segundo toque só olha para as linhas que ainda estão no ecrã, e não conta as que esperam na fila.
 
 **Numeração.**
 
@@ -542,7 +542,7 @@ Regra da Direcção de 1 de Janeiro: uma função com falha nova sai do nível 5
 |---|---|---|---|---|
 | 1 | Matrículas e fichas | 4 | N-86, N-87 | FP, PA, NAV, semana |
 | 2 | Estudantes: pesquisa, ficha, histórico | 4 | N-88 | EL-01 a EL-09, estabilidade |
-| 3 | Cursos | 4 | Preços dos cursos curtos | CU-01 a CU-04; fica no 4 |
+| 3 | Cursos | 4 | Preços dos cursos curtos; deixou de contar a 2 Jan, 11h43 | CU-01 a CU-04; sobe se passar pela internet |
 | 4 | Registo de pagamentos | 4 | N-86, N-87 | FP, PA, INT, preços |
 | 5 | Confirmação pela Direcção | 5 |  | operação, semana, interrupções |
 | 6 | Talão provisório e recibo definitivo | 4 | N-93: dizia o ano anterior | ANO-01, ANO-02, numeração, PA-08 |
