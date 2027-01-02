@@ -5,7 +5,10 @@
 - Cópia n.º 1 (manual, 1 Jan 2027): 185 linhas — cursos 31, emolumentos 20, mensagens 9, configurações 1, perfis 1, contadores 2, auditoria 121.
 - Teste de recuperação num esquema isolado (`copias_teste`): seis tabelas comparadas pelo conteúdo com o original — iguais.
 - Cópia automática diária às 02h15 UTC (03h15 em Luanda), tarefa `copia-diaria` do pg_cron.
-  A primeira execução automática ainda não foi observada. Verificar com:
+  Primeira execução automática OBSERVADA a 2 Jan 2027: cópia n.º 3, tipo `diaria`, criada às 02h15m00s UTC (03h15 de Luanda),
+  resultado ok, 242 linhas em 18 tabelas; o registo do pg_cron marca `succeeded`. Verificado às 02h40 UTC.
+  Nota: esta evidência prova que a cópia corre sozinha; a recuperação desta cópia em concreto não foi testada.
+  Para voltar a verificar:
   `select id, criada_em, tipo, ok, linhas from copias.registo order by id desc limit 5;`
 
 ## Como criar e recuperar à mão
