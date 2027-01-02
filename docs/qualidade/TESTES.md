@@ -455,7 +455,7 @@ No fim do dia, o número de estudantes e de pagamentos no ecrã era igual ao da 
 
 ## Versão proposta depois da v59: volta completa (2 Jan 2027, cdc6241)
 
-Pedida pela Direcção às 11h59 (pontos 2 a 5). Código do PR 110 no commit cdc6241, com as migrações 020, 021 e 022. **Só na réplica**, com uma base nova por conjunto. Nada foi publicado, nada entrou na base oficial e nada correu pela internet.
+Pedida pela Direcção às 11h59 (pontos 2 a 5). Código do PR 110 no commit cdc6241, com as migrações 020, 021 e 022; o a7800f0, final, só muda três rodapés, e nele repetiram-se o ano e as duas sessões. **Só na réplica**, com uma base nova por conjunto. Nada foi publicado, nada entrou na base oficial e nada correu pela internet.
 
 | Conjunto | Resultado |
 |---|---|
@@ -463,8 +463,8 @@ Pedida pela Direcção às 11h59 (pontos 2 a 5). Código do PR 110 no commit cdc
 | Volume: 500 estudantes, 10.000 pagamentos, dívida de 47.115.000 Kz | 12 de 12 |
 | Semana simulada, sete dias | 122 de 122, 0 Kz de diferença |
 | Operação com vários perfis | 57 de 57 |
-| Duas sessões | @DUAS@ |
-| Interrupções, com corte de energia na base | @INT@ |
+| Duas sessões | 36 de 36 |
+| Interrupções, com corte de energia na base | 22 de 22, com a INT-3c repetida (1); a INT-3d, nova, falha |
 | Estabilidade | 34 de 34 |
 | Módulos | 27 de 27 |
 | Navegação por perfil | 23 de 23 |
@@ -483,10 +483,10 @@ Pedida pela Direcção às 11h59 (pontos 2 a 5). Código do PR 110 no commit cdc
 | Pré-matrícula, da página ao CRM | 10 de 10 |
 | Pagamento integral (021), por pedido directo | 19 de 19 |
 | Despesas com o caixa fechado, indicações e stock (022) | 13 de 13 |
-| Ano dos documentos, `testes-ano.mjs` | 5 de 6; falta o rodapé «© 2026» |
-| `npm test` | @NPM@ |
+| Ano dos documentos, `testes-ano.mjs` | 6 de 6, no a7800f0 |
+| `npm test` | 182 de 182 |
 
-**O que os ensaios encontraram nesta volta.** Todas as falhas abaixo foram corrigidas e repetidas, menos a última.
+**O que os ensaios encontraram nesta volta.** Todas as falhas abaixo foram corrigidas e repetidas, menos a INT-3d.
 
 | Onde | Falha | Estado |
 |---|---|---|
@@ -499,7 +499,12 @@ Pedida pela Direcção às 11h59 (pontos 2 a 5). Código do PR 110 no commit cdc
 | 022 | Data «02/01/2027» entrava num dia fechado | Corrigida |
 | Base, também na v59 | A Secretaria mudava o bónus de indicação por pagar; o mesmo indicado entrava duas vezes | Corrigida |
 | Base, também na v59 | A Secretaria alterava e eliminava movimentos de stock; a saída podia passar do que existe | Corrigida |
-| Ecrã de entrada e `verificar.html` | O rodapé diz «© 2026» | Por corrigir, baixa, só aspecto |
+| Ecrã de entrada e `verificar.html` | O rodapé dizia «© 2026» | Corrigida no a7800f0 |
+| Importação, também na v59 (pelo código) | Se a base deixa de responder enquanto se retira um lote, o segundo toque em Reverter diz «Lote revertido» com linhas ainda na base (INT-3d) | **Por corrigir, média** |
+
+(1) Numa das corridas, 102 das 120 linhas de um lote retirado ficaram na base. Mais 26 repetições, 18 delas com o computador muito carregado, passaram todas. Cortando de propósito a resposta da base a meio, obtém-se o mesmo resultado: 102 linhas e o lote ainda «Importado». O ecrã avisa e guarda os pedidos, e as linhas saíram sozinhas ao fim de 67 segundos. O que interrompeu a base na primeira corrida não ficou apurado. Ao procurar a causa apareceu a INT-3d.
+
+**INT-3d.** O primeiro aviso está certo: «Sem resposta da base para 102 linha(s)… carregue outra vez em Reverter para confirmar.» Quem obedece antes de a fila sair recebe «Lote revertido», e o lote fica marcado assim, com 102 linhas na base. Nada se perde se o navegador continuar aberto. Causa provável: o segundo toque só olha para as linhas que ainda estão no ecrã, e não conta as que esperam na fila.
 
 **Numeração.**
 
