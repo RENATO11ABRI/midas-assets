@@ -500,3 +500,70 @@ Os testes N-48a a N-60 estão no ensaio de estabilidade da Frente 02; «c0184f5�
 | Evidência posterior | Nenhuma |
 | Teste de regressão | Por criar: consumo de um dia de trabalho com 500 estudantes e 10.000 pagamentos |
 | Estado final | Aberta. O código é igual na v57, na v58 e na v59. Tem de ficar resolvida antes dos estudantes reais |
+
+As fichas seguintes vêm do teste do Director à v59 publicada, a 2 Jan 2027. Existem na v59. As correcções estão na próxima versão, por publicar.
+
+## N-86
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o dinheiro entrava no recibo sem dizer por onde veio, e o fecho de caixa por forma de pagamento não o atribuía |
+| Responsável | Frente 01 |
+| Causa | Na Nova Matrícula a forma de pagamento era facultativa e a operação de pagamento não a exigia |
+| Correcção | O ecrã recusa antes de gravar a ficha; a operação de pagamento recusa em qualquer ecrã. A base ainda não o exige |
+| Evidência anterior | Teste do Director à v59: 17.500 Kz sem forma, com recibo |
+| Evidência posterior | Laboratório: recusa sem gravar nada; com a forma, uma ficha e um pagamento |
+| Teste de regressão | `t_dir60` 86a a 86c, no laboratório da Frente 01 |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-87
+
+| Campo | |
+|---|---|
+| Gravidade | Média: uma inscrição incompleta passava sem ninguém ser avisado |
+| Responsável | Frente 01 |
+| Causa | O aviso de pagamento em partes não incluía a inscrição |
+| Correcção | Quem recebe é avisado do que falta e tem de confirmar; quem confirma vê o mesmo aviso. Recusar de todo depende de confirmação do Director |
+| Evidência anterior | Teste do Director à v59: 1.000 e 5.000 Kz aceites sem aviso |
+| Evidência posterior | Laboratório: 5.000 Kz não grava ao primeiro toque, e a Direcção vê «Faltam 12.500 Kz» |
+| Teste de regressão | `test/precos-app.test.js`; `t_dir60` 87a a 87c |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-88
+
+| Campo | |
+|---|---|
+| Gravidade | Média: o sistema dizia que tinha eliminado e não tinha. Nenhum dado se perdia |
+| Responsável | Frente 01 |
+| Causa | A base, sem permissão, apaga zero linhas e não dá erro; o ecrã não conferia e mostrava o botão a quem não pode |
+| Correcção | Só a Direcção vê o botão. «Eliminado» só aparece depois de a base confirmar; numa recusa, a ficha volta ao ecrã |
+| Evidência anterior | Teste do Director à v59, com a conta da Secretaria |
+| Evidência posterior | Laboratório: pedido forçado pela Secretaria é recusado, com aviso, e a ficha volta; a Direcção elimina |
+| Teste de regressão | `t_dir60` 88a a 88c |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-89
+
+| Campo | |
+|---|---|
+| Gravidade | Média: não toca em dados, mas está à vista do público e prejudica a imagem |
+| Responsável | Frente 01 |
+| Causa | `escola.html` foi publicada como rascunho, com espaços por preencher, cursos e horários que o Midas não tem. A pré-matrícula aceitava letras no telefone e oferecia «Noite» |
+| Correcção | Retirados o texto interno, os espaços vazios, os cursos e a noite. O botão de WhatsApp só aparece quando houver número. A pré-matrícula valida o telefone e só oferece os quatro cursos. A função `lead-submit` também valida; falta instalá-la na base oficial |
+| Evidência anterior | Teste do Director à v59; confirmado nas páginas servidas a 2 Jan |
+| Evidência posterior | Páginas abertas a 1280 e a 390 pontos; letras no telefone recusadas |
+| Teste de regressão | Por criar |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
+
+## N-90
+
+| Campo | |
+|---|---|
+| Gravidade | Baixa: listas compridas com cursos que já não se vendem |
+| Responsável | Frente 01 |
+| Causa | Sete ecrãs e os filtros mostravam também os cursos inactivos |
+| Correcção | As listas mostram os activos e os inactivos que ainda tenham estudantes ou registos |
+| Evidência anterior | Leitura do código pela Frente 03, a 2 Jan |
+| Evidência posterior | `node --test`: 179 passam |
+| Teste de regressão | `test/precos-app.test.js` |
+| Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |

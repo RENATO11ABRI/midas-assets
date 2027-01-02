@@ -35,7 +35,8 @@ Deno.serve(async (req) => {
   const nome = (body.nome || "").toString().trim();
   const contacto = (body.contacto || "").toString().trim();
   if (nome.length < 3) return json({ error: "Indique o seu nome completo." }, 400);
-  if (contacto.length < 6) return json({ error: "Indique um contacto válido." }, 400);
+  if (nome.length > 120) return json({ error: "O nome é demasiado comprido." }, 400);
+  if (!/^(\+?244)?9\d{8}$/.test(contacto.replace(/[\s-]/g, ""))) return json({ error: "O telefone tem de ter 9 dígitos e começar por 9." }, 400);
 
   const lead = {
     id: "lead_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),

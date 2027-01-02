@@ -231,7 +231,7 @@
         soDir(V._f("valorInscricao", "Valor da inscrição (Kz)", "number", e.valorInscricao)) +
         soDir(V._f("valorMatricula", "Valor da matrícula (Kz)", "number", e.valorMatricula)) +
         V._f("valorPago", "Valor pago (Kz)", "number", e.valorPago) +
-        V._fselect("formaPagamento", "Forma de pagamento", db.formasPagamento, e.formaPagamento) +
+        V._fselect("formaPagamento", "Forma de pagamento (obrigatória se houver valor pago)", db.formasPagamento, e.formaPagamento) +
         '<div class="field"><label>Tipo de pagamento (emolumento)</label>' +
           '<select name="emolumentoId" id="matEmol">' + V.emolumentoOptions(e.emolumentoId || D.emolumentoPadrao("Inscrição")) + "</select></div>" +
         V._funcionarioSelect("funcionario", "Funcionário que recebeu", e.funcionario) +
@@ -336,7 +336,7 @@
         '<div class="toolbar">' +
           '<div class="search-box"><input id="estSearch" placeholder="Pesquisar por nome, contacto, matrícula..."></div>' +
           '<div class="field"><label>Curso</label><select id="estFiltroCurso"><option value="">Todos</option>' +
-            U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+            U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
           '<div class="field"><label>Estado</label><select id="estFiltroEstado"><option value="">Todos</option>' +
             U.optionList(["ativo", "pendente", "desistente", "concluído"]) + "</select></div>" +
         "</div>" +
@@ -372,7 +372,7 @@
             '<details class="mais" name="mais"><summary class="btn btn-light btn-sm">Mais</summary><div>' +
             '<button class="btn btn-light btn-sm" data-est-ficha="' + e.id + '">Ficha</button>' +
             '<button class="btn btn-light btn-sm" data-est-edit="' + e.id + '">Editar</button>' +
-            '<button class="btn btn-danger btn-sm" data-est-del="' + e.id + '">Eliminar</button></div></details>' +
+            (!window.MidasPerfil || window.MidasPerfil.direccao() ? '<button class="btn btn-danger btn-sm" data-est-del="' + e.id + '">Eliminar</button>' : "") + "</div></details>" +
           "</div></td></tr>";
       }).join("");
       host.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
@@ -403,7 +403,7 @@
       '<div id="devStats" class="grid stats mb"></div>' +
       '<div class="card mb"><div class="toolbar">' +
         '<div class="search-box"><input id="devSearch" placeholder="Pesquisar estudante (nome, matrícula, contacto)…"></div>' +
-        '<div class="field"><label>Curso</label><select id="devCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+        '<div class="field"><label>Curso</label><select id="devCurso"><option value="">Todos</option>' + U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
         '<label class="check-row" style="align-self:flex-end"><input type="checkbox" id="devVencidas"> Mostrar também quem só tem prestações futuras</label>' +
         '<button class="btn btn-light" id="devCsv">Exportar CSV</button>' +
       "</div></div><div id=\"devTable\"></div>";
@@ -687,7 +687,7 @@
         '<div class="toolbar">' +
           '<div class="search-box"><input id="pagSearch" placeholder="Pesquisar por estudante, recibo, curso..."></div>' +
           '<div class="field"><label>Curso</label><select id="pagFiltroCurso"><option value="">Todos</option>' +
-            U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+            U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
           '<div class="field"><label>Tipo de pagamento</label><select id="pagFiltroEmol"><option value="">Todos</option>' +
             U.optionList(V.emolumentoNomesUnicos()) + "</select></div>" +
           '<div class="field"><label>Unidade</label><select id="pagFiltroUnidade"><option value="">Todas</option>' +
@@ -796,7 +796,7 @@
     var db = D.db();
     var sel = estId ? D.estudanteById(estId) : null;
     var cursoOpts = '<option value="">— Curso (opcional) —</option>' +
-      D.cursosOrdenados().map(function (c) {
+      D.cursosParaEscolher(sel && sel.curso).map(function (c) {
         return '<option value="' + U.esc(c.nome) + '"' + (sel && sel.curso === c.nome ? " selected" : "") + ">" + U.esc(c.nome) + "</option>";
       }).join("");
     C.modal({
@@ -1514,7 +1514,7 @@
     var e = id ? D.emolumentoById(id) : {};
     var artigo = id && D.artigoDoEmolumento ? D.artigoDoEmolumento(e.nome + " " + (e.categoria || "")) : "";
     var cursoOpts = '<option value="">Todos / Não aplicável</option>' +
-      D.cursosOrdenados().map(function (c) { return '<option value="' + U.esc(c.nome) + '"' + (e.curso === c.nome ? " selected" : "") + ">" + U.esc(c.nome) + "</option>"; }).join("");
+      D.cursosParaEscolher(e.curso).map(function (c) { return '<option value="' + U.esc(c.nome) + '"' + (e.curso === c.nome ? " selected" : "") + ">" + U.esc(c.nome) + "</option>"; }).join("");
     C.modal({
       title: id ? "Editar Emolumento" : "Novo Emolumento",
       body: '<form id="formEmol"><div class="form-grid">' +
@@ -1687,7 +1687,7 @@
       '<div class="grid stats mb" style="grid-template-columns:repeat(3,1fr)">' +
         V._stat("Estudantes", db.estudantes.length, "") +
         V._stat("Pagamentos", db.pagamentos.length, "") +
-        V._stat("Cursos", db.cursos.length, "") +
+        V._stat("Cursos activos", db.cursos.filter(function (c) { return c.estado !== "inativo"; }).length, "") +
       "</div>" +
       '<div class="flex">' +
         '<button class="btn btn-primary" id="bkExport">Exportar backup (JSON)</button>' +
@@ -1880,7 +1880,7 @@
       '<p class="help">São os mesmos estágios de «Académico e Estágios». Colocar um estudante e mudar o estado faz-se lá, onde o sistema confere os pagamentos.</p>' +
       '<div class="toolbar">' +
         '<div class="search-box"><input id="estagioSearch" placeholder="Pesquisar por estudante, matrícula, local, supervisor..."></div>' +
-        '<div class="field"><label>Curso</label><select id="estagioFiltroCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+        '<div class="field"><label>Curso</label><select id="estagioFiltroCurso"><option value="">Todos</option>' + U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
         '<div class="field"><label>Tipo</label><select id="estagioFiltroTipo"><option value="">Todos</option>' + U.optionList(V.ESTAGIO_TIPOS) + "</select></div>" +
         '<div class="field"><label>Estado</label><select id="estagioFiltroEstado"><option value="">Todos</option>' + U.optionList(V.ESTAGIO_ESTADOS) + "</select></div>" +
       '</div><div id="estagioTable"></div></div>';
@@ -1963,7 +1963,7 @@
       (podeConfig ? '<button class="btn btn-light" id="aptConfig">Configurar critérios</button>' : "") + "</div>" +
       '<p class="help"><strong>Critérios exigidos:</strong> ' + U.esc(ativos || "—") + ".</p>" +
       '<div class="toolbar"><div class="search-box"><input id="aptSearch" placeholder="Pesquisar estudante..."></div>' +
-        '<div class="field"><label>Curso</label><select id="aptCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+        '<div class="field"><label>Curso</label><select id="aptCurso"><option value="">Todos</option>' + U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
         '<div class="field"><label>Situação</label><select id="aptEstado"><option value="">Todos</option>' + U.optionList(["Apto", "Não apto"]) + "</select></div>" +
       '</div><div id="aptStats" class="grid stats mb"></div><div id="aptTable"></div></div>';
   };
@@ -2143,7 +2143,7 @@
         '<p class="help" style="margin-top:8px">Selecione um estudante para abrir a ficha.</p></div>' +
       '<div class="card mb"><div class="toolbar">' +
         '<div class="search-box"><input id="tuSearch" placeholder="Pesquisar estudante (nome, matrícula, contacto)…"></div>' +
-        '<div class="field"><label>Curso</label><select id="tuCurso"><option value="">Todos</option>' + U.optionList(D.cursos().map(function (c) { return c.nome; })) + "</select></div>" +
+        '<div class="field"><label>Curso</label><select id="tuCurso"><option value="">Todos</option>' + U.optionList(D.cursosParaEscolher().map(function (c) { return c.nome; })) + "</select></div>" +
         '<div class="field"><label>Período</label><select id="tuPeriodo"><option value="">Todos</option>' + U.optionList(V.TURMA_PERIODOS) + "</select></div>" +
       "</div></div><div id=\"tuLista\"></div>";
   };

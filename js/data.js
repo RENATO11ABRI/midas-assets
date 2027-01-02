@@ -533,6 +533,12 @@
     cursos: function () { return this.load().cursos; },
     // Cursos ordenados com prioridade institucional: Enfermagem, Farmácia,
     // Análises Clínicas no topo; depois os restantes por ordem alfabética.
+    // Listas de escolha: os cursos activos, mais os inactivos que ainda têm estudantes ou registos.
+    cursosParaEscolher: function (manter) {
+      var db = this.load(), uso = {};
+      (db.estudantes || []).concat(db.registos || [], db.leads || []).forEach(function (x) { if (x && x.curso) uso[x.curso] = 1; if (x && x.cursoId) uso[x.cursoId] = 1; });
+      return this.cursosOrdenados().filter(function (c) { return c.estado !== "inativo" || c.nome === manter || uso[c.nome] || uso[c.id]; });
+    },
     cursosOrdenados: function () {
       var exact = {
         "curso médio de enfermagem": 0,
