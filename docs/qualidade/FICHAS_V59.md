@@ -539,6 +539,7 @@ As fichas seguintes vêm do teste do Director à v59 publicada, a 2 Jan 2027. Ex
 | Correcção | Só a Direcção vê o botão. «Eliminado» só aparece depois de a base confirmar; numa recusa, a ficha volta ao ecrã |
 | Evidência anterior | Teste do Director à v59, com a conta da Secretaria |
 | Evidência posterior | Laboratório: pedido forçado pela Secretaria é recusado, com aviso, e a ficha volta; a Direcção elimina |
+| Segunda correcção | A primeira deixava sem cópia na reciclagem uma ficha eliminada se a página fechasse a meio (Frente 02). A cópia segue agora antes do pedido de eliminar, e um perfil sem permissão nem chega a pedir |
 | Teste de regressão | `t_dir60` 88a a 88c |
 | Estado final | Corrigida em laboratório. Por validar pela Frente 02 e por publicar |
 
@@ -606,3 +607,16 @@ As fichas seguintes vêm do teste do Director à v59 publicada, a 2 Jan 2027. Ex
 | Evidência posterior | `node --test` |
 | Teste de regressão | Por criar: reimpressão de um recibo de 2026 |
 | Estado final | Corrigida. Por validar pela Frente 02 e por publicar |
+
+## N-94
+
+| Campo | |
+|---|---|
+| Gravidade | Alta: altera o resultado de um caixa já fechado. Só por pedido directo à base; no ecrã não há botão. Existe na v59 publicada |
+| Responsável | Frente 03 |
+| Causa | A base guardava os pagamentos de um dia fechado, mas não as despesas (AUD-05 da auditoria funcional) |
+| Correcção | Migração 022: com o caixa fechado, só a Direcção mexe nas despesas desse dia e dessa unidade |
+| Evidência anterior | Auditoria funcional e réplica, a 2 Jan |
+| Evidência posterior | Réplica: 17 de 17. Ecrã: a recusa é dita e a despesa não fica na lista |
+| Teste de regressão | `022_despesas_caixa_fechado.teste.sql`, `t_desp` |
+| Estado final | Corrigida. Por validar pela Frente 02, por aplicar e por publicar |
