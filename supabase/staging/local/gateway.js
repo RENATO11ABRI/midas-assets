@@ -9,7 +9,7 @@ const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
 // Funções do servidor: cada uma corre no Deno, tal como no Supabase.
 const FN = {}; let porta = 8800;
-if (!E.TESTES_URL && fs.existsSync(DIR + "/node_modules/.bin/deno")) for (const n of ["admin-users", "staging-contas", "midas-acesso", "resumo-semanal"]) {
+if (!E.TESTES_URL && fs.existsSync(DIR + "/node_modules/.bin/deno")) for (const n of ["admin-users", "staging-contas", "midas-acesso", "resumo-semanal", "lead-submit"]) {
   const f = path.join(RAIZ, "supabase/functions", n, "index.ts"); if (!fs.existsSync(f)) continue;
   FN[n] = ++porta;
   const arranque = path.join(DIR, n + ".ts");

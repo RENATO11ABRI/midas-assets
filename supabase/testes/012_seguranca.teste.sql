@@ -1,6 +1,8 @@
 -- Evidências de segurança da base (MIDAS-SEG-010), só para uma RÉPLICA isolada (dados fictícios; tudo é desfeito no fim).
 -- Correr: psql -v ON_ERROR_STOP=1 -d <replica> -f supabase/testes/012_seguranca.teste.sql
 begin;
+-- Esta bateria usa pagamentos incompletos e sem forma de propósito. Com a 021 aplicada, essa regra (que tem bateria própria) fica desligada só aqui dentro.
+do $$ begin if exists (select 1 from pg_trigger where tgname = 'x_integral') then alter table public.pagamentos disable trigger x_integral; end if; end $$;
 -- As datas e os estágios desta bateria são fixos; as regras da 016 sobre eles têm testes próprios.
 do $$ declare t record; begin for t in select tgname, tgrelid::regclass::text r from pg_trigger where tgname in ('guarda_data_pagamento', 'fecha_estagios') loop
   execute format('alter table %s disable trigger %I', t.r, t.tgname); end loop; end $$;
